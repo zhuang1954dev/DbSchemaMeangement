@@ -1,0 +1,1025 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DbSchemaManager · 草稿 v2</title>
+<style>
+:root{
+  --bg:#faf9f6;--sidebar:#f2f1ed;--surface:#fff;--border:#e9e7e1;--text:#292824;--muted:#85837d;
+  --accent:#d97757;--accent-light:#f8eee9;--green:#47876b;--green-bg:#edf5ef;--red:#bd6861;--red-bg:#f9eeec;
+  --yellow:#a7833e;--yellow-bg:#f8f3e8;
+}
+*{box-sizing:border-box}
+body{margin:0;color:var(--text);background:var(--bg);font-family:Arial,"Microsoft JhengHei",sans-serif;font-size:14px}
+button,input,select{font:inherit}button{cursor:pointer}
+.app{display:flex;height:100vh;overflow:hidden}
+.sidebar{width:230px;flex-shrink:0;transition:width .18s;overflow:hidden;background:var(--sidebar);display:flex;flex-direction:column;padding:20px 13px;border-right:1px solid var(--border)}
+.nav.collapse-btn{margin-top:auto}
+.nav.pc-mini{display:none}
+.label{white-space:nowrap}
+.app.sb-collapsed .sidebar{width:64px;padding:20px 9px}
+.app.sb-collapsed .label,.app.sb-collapsed .nav-title,.app.sb-collapsed .project-card{display:none}
+.app.sb-collapsed .nav.pc-mini{display:flex}
+.app.sb-collapsed .brand{padding:5px 8px 20px}
+.app.sb-collapsed .nav{justify-content:center;padding:10px 0}
+.brand{padding:5px 10px 20px;display:flex;align-items:center;gap:10px;font-size:16px;font-weight:650}
+.brand-icon{width:29px;height:29px;border-radius:9px;background:var(--accent);color:#fff;display:grid;place-items:center;font-size:17px}
+.project-card{margin:0 4px 14px;padding:12px;border:1px solid #e5e2da;border-radius:9px;background:#f8f7f3}
+.project-card strong{font-size:13px}
+.project-card p{color:var(--muted);font-size:11px;line-height:1.7;margin:6px 0 8px;overflow-wrap:anywhere}
+.nav-title{color:var(--muted);font-size:11px;padding:14px 10px 8px;letter-spacing:.6px}
+.nav{padding:10px 11px;border-radius:7px;display:flex;align-items:center;gap:11px;color:#55534d;cursor:pointer;margin:1px 0}
+.nav:hover{background:#e9e7e1}
+.nav.active{background:#e9e5df;color:#302e28;font-weight:600}
+.nav-icon{width:17px;text-align:center;color:#817d74}
+.nav.active .nav-icon{color:var(--accent)}
+.main{flex:1;min-width:0;display:flex;flex-direction:column}
+.topbar{height:57px;flex-shrink:0;border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 29px;gap:10px}
+.crumb{color:var(--muted);cursor:pointer}.crumb:hover{color:var(--accent)}
+.content{flex:1;overflow:auto;padding:32px 5%}
+.page{display:none;max-width:1080px;margin:auto}.page.active{display:block}
+.heading{font-size:26px;letter-spacing:-.6px;font-weight:550;margin:0 0 8px}
+.description{color:var(--muted);font-size:13px;margin-bottom:24px}
+.btn{border:1px solid var(--border);background:#fff;color:#4e4c46;padding:8px 13px;border-radius:7px;font-size:12px}
+.btn:hover{background:#f5f3ef}
+.btn-primary{background:var(--accent);color:#fff;border-color:var(--accent)}.btn-primary:hover{background:#c96d4d}
+.btn-danger{background:var(--red);color:#fff;border-color:var(--red)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.panel{background:var(--surface);border:1px solid var(--border);border-radius:11px;margin-bottom:17px}
+.panel-header{display:flex;justify-content:space-between;align-items:center;padding:15px 19px;border-bottom:1px solid var(--border)}
+.panel-body{padding:19px}
+/* home */
+.tasks{display:grid;grid-template-columns:repeat(2,1fr);gap:16px}
+.task{background:#fff;border:1px solid var(--border);border-radius:12px;padding:22px;cursor:pointer;transition:.15s}
+.task:hover{border-color:var(--accent);box-shadow:0 6px 20px #d9775718}
+.task-icon{width:38px;height:38px;border-radius:10px;background:var(--accent-light);color:var(--accent);display:grid;place-items:center;font-size:19px;margin-bottom:14px}
+.task h3{margin:0 0 8px;font-size:16px}
+.task p{margin:0 0 14px;color:var(--muted);font-size:12px;line-height:1.7}
+.task .flow{font-size:11px;color:#6f6c65;background:#f6f4ef;padding:7px 9px;border-radius:6px}
+/* stepper */
+.stepper{display:flex;align-items:center;gap:10px;margin-bottom:22px;background:#fff;border:1px solid var(--border);border-radius:11px;padding:14px 18px}
+.step{display:flex;align-items:center;gap:9px;color:var(--muted);font-size:13px;cursor:default}
+.step .n{width:25px;height:25px;border-radius:50%;border:1px solid #d9d6ce;display:grid;place-items:center;font-size:12px}
+.step.done{color:#4e4c46;cursor:pointer}.step.done .n{background:var(--green-bg);color:var(--green);border-color:var(--green-bg)}
+.step.current{color:var(--text);font-weight:600}.step.current .n{background:var(--accent);color:#fff;border-color:var(--accent)}
+.step-line{flex:1;height:1px;background:var(--border)}
+.stepview{display:none}.stepview.active{display:block}
+.step-actions{display:flex;justify-content:space-between;align-items:center;margin-top:6px}
+/* sources */
+.sources{display:grid;grid-template-columns:1fr 46px 1fr;gap:13px;align-items:stretch}
+.source{background:#fcfbf9;border:1px solid var(--border);border-radius:9px;padding:16px}
+.source-top{display:flex;align-items:center;gap:9px;font-weight:600}
+.source-top small{font-weight:400;color:var(--muted);margin-left:auto;font-size:11px}
+.tag{font-size:11px;padding:3px 7px;border-radius:5px;background:var(--accent-light);color:var(--accent);font-weight:600}
+.source label,.field label{display:block;color:var(--muted);font-size:12px;margin:13px 0 6px}
+select,input[type=text],input[type=password]{width:100%;border:1px solid #e6e3dc;background:#fff;padding:10px 11px;border-radius:6px;color:var(--text);outline:none;font-size:12px}
+select:focus,input:focus{border-color:var(--accent)}
+.swap{display:grid;place-items:center;color:var(--muted);font-size:20px}
+.swap button{border:1px solid var(--border);background:#fff;border-radius:50%;width:36px;height:36px;color:var(--muted)}
+.hint{font-size:11px;color:var(--muted);margin-top:9px}
+/* stats/table */
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
+.stat{background:#fff;border:1px solid var(--border);border-radius:9px;padding:14px 16px}
+.stat-number{font-size:22px;font-weight:550;margin-bottom:4px}.stat-label{font-size:12px;color:var(--muted)}
+.toolbar{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-bottom:14px}
+.toolbar input{width:205px}.toolbar select{width:auto;min-width:120px}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th{background:#faf9f7;color:var(--muted);font-weight:500;text-align:left}
+th,td{padding:12px;border-bottom:1px solid #f0eee9}
+#diff tbody tr.child:hover{background:#fdfbf8}
+#diff tbody tr.opened{background:var(--accent-light)}
+tr.disabled td{color:#b2afa8}
+input[type=checkbox]{accent-color:var(--accent);width:14px;height:14px}
+.pill{display:inline-block;white-space:nowrap;padding:4px 8px;border-radius:5px;font-size:11px}
+.add{background:var(--green-bg);color:var(--green)}.delete{background:var(--red-bg);color:var(--red)}
+.modify,.manual{background:var(--yellow-bg);color:var(--yellow)}
+.ready{color:var(--green)}.risk{color:var(--red)}
+.muted{color:var(--muted)}
+.notice{padding:12px 14px;background:#faf6ec;border-radius:7px;color:#947640;font-size:12px;line-height:1.7;margin-top:14px}
+.notice.red{background:var(--red-bg);color:var(--red)}
+.code{background:#f8f7f4;padding:16px;border-radius:8px;font-family:Consolas,monospace;font-size:12px;line-height:1.8;white-space:pre-wrap;overflow:auto;margin:0}
+.target-box{display:flex;align-items:center;gap:12px;padding:12px 14px;background:#fcfbf9;border:1px solid var(--border);border-radius:8px}
+.target-box strong{font-size:14px}
+.result-row{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid #f0eee9;font-size:12px}
+.result-row code{font-family:Consolas,monospace;flex:1}
+.ok{color:var(--green)}
+#diff tr.group td{background:#f6f4ef;font-weight:600;color:#4e4c46;cursor:pointer}
+#diff tr.group:hover td{background:#f1eee8}
+.caret{display:inline-block;width:14px;color:var(--muted)}
+.schema{color:var(--muted)}
+.child td:nth-child(2){padding-left:56px}
+#diff th,#diff td:nth-child(5),#diff td:nth-child(6),#diff tr.obj td:nth-child(2){white-space:nowrap}
+.btn-sm{padding:5px 9px;font-size:11px;white-space:nowrap}
+#diff tr.detail td{background:#fcfbf9;padding:14px 12px 18px}
+#diff tr.detail .code{padding:12px}
+.val{font-family:Consolas,monospace;font-size:11.5px;white-space:nowrap}
+.ln{white-space:pre;min-height:1.6em;padding:0 8px;border-radius:3px}
+.lines{display:inline-block;min-width:100%}
+pre.code.def{white-space:pre;overflow-x:auto;padding:12px 8px}
+.ln.hl-a{background:var(--green-bg)}.ln.hl-a mark{background:#cfe6d7;color:inherit;border-radius:2px}
+.ln.hl-b{background:var(--red-bg)}.ln.hl-b mark{background:#f1d3cf;color:inherit;border-radius:2px}
+.ln.none{background:repeating-linear-gradient(45deg,#f4f2ee,#f4f2ee 4px,#faf9f7 4px,#faf9f7 8px)}
+.ln.gap{color:var(--muted)}
+.code .ln{line-height:1.8}
+.legend{display:flex;gap:14px;font-size:11px;color:var(--muted);margin-top:10px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.val.empty{color:#b2afa8}
+#diff tr.obj td{cursor:pointer;font-weight:550}
+#diff tr.obj td:nth-child(2){padding-left:30px}
+#diff tr.obj:hover td{background:#fdfbf8}
+.action:disabled{opacity:.45;cursor:not-allowed;background:#fcfbf9;border-color:var(--border)}
+.saved{color:var(--green)}.dirty{color:var(--yellow)}
+.radio{display:flex;gap:18px;margin-top:6px;font-size:13px}.radio label{display:flex;gap:6px;align-items:center;margin:0;color:var(--text)}
+.files{font-family:Consolas,monospace;font-size:11.5px;background:#f8f7f4;border-radius:7px;padding:10px 12px;line-height:1.8;max-height:150px;overflow:auto;white-space:pre}
+.actions{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.action{border:1px solid var(--border);border-radius:10px;padding:16px;background:#fcfbf9;text-align:left;color:var(--text)}
+.action:hover{border-color:var(--accent);background:#fff}
+.action b{display:block;font-size:13px;margin:8px 0 6px}.action span{font-size:11px;color:var(--muted);line-height:1.6}
+.action i{font-style:normal;color:var(--accent);font-size:18px}
+@media(max-width:900px){.actions{grid-template-columns:1fr 1fr}}
+.order td{vertical-align:middle}.order tr.dragging{opacity:.4}.order tr.over td{border-top:2px solid var(--accent)}
+.handle{cursor:grab;color:var(--muted);user-select:none}
+.icon-btn{border:1px solid var(--border);background:#fff;border-radius:6px;width:28px;height:28px;color:#4e4c46;font-size:12px}
+.icon-btn:disabled{opacity:.35;cursor:not-allowed}.ng{color:var(--red)}
+.close{margin-left:auto;border:0;background:none;color:var(--muted);font-size:18px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+/* modal */
+.modal-bg{display:none;position:fixed;inset:0;background:#28241e55;z-index:6;align-items:center;justify-content:center}
+.modal-bg.show{display:flex}
+.modal{width:min(480px,90vw);background:#fff;border-radius:12px;padding:22px;box-shadow:0 15px 50px #0002}
+.modal h3{margin:0 0 14px;font-size:16px}
+.modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
+/* toast */
+#toast{position:fixed;bottom:44px;left:50%;transform:translateX(-50%);background:#302e28;color:#fff;padding:10px 16px;border-radius:8px;font-size:12px;opacity:0;transition:.2s;pointer-events:none;z-index:9}
+#toast.show{opacity:1}
+/* browser */
+.detail-layout{display:grid;grid-template-columns:235px 1fr;gap:15px}
+.object-list{padding:10px}
+.object{padding:9px 10px;border-radius:6px;cursor:pointer;font-size:12px}
+.object:hover,.object.selected{background:#f5eee8}
+.objs{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:8px}
+.objs label{display:flex;gap:7px;align-items:center;color:var(--text);margin:0}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:4px 15px}
+.footer{height:30px;display:flex;align-items:center;padding:0 18px;border-top:1px solid var(--border);color:var(--muted);font-size:11px;justify-content:space-between}
+@media(max-width:900px){
+  .sidebar{width:190px}.tasks{grid-template-columns:1fr}.sources{grid-template-columns:1fr}
+  .swap{transform:rotate(90deg)}.stats{grid-template-columns:repeat(2,1fr)}.detail-layout{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<div class="app">
+<aside class="sidebar">
+  <div class="brand"><div class="brand-icon">⌘</div><span class="label">DbSchemaManager</span></div>
+  <div class="pc-mini nav" title="ERP 系統專案（點選切換專案）" onclick="toast('切換專案')"><span class="nav-icon">▰</span></div>
+  <div class="project-card">
+    <strong>▰ ERP 系統專案</strong>
+    <p>D:\Projects\ERP\Schema</p>
+    <button class="btn" style="width:100%" onclick="toast('切換專案')">切換專案 ⌄</button>
+  </div>
+  <div title="首頁" class="nav active" data-page="home" onclick="go('home')"><span class="nav-icon">⌂</span><span class="label">首頁</span></div>
+  <div class="nav-title">PROJECT</div>
+  <div title="資料庫連線" class="nav" data-page="connections" onclick="go('connections')"><span class="nav-icon">◉</span><span class="label">資料庫連線</span></div>
+  <div title="Git 設定" class="nav" data-page="gitset" onclick="go('gitset')"><span class="nav-icon">⑂</span><span class="label">Git 設定</span></div>
+  <div title="專案設定" class="nav" data-page="settings" onclick="go('settings')"><span class="nav-icon">⚙</span><span class="label">專案設定</span></div>
+  <div class="nav collapse-btn" onclick="toggleSidebar()" title="收合／展開側邊欄"><span class="nav-icon" id="sbIcon">«</span><span class="label">收合側邊欄</span></div>
+</aside>
+
+<main class="main">
+  <header class="topbar">
+    <span class="crumb" onclick="go('home')">ERP 系統專案</span>
+    <span class="muted">/</span>
+    <strong id="crumb">首頁</strong>
+  </header>
+
+  <div class="content">
+
+  <!-- ===== 首頁 ===== -->
+  <section class="page active" id="home">
+    <h1 class="heading">要做什麼？</h1>
+    <div class="description">所有變更都要先經過比對與人工勾選。例如要把資料庫的結構存進專案 YAML，請以資料庫為基準、專案 YAML 為目標進行比對。</div>
+    <div class="tasks">
+      <div class="task" onclick="startCompare()">
+        <div class="task-icon">⇄</div>
+        <h3>比對並更新</h3>
+        <p>比較兩個來源的結構，人工檢視並勾選差異，再產生 SQL、執行更新、套用到 YAML 或 Commit。</p>
+        <div class="flow">選基準與目標 → 檢視差異並勾選 → 收集清單與執行</div>
+      </div>
+      <div class="task" onclick="go('browser')">
+        <div class="task-icon">▤</div>
+        <h3>瀏覽 Schema</h3>
+        <p>瀏覽專案 YAML 保存的資料表、View、Procedure 等物件。</p>
+        <div class="flow">單一頁面</div>
+      </div>
+    </div>
+    <div class="panel" style="margin-top:24px">
+      <div class="panel-header"><strong>暫存的收集清單</strong><span class="muted" style="font-size:11px">載入後直接回到「收集清單與執行」</span></div>
+      <div class="panel-body"><table><thead><tr><th>名稱</th><th>基準 → 目標</th><th width="70">項目數</th><th width="130">暫存時間</th><th width="130"></th></tr></thead>
+        <tbody id="savedBody"></tbody></table></div>
+    </div>
+  </section>
+
+  <!-- ===== 比對並更新 ===== -->
+  <section class="page" id="compare">
+    <h1 class="heading">比對並更新</h1>
+    <div class="description">把「基準」的結構套用到「目標」。</div>
+    <div class="stepper" id="cStepper"></div>
+
+    <!-- step 1 -->
+    <div class="stepview" id="c1">
+      <div class="panel"><div class="panel-body">
+        <div class="sources">
+          <div class="source">
+            <div class="source-top"><span class="tag">基準</span>要套用的結構</div>
+            <label>來源類型</label>
+            <select id="typeA" onchange="fillSource('A')"></select>
+            <label>選擇來源</label>
+            <select id="valueA" onchange="hintSource('A')"></select>
+            <div class="hint" id="hintA"></div><div id="pwA"></div>
+          </div>
+          <div class="swap"><button title="對調基準與目標" onclick="swapSources()">⇄</button></div>
+          <div class="source">
+            <div class="source-top"><span class="tag">目標</span>要被更新的一方</div>
+            <label>來源類型</label>
+            <select id="typeB" onchange="fillSource('B')"></select>
+            <label>選擇來源</label>
+            <select id="valueB" onchange="hintSource('B')"></select>
+            <div class="hint" id="hintB"></div><div id="pwB"></div>
+          </div>
+        </div>
+      </div></div>
+      <div class="step-actions">
+        <button class="btn" onclick="go('home')">← 返回首頁</button>
+        <button class="btn btn-primary" onclick="runCompare()">開始比對 →</button>
+      </div>
+    </div>
+
+    <!-- step 2 -->
+    <div class="stepview" id="c2">
+      <div class="notice" id="emptyHint" style="display:none;margin:0 0 16px;display:none;align-items:center;gap:12px">
+        <span style="flex:1">目標 YAML 資料夾為空，所有物件皆為新增。可按「全選」後加入收集清單，再執行「套用到 YAML」或「Commit」完成初次保存。</span>
+        <button class="btn btn-sm" onclick="toggleVisible(true)">全選</button>
+      </div>
+      <div class="stats" id="stats"></div>
+      <div class="panel">
+        <div class="panel-header">
+          <strong>差異項目</strong>
+          <span class="muted" style="font-size:11px" id="pairLabel"></span>
+        </div>
+        <div class="panel-body">
+          <div class="toolbar">
+            <input type="text" id="q" placeholder="搜尋物件..." oninput="renderDiff()">
+            <select id="fKind" onchange="renderDiff()">
+              <option value="">全部差異</option><option>新增</option><option>刪除</option><option>修改</option>
+            </select>
+            <select id="fObj" onchange="renderDiff()">
+              <option value="">全部物件</option><option>Table</option><option>View</option><option>Procedure</option>
+              <option>Function</option><option>Trigger</option><option>Type</option>
+            </select>
+            <button class="btn" onclick="toggleVisible(true)">全選</button>
+            <button class="btn" onclick="toggleVisible(false)">取消</button>
+          </div>
+          <table id="diff">
+            <thead><tr><th width="35"></th><th width="20%">物件</th><th>基準</th><th>目標</th><th width="80">差異內容</th><th width="76"></th></tr></thead>
+            <tbody></tbody>
+          </table>
+          <div class="hint">勾選的項目會加入收集清單，下一步再決定要產生 SQL、執行更新、套用到 YAML 或 Commit；按「明細 ▾」可在列下方展開差異明細。需手動處理的項目無法勾選。</div>
+        </div>
+      </div>
+      <div class="step-actions">
+        <button class="btn" onclick="setStep('c',1)">← 重新選擇來源</button>
+        <span>
+          <span class="muted" style="font-size:12px;margin-right:10px">已收集 <strong id="count">0</strong> 個項目</span>
+          <button class="btn btn-primary" id="toSql" onclick="toSql()">下一步：收集清單與執行 →</button>
+        </span>
+      </div>
+    </div>
+
+    <!-- step 3 -->
+    <div class="stepview" id="c3">
+      <div class="panel">
+        <div class="panel-header"><strong>收集清單（<span id="colCount">0</span> 項）</strong>
+          <span style="display:flex;align-items:center;gap:10px"><span id="saveState" style="font-size:12px;white-space:nowrap"></span><input type="text" id="listName" placeholder="清單名稱" style="width:240px" oninput="renderOutput()"><button class="btn btn-primary" id="saveBtn" onclick="saveList()">暫存清單</button></span></div>
+        <div class="muted" style="font-size:11px;padding:10px 19px 0">拖曳 ⠿ 或按 ↑ ↓ 調整順序；所有功能都依此順序處理。清單變更後需重新暫存才能執行。</div>
+        <div class="panel-body"><table class="order"><thead><tr><th width="30"></th><th width="40">#</th><th>差異類型</th><th>物件</th><th>名稱</th><th width="130">操作</th></tr></thead><tbody id="orderBody"></tbody></table></div>
+      </div>
+      <div class="panel" id="warnPanel">
+        <div class="panel-header"><strong>警告</strong><span class="muted" style="font-size:11px" id="warnCount"></span></div>
+        <div class="panel-body" id="warnBody" style="padding-top:5px"></div>
+      </div>
+      <div class="panel">
+        <div class="panel-header"><strong>對收集清單執行</strong><span class="muted" style="font-size:11px">每個功能執行時各自選擇目標，可重複執行</span></div>
+        <div class="panel-body"><div class="notice" id="needSave" style="margin:0 0 14px">收集清單尚未暫存，請先按「暫存清單」。</div><div class="actions">
+          <button class="action act" onclick="openAction('sql')"><i>⤓</i><b>產生 SQL 檔案</b><span>選擇資料庫類型，輸出成單一檔案或每個項目一個檔案</span></button>
+          <button class="action act" onclick="openAction('exec')"><i>▶</i><b>執行更新</b><span>選擇資料庫連線，依清單順序執行；失敗時可還原到執行前狀態</span></button>
+          <button class="action act" onclick="openAction('apply')"><i>✎</i><b>套用到 YAML</b><span>選擇 YAML 資料夾，寫入清單中的物件定義</span></button>
+          <button class="action act" onclick="openAction('commit')"><i>⑂</i><b>Commit</b><span>套用到專案 YAML 並 commit 到 Git</span></button>
+        </div></div>
+      </div>
+      <div class="panel" id="resultPanel" style="display:none">
+        <div class="panel-header"><strong id="resultTitle">執行結果</strong><span id="resultSummary" style="font-size:12px"></span></div>
+        <div class="panel-body" id="resultBody"></div>
+      </div>
+      <div class="panel">
+        <div class="panel-header">
+          <strong>SQL 預覽</strong>
+          <button class="btn" onclick="toast('已複製 SQL')">複製</button>
+        </div>
+        <div class="panel-body">
+          <pre class="code" id="sqlText"></pre>
+        </div>
+      </div>
+      <div class="panel" id="skipPanel">
+        <div class="panel-header"><strong>未收集的項目</strong></div>
+        <div class="panel-body"><table><thead><tr><th>物件</th><th>名稱</th><th>原因</th></tr></thead><tbody id="skipBody"></tbody></table></div>
+      </div>
+      <div class="step-actions">
+        <button class="btn" onclick="setStep('c',2)">← 回到差異</button>
+<span></span>
+      </div>
+    </div>
+  </section>
+
+
+  <!-- ===== 瀏覽 ===== -->
+  <section class="page" id="browser">
+    <h1 class="heading">瀏覽 Schema</h1>
+    <div class="description">瀏覽專案 YAML 保存的資料庫結構。</div>
+    <div class="detail-layout">
+      <div class="panel"><div class="panel-header"><strong>資料庫物件</strong></div>
+        <div class="object-list">
+          <div class="object">▾ Tables (24)</div>
+          <div class="object selected">　Customer</div><div class="object">　Product</div>
+          <div class="object">　Orders</div><div class="object">　OrderDetail</div>
+          <div class="object">▸ Views (8)</div><div class="object">▸ Procedures (12)</div>
+          <div class="object">▸ Functions (5)</div><div class="object">▸ Triggers (3)</div><div class="object">▸ Types (2)</div>
+        </div></div>
+      <div class="panel"><div class="panel-header"><strong>dbo.Customer</strong></div>
+        <div class="panel-body"><table>
+          <thead><tr><th>Column</th><th>Type</th><th>Nullable</th><th>Key</th></tr></thead>
+          <tbody>
+            <tr><td>CustomerId</td><td>int</td><td>No</td><td>PK</td></tr>
+            <tr><td>CustomerName</td><td>nvarchar(100)</td><td>No</td><td>-</td></tr>
+            <tr><td>Email</td><td>nvarchar(200)</td><td>Yes</td><td>-</td></tr>
+            <tr><td>CreatedAt</td><td>datetime2</td><td>No</td><td>-</td></tr>
+          </tbody></table></div></div>
+    </div>
+  </section>
+
+  <!-- ===== 資料庫連線 ===== -->
+  <section class="page" id="connections">
+    <h1 class="heading">資料庫連線</h1>
+    <div class="description">管理專案使用的資料庫連線設定。</div>
+    <div class="panel">
+      <div class="panel-header"><strong>連線清單</strong><button class="btn btn-primary" onclick="toast('新增連線')">＋ 新增連線</button></div>
+      <div class="panel-body"><table>
+        <thead><tr><th>名稱</th><th>資料庫</th><th>Host</th><th>Database</th><th>操作</th></tr></thead>
+        <tbody>
+          <tr><td>ERP Production</td><td>SQL Server</td><td>192.168.1.10</td><td>ERP_DB</td><td><button class="btn">編輯</button></td></tr>
+          <tr><td>ERP Development</td><td>PostgreSQL</td><td>192.168.1.20</td><td>erp_dev</td><td><button class="btn">編輯</button></td></tr>
+          <tr><td>CRM</td><td>MySQL</td><td>192.168.1.30</td><td>crm</td><td><button class="btn">編輯</button></td></tr>
+        </tbody></table></div>
+    </div>
+    <div class="panel">
+      <div class="panel-header"><strong>新增 / 編輯連線</strong></div>
+      <div class="panel-body">
+        <div class="form-grid">
+          <div class="field"><label>連線名稱</label><input type="text" placeholder="例如：Production"></div>
+          <div class="field"><label>資料庫類型</label><select><option>SQL Server</option><option>MySQL / MariaDB</option><option>PostgreSQL</option><option>Oracle</option></select></div>
+          <div class="field"><label>Host</label><input type="text" placeholder="localhost"></div>
+          <div class="field"><label>Port</label><input type="text" placeholder="1433"></div>
+          <div class="field"><label>Database</label><input type="text"></div>
+          <div class="field"><label>Username</label><input type="text"></div>
+          <div class="field" style="grid-column:1/-1"><div class="hint" style="margin-top:14px">密碼不儲存在設定中。比對、執行更新或測試連線時，第一次使用這個連線才會要求輸入，工具開著期間記住。</div></div>
+        </div><br>
+        <button class="btn btn-primary" onclick="testConn()">測試連線</button>
+        <button class="btn" onclick="toast('已儲存')">儲存設定</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== Git 設定 ===== -->
+  <section class="page" id="gitset">
+    <h1 class="heading">Git 設定</h1>
+    <div class="description">指定專案 YAML 資料夾所在的 Git repository。Commit 只能在「比對並更新」第 ③ 步，對收集清單執行。</div>
+    <div class="panel"><div class="panel-body">
+      <div class="field"><label>Git Repository</label><input type="text" value="D:\Projects\ERP"></div>
+      <div class="field"><label>YAML 路徑</label><input type="text" value="D:\Projects\ERP\Schema"></div><br>
+      <button class="btn" onclick="toast('已重新掃描')">重新掃描</button>
+    </div></div>
+  </section>
+
+  <!-- ===== 專案設定 ===== -->
+  <section class="page" id="settings">
+    <h1 class="heading">專案設定</h1>
+    <div class="description">專案名稱與 YAML 資料夾位置。</div>
+    <div class="panel"><div class="panel-body">
+      <div class="field"><label>專案名稱</label><input type="text" value="ERP 系統專案"></div>
+      <div class="field"><label>YAML 資料夾</label><input type="text" value="D:\Projects\ERP\Schema"></div>
+    </div></div>
+  </section>
+
+  </div>
+  <footer class="footer"><span>DbSchemaManager</span><span>Local Workspace · Prototype v2（草稿）</span></footer>
+</main>
+</div>
+
+
+
+<!-- 功能執行視窗 -->
+<div class="modal-bg" id="actBg">
+  <div class="modal">
+    <h3 id="actTitle"></h3>
+    <div class="muted" style="font-size:12px" id="actDesc"></div>
+    <div class="field"><label id="actTargetLabel"></label><select id="actTarget" onchange="actChanged()"></select></div>
+    <div id="actExtra"></div>
+    <div class="modal-actions">
+      <button class="btn" onclick="closeAction()">取消</button>
+      <button class="btn btn-primary" id="actGo" onclick="runAction()"></button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-bg" id="cfBg">
+  <div class="modal" style="width:min(400px,90vw)">
+    <h3 id="cfTitle"></h3><div id="cfMsg" style="font-size:13px;line-height:1.7"></div>
+    <div class="modal-actions"><button class="btn" onclick="closeConfirm(false)">取消</button><button class="btn btn-danger" id="cfOk" onclick="closeConfirm(true)"></button></div>
+  </div>
+</div>
+
+<div class="modal-bg" id="pwBg">
+  <div class="modal" style="width:min(380px,90vw)">
+    <h3 id="pwTitle"></h3><div class="hint" style="margin-top:0">密碼不會儲存，工具開著期間記住。</div>
+    <div class="field"><input type="password" id="pwIn"></div>
+    <div class="modal-actions"><button class="btn" onclick="closePw(false)">取消</button><button class="btn btn-primary" onclick="closePw(true)">連線</button></div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+const TITLES={home:'首頁',compare:'比對並更新',browser:'瀏覽 Schema',connections:'資料庫連線',gitset:'Git 設定',settings:'專案設定'};
+function go(id){
+  if(id==='home')renderSaved();
+  document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===id));
+  document.querySelectorAll('.nav').forEach(n=>n.classList.toggle('active',n.dataset.page===id));
+  document.getElementById('crumb').textContent=TITLES[id];
+}
+let toastTimer;
+function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),1800);}
+
+/* ---------- stepper ---------- */
+const STEPS={c:['選基準與目標','檢視差異並勾選','收集清單與執行']};
+const cur={c:1},reached={c:1};
+function setStep(k,n){
+  cur[k]=n;reached[k]=Math.max(reached[k],n);
+  STEPS[k].forEach((_,i)=>document.getElementById(k+(i+1)).classList.toggle('active',i+1===n));
+  const box=document.getElementById(k+'Stepper');
+  box.innerHTML=STEPS[k].map((s,i)=>{
+    const idx=i+1,cls=idx===n?'current':idx<=reached[k]?'done':'';
+    return (i?'<div class="step-line"></div>':'')+
+      `<div class="step ${cls}" ${cls==='done'?`onclick="setStep('${k}',${idx})"`:''}><span class="n">${idx<n||(cls==='done'&&idx!==n)?'✓':idx}</span>${s}</div>`;
+  }).join('');
+}
+function startCompare(){reached.c=1;curSaved=null;savedSig=null;savedName='';document.getElementById('listName').value='';go('compare');setStep('c',1);}
+
+/* ---------- 來源 ---------- */
+const SRC={
+  '實際資料庫':[['ERP Production · SQL Server','db','SQL Server'],['ERP Development · PostgreSQL','db','PostgreSQL'],['CRM · MySQL','db','MySQL']],
+  'YAML 資料夾':[['目前專案 YAML','yaml','D:\\Projects\\ERP\\Schema'],['新專案 YAML（空資料夾）','yaml','D:\\Projects\\New\\Schema（空）',true],['指定其他資料夾...','yaml','']],
+  'Git 版本':[['main @ a82f31c','git','2026/12/15'],['main @ 91cd824','git','2026/12/10']]
+};
+function fillType(side,type){
+  const t=document.getElementById('type'+side);
+  t.innerHTML=Object.keys(SRC).map(x=>`<option ${x===type?'selected':''}>${x}</option>`).join('');
+  fillSource(side);
+}
+function fillSource(side,value){
+  const type=document.getElementById('type'+side).value,v=document.getElementById('value'+side);
+  v.innerHTML=SRC[type].map(o=>`<option ${o[0]===value?'selected':''}>${o[0]}</option>`).join('');
+  hintSource(side);
+}
+function srcOf(side){
+  const type=document.getElementById('type'+side).value,val=document.getElementById('value'+side).value;
+  return {type,val,info:SRC[type].find(o=>o[0]===val)};
+}
+function hintSource(side){
+  const s=srcOf(side),h=document.getElementById('hint'+side);
+  h.textContent=s.info[1]==='db'?'資料庫：'+s.info[2]:s.info[1]==='yaml'?'位置：'+(s.info[2]||'尚未指定'):'Commit 日期：'+s.info[2];
+  renderPw(side);
+}
+/* 密碼：不存檔，第一次連線時輸入，工具開著期間記住 */
+const PW=new Set();
+function testConn(){
+  const name=document.querySelector('#connections .form-grid input').value.trim()||'新連線';
+  if(PW.has(name)){toast('連線成功（展示用）');return;}
+  askPw(name,()=>toast('連線成功（展示用）'));
+}
+let pwCb=null,pwConn='';
+function askPw(conn,cb){pwConn=conn;pwCb=cb;document.getElementById('pwTitle').textContent=conn+' 的密碼';document.getElementById('pwIn').value='';document.getElementById('pwBg').classList.add('show');}
+function closePw(ok){if(ok){if(!document.getElementById('pwIn').value){toast('請輸入密碼');return;}PW.add(pwConn);}
+  document.getElementById('pwBg').classList.remove('show');if(ok&&pwCb)pwCb();pwCb=null;}
+const connName=v=>v.split(' · ')[0];
+function pwField(conn,id){
+  if(PW.has(conn))return `<div class="hint saved">✓ 已輸入 ${conn} 的密碼（工具開著期間記住）　<a href="#" onclick="PW.delete('${conn}');${id.startsWith('pw')?`renderPw('${id.slice(-1)}')`:'actChanged()'};return false" style="color:var(--accent)">重新輸入</a></div>`;
+  return `<label>${conn} 的密碼</label><input type="password" id="${id}In" placeholder="第一次連線需要輸入" ${id==='actPw'?'oninput="checkConfirm()"':''}>`;
+}
+function renderPw(side){
+  const s=srcOf(side),el=document.getElementById('pw'+side);if(!el)return;
+  el.innerHTML=s.info[1]==='db'?pwField(connName(s.val),'pw'+side):'';
+}
+function takePw(conn,id){
+  if(PW.has(conn))return true;
+  const v=document.getElementById(id+'In')?.value;if(!v)return false;PW.add(conn);return true;
+}
+function swapSources(){
+  const a=srcOf('A'),b=srcOf('B');
+  fillType('A',b.type);fillSource('A',b.val);fillType('B',a.type);fillSource('B',a.val);
+}
+fillType('A','實際資料庫');fillSource('A','ERP Development · PostgreSQL');
+fillType('B','YAML 資料夾');fillSource('B','目前專案 YAML');
+
+/* ---------- 差異 ---------- */
+const BASE_DIFF=[
+  {id:1,kind:'新增',obj:'Table',name:'dbo.OrderHistory',desc:'新增資料表',status:'ok',on:true,
+   a:'Id         int\nOrderId    int\nCreatedAt  datetime2',b:'（不存在）',note:'目標沒有此資料表，將建立。',
+   sql:'CREATE TABLE dbo.OrderHistory (\n    Id INT NOT NULL PRIMARY KEY,\n    OrderId INT NOT NULL,\n    CreatedAt DATETIME2 NOT NULL\n);',precision:true},
+  {id:2,kind:'修改',obj:'Table',name:'dbo.Customer',desc:'新增 Email 欄位',status:'ok',on:true,
+   a:'CustomerId   int\nCustomerName nvarchar(100)\nEmail        nvarchar(200)\nCreatedAt    datetime2',b:'CustomerId   int\nCustomerName nvarchar(100)\nCreatedAt    datetime2',
+   note:'新增欄位：Email，型別 nvarchar(200)，允許 NULL。',sql:'ALTER TABLE dbo.Customer\nADD Email NVARCHAR(200) NULL;'},
+  {id:3,kind:'修改',obj:'Table',name:'dbo.Product',desc:'Price 型別變更',status:'ok',on:true,
+   a:'Price  decimal(18,4)',b:'Price  decimal(18,2)',note:'Price：decimal(18,2) → decimal(18,4)。',sql:'ALTER TABLE dbo.Product\nALTER COLUMN Price DECIMAL(18,4) NOT NULL;'},
+  {id:4,kind:'刪除',obj:'Table',name:'dbo.TempData',desc:'基準不存在',status:'risk',on:true,
+   a:'（不存在）',b:'Id    int\nData  nvarchar(max)',note:'基準沒有此資料表，將刪除，資料會一併消失。',sql:'DROP TABLE dbo.TempData;'},
+  {id:5,kind:'修改',obj:'View',name:'dbo.vw_Order',desc:'定義文字不同',status:'ok',on:false,
+   a:'SELECT o.Id, o.Total, c.Email\nFROM Orders o JOIN Customer c ...',b:'SELECT o.Id, o.Total\nFROM Orders o',note:'View 定義保留基準原始文字。',sql:'ALTER VIEW dbo.vw_Order AS\nSELECT o.Id, o.Total, c.Email\nFROM Orders o JOIN Customer c ON c.CustomerId = o.CustomerId;'},
+  {id:6,kind:'修改',obj:'Table',name:'dbo.EventLog',desc:'timestamp 型別轉換',status:'manual',on:false,
+   a:'RowVer  timestamp',b:'RowVer  bytea',note:'timestamp（rowversion）無法自動轉換到目標型別，需手動處理。',reason:'timestamp 型別無法自動轉換'},
+  {id:7,kind:'新增',obj:'Procedure',name:'dbo.sp_CreateOrder',desc:'新增 Stored Procedure',status:'ok',on:false,
+   a:'CREATE PROCEDURE dbo.sp_CreateOrder ...',b:'（不存在）',note:'Procedure 保留基準原始定義。',sql:'CREATE PROCEDURE dbo.sp_CreateOrder\n    @CustomerId INT\nAS\nBEGIN\n    ...\nEND;'},
+  {id:8,kind:'修改',obj:'Function',name:'dbo.fn_GetOrderTotal',desc:'定義不同',status:'ok',on:false,
+   a:'CREATE FUNCTION dbo.fn_GetOrderTotal(@OrderId INT) RETURNS DECIMAL(18,2) ...',b:'（不存在）',note:'Function 保留基準原始定義。',
+   sql:'CREATE FUNCTION dbo.fn_GetOrderTotal(@OrderId INT)\nRETURNS DECIMAL(18,2)\nAS\nBEGIN\n    ...\nEND;'},
+  {id:9,kind:'修改',obj:'Table',name:'dbo.Orders',desc:'新增索引 IX_Orders_CustomerId',status:'ok',on:false,
+   a:'INDEX IX_Orders_CustomerId (CustomerId)',b:'（無索引）',note:'新增索引 IX_Orders_CustomerId。',
+   sql:'CREATE INDEX IX_Orders_CustomerId\nON dbo.Orders (CustomerId);'},
+  {id:10,kind:'修改',obj:'Table',name:'dbo.Customer',desc:'CustomerName 長度 100 → 150',status:'ok',on:false,
+   a:'CustomerName nvarchar(150)',b:'CustomerName nvarchar(100)',note:'CustomerName：nvarchar(100) → nvarchar(150)。',
+   sql:'ALTER TABLE dbo.Customer\nALTER COLUMN CustomerName NVARCHAR(150) NOT NULL;'},
+  {id:11,kind:'修改',obj:'Table',name:'dbo.Orders',desc:'新增 Status 欄位',status:'ok',on:false,
+   a:'Status  tinyint NOT NULL DEFAULT 0',b:'（無此欄位）',note:'新增欄位：Status，型別 tinyint，預設 0。',
+   sql:'ALTER TABLE dbo.Orders\nADD Status TINYINT NOT NULL DEFAULT 0;'},
+  {id:12,kind:'修改',obj:'Procedure',name:'dbo.sp_UpdateStock',desc:'定義不同',status:'ok',on:false,note:'Procedure 保留基準原始定義。',
+   sql:'ALTER PROCEDURE dbo.sp_UpdateStock\n    @ProductId INT, @Qty INT, @UserId INT\nAS\n...'},
+  {id:13,kind:'修改',obj:'Table',name:'dbo.Product',desc:'新增全文檢索索引',status:'ok',on:false,noTx:true,
+   a:'FULLTEXT INDEX ON (ProductName)',b:'（無全文檢索索引）',note:'CREATE FULLTEXT INDEX 不能在交易中執行。',
+   sql:'CREATE FULLTEXT INDEX ON dbo.Product (ProductName)\nKEY INDEX PK_Product;'}
+];
+// 程式物件的完整定義（基準 / 目標）
+const DEF={
+  5:[`CREATE VIEW dbo.vw_Order AS
+SELECT o.Id, o.Total, c.Email
+FROM Orders o
+JOIN Customer c ON c.CustomerId = o.CustomerId
+WHERE o.Status <> 9`,
+`CREATE VIEW dbo.vw_Order AS
+SELECT o.Id, o.Total
+FROM Orders o
+WHERE o.Status <> 9`],
+  8:[`CREATE FUNCTION dbo.fn_GetOrderTotal(@OrderId INT)
+RETURNS DECIMAL(18,4)
+AS
+BEGIN
+    RETURN (SELECT SUM(Qty * Price) FROM OrderDetail WHERE OrderId = @OrderId AND IsDeleted = 0 AND Status IN (1, 2, 3));
+END`,
+`CREATE FUNCTION dbo.fn_GetOrderTotal(@OrderId INT)
+RETURNS DECIMAL(18,2)
+AS
+BEGIN
+    RETURN (SELECT SUM(Qty * UnitPrice) FROM OrderDetail WHERE OrderId = @OrderId AND IsDeleted = 0 AND Status IN (1, 2));
+END`],
+  12:[`CREATE PROCEDURE dbo.sp_UpdateStock
+    @ProductId INT, @Qty INT, @UserId INT
+AS
+BEGIN
+    UPDATE Product SET Stock = Stock - @Qty WHERE ProductId = @ProductId;
+    INSERT INTO StockLog (ProductId, Qty, UserId) VALUES (@ProductId, @Qty, @UserId);
+END`,
+`CREATE PROCEDURE dbo.sp_UpdateStock
+    @ProductId INT, @Qty INT
+AS
+BEGIN
+    UPDATE Product SET Stock = Stock - @Qty WHERE ProductId = @ProductId;
+END`]
+};
+// 每筆差異：項目、基準值、目標值、該列比對結果
+const CELL={
+  1:['（資料表）','存在（3 欄）','不存在','新增'],
+  2:['Email','nvarchar(200) NULL','—','新增'],
+  3:['Price','decimal(18,4)','decimal(18,2)','修改'],
+  4:['（資料表）','不存在','存在（2 欄）','刪除'],
+  5:['（定義）','','','修改'],
+  6:['RowVer','timestamp','bytea','修改'],
+  7:['（定義）','存在','不存在','新增'],
+  8:['（定義）','','','修改'],
+  9:['IX_Orders_CustomerId','INDEX (CustomerId)','—','新增'],
+  10:['CustomerName','nvarchar(150)','nvarchar(100)','修改'],
+  11:['Status','tinyint NOT NULL DEFAULT 0','—','新增'],
+  12:['（定義）','','','修改'],
+  13:['FT_Product（全文檢索）','FULLTEXT (ProductName)','—','新增']
+};
+/* ---- 定義文字差異：逐行 LCS，成對修改的行再標出字元差異 ---- */
+const esc=t=>t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+function lineOps(a,b){
+  const A=a.split('\n'),B=b.split('\n'),n=A.length,m=B.length,L=[...Array(n+1)].map(()=>Array(m+1).fill(0));
+  for(let i=n-1;i>=0;i--)for(let j=m-1;j>=0;j--)L[i][j]=A[i]===B[j]?L[i+1][j+1]+1:Math.max(L[i+1][j],L[i][j+1]);
+  const ops=[];let i=0,j=0;
+  while(i<n||j<m){
+    if(i<n&&j<m&&A[i]===B[j]){ops.push({t:'=',a:A[i++],b:B[j++]});}
+    else if(j<m&&(i>=n||L[i][j+1]>=L[i+1][j])){ops.push({t:'+',b:B[j++]});}
+    else ops.push({t:'-',a:A[i++]});
+  }
+  // 相鄰的 - / + 配成「修改」
+  const out=[];
+  for(let k=0;k<ops.length;k++){
+    if(ops[k].t!=='='){
+      const del=[],add=[];
+      while(k<ops.length&&ops[k].t!=='='){(ops[k].t==='-'?del:add).push(ops[k]);k++;}
+      k--;
+      for(let x=0;x<Math.max(del.length,add.length);x++)out.push({t:'~',a:del[x]?.a,b:add[x]?.b});
+    }else out.push(ops[k]);
+  }
+  return out;
+}
+function mark(x,y){
+  if(x==null)return null;if(y==null)return `<mark>${esc(x)}</mark>`;
+  let p=0;while(p<x.length&&p<y.length&&x[p]===y[p])p++;
+  let q=0;while(q<x.length-p&&q<y.length-p&&x[x.length-1-q]===y[y.length-1-q])q++;
+  const mid=x.slice(p,x.length-q);
+  return esc(x.slice(0,p))+(mid?`<mark>${esc(mid)}</mark>`:'')+esc(x.slice(x.length-q));
+}
+function defHtml(a,b,onlyChanged){
+  const ops=lineOps(a,b),A=[],B=[];let gap=false;
+  ops.forEach(o=>{
+    if(o.t==='='){ if(onlyChanged){gap=true;return;} A.push(`<div class="ln">${esc(o.a)||' '}</div>`);B.push(`<div class="ln">${esc(o.b)||' '}</div>`);return;}
+    if(onlyChanged&&gap&&A.length){A.push('<div class="ln gap">⋯</div>');B.push('<div class="ln gap">⋯</div>');}gap=false;
+    const ma=mark(o.a,o.b),mb=mark(o.b,o.a);
+    A.push(ma==null?'<div class="ln none"> </div>':`<div class="ln hl-a">${ma}</div>`);
+    B.push(mb==null?'<div class="ln none"> </div>':`<div class="ln hl-b">${mb}</div>`);
+  });
+  return [A.join(''),B.join('')];
+}
+let DIFF=BASE_DIFF;
+// Table 不支援 DROP TABLE / TRUNCATE TABLE：整張資料表的刪除差異不能收集
+BASE_DIFF.forEach(d=>{if(d.obj==='Table'&&d.kind==='刪除'){d.status='unsupported';d.on=false;d.reason='Table 不支援 DROP TABLE / TRUNCATE TABLE';d.note='目標有、基準沒有的資料表。工具不產生 DROP TABLE / TRUNCATE TABLE，需要刪除時請自行處理。';}});
+const blocked=d=>d.status==='manual'||d.status==='unsupported';
+DIFF.forEach(d=>{const c=CELL[d.id];d.item=c[0];d.av=c[1];d.bv=c[2];d.rk=c[3];
+  if(DEF[d.id]){d.defA=DEF[d.id][0];d.defB=DEF[d.id][1];d.a=d.defA;d.b=d.defB;}});
+const KIND_CLS={'新增':'add','刪除':'delete','修改':'modify'};
+// 目標是空的 YAML 資料夾：基準的每個物件都是「新增」
+let EMPTY_DIFF=null;
+function emptyDiff(){
+  if(EMPTY_DIFF)return EMPTY_DIFF;
+  const seen=new Set();EMPTY_DIFF=[];
+  BASE_DIFF.forEach(d=>{
+    if(seen.has(d.name)||d.av==='不存在')return;seen.add(d.name);
+    const tbl=d.obj==='Table';
+    EMPTY_DIFF.push({id:100+EMPTY_DIFF.length,kind:'新增',rk:'新增',obj:d.obj,name:d.name,item:tbl?'（資料表）':'（定義）',av:'存在',bv:'不存在',
+      status:'ok',on:false,a:d.defA||'（基準定義）',b:'（不存在）',note:'目標 YAML 資料夾沒有此物件，將新增。',
+      sql:`-- 寫入 ${d.name} 的完整定義`});
+  });
+  return EMPTY_DIFF;
+}
+const targetEmpty=()=>!!srcOf('B').info[3];
+function useDataset(){const want=targetEmpty()?emptyDiff():BASE_DIFF;if(DIFF===want)return false;DIFF=want;return true;}
+let order=DIFF.filter(d=>d.on).map(d=>d.id);
+let savedSig=null,savedAt='';
+const isDirty=()=>savedSig!==JSON.stringify(order)||(document.getElementById('listName')?.value.trim()||savedName)!==savedName;
+let curSaved=null,savedName='';
+const loadStore=()=>{try{return JSON.parse(localStorage.getItem('dsm.saved')||'[]');}catch(e){return [];}};
+const putStore=v=>localStorage.setItem('dsm.saved',JSON.stringify(v));
+const stamp=()=>{const t=new Date(),z=n=>String(n).padStart(2,'0');return `${t.getFullYear()}/${z(t.getMonth()+1)}/${z(t.getDate())} ${z(t.getHours())}:${z(t.getMinutes())}`;};
+function saveList(){
+  const name=document.getElementById('listName').value.trim()||(srcOf('A').val+' → '+srcOf('B').val);
+  const list=loadStore(),now=stamp();
+  const rec={id:curSaved||Date.now(),name,savedAt:now,a:srcOf('A'),b:srcOf('B'),order:[...order]};
+  const i=list.findIndex(x=>x.id===rec.id);i<0?list.unshift(rec):(list[i]=rec);putStore(list);
+  curSaved=rec.id;savedName=name;savedSig=JSON.stringify(order);savedAt=now.slice(11);
+  document.getElementById('listName').value=name;
+  renderOutput();renderSaved();toast('已暫存「'+name+'」（'+order.length+' 項）');
+}
+function renderSaved(){
+  const list=loadStore();
+  document.getElementById('savedBody').innerHTML=list.map(x=>`<tr><td><strong style="font-weight:550">${esc(x.name)}</strong></td>
+    <td class="muted">${esc(x.a.val)} → ${esc(x.b.val)}</td><td>${x.order.length}</td><td class="muted">${x.savedAt}</td>
+    <td style="white-space:nowrap"><button class="btn btn-sm btn-primary" onclick="loadSaved(${x.id})">載入</button>
+      <button class="btn btn-sm" onclick="deleteSaved(${x.id})">刪除</button></td></tr>`).join('')
+    ||'<tr><td colspan="5" class="muted">尚無暫存清單。在「比對並更新」第 ③ 步按「暫存清單」即可保存。</td></tr>';
+}
+function loadSaved(id){
+  const x=loadStore().find(v=>v.id===id);if(!x)return;
+  fillType('A',x.a.type);fillSource('A',x.a.val);fillType('B',x.b.type);fillSource('B',x.b.val);
+  useDataset();DIFF.forEach(d=>d.on=x.order.includes(d.id));order=[...x.order];
+  curSaved=x.id;savedName=x.name;savedSig=JSON.stringify(order);savedAt=x.savedAt.slice(11);
+  go('compare');reached.c=3;runCompare(true);toSql();
+  document.getElementById('listName').value=x.name;renderOutput();
+  toast('已載入「'+x.name+'」');
+}
+function deleteSaved(id){
+  const list=loadStore(),x=list.find(v=>v.id===id);
+  askConfirm('刪除暫存清單','確定刪除「'+x.name+'」？刪除後無法復原。','刪除',()=>{
+  putStore(list.filter(v=>v.id!==id));if(curSaved===id){curSaved=null;savedSig=null;}
+  renderSaved();toast('已刪除「'+x.name+'」');});
+}
+let confirmCb=null;
+function askConfirm(title,msg,go,cb){confirmCb=cb;document.getElementById('cfTitle').textContent=title;document.getElementById('cfMsg').textContent=msg;
+  document.getElementById('cfOk').textContent=go;document.getElementById('cfBg').classList.add('show');}
+function closeConfirm(ok){document.getElementById('cfBg').classList.remove('show');if(ok&&confirmCb)confirmCb();confirmCb=null;}
+function toggleSidebar(){
+  const c=document.querySelector('.app').classList.toggle('sb-collapsed');
+  document.getElementById('sbIcon').textContent=c?'»':'«';localStorage.setItem('dsm.sb',c?'1':'0');
+}
+if(localStorage.getItem('dsm.sb')==='1'){document.querySelector('.app').classList.add('sb-collapsed');document.getElementById('sbIcon').textContent='»';}
+
+
+function runCompare(keepSel){
+  const a=srcOf('A'),b=srcOf('B');
+  if(a.val===b.val){toast('基準與目標不能相同');return;}
+  for(const [side,src] of [['A',a],['B',b]]){
+    if(src.info[1]==='db'&&!takePw(connName(src.val),'pw'+side)){if(!keepSel){toast('請輸入 '+connName(src.val)+' 的密碼');return;}}
+  }
+  renderPw('A');renderPw('B');
+  if(useDataset()&&!keepSel){order=[];DIFF.forEach(d=>d.on=false);}
+  document.getElementById('emptyHint').style.display=targetEmpty()?'flex':'none';
+  document.getElementById('pairLabel').textContent=a.val+'  →  '+b.val;
+  const n=k=>DIFF.filter(d=>d.rk===k).length;
+  document.getElementById('stats').innerHTML=
+    [['新增',n('新增'),'var(--green)'],['刪除',n('刪除'),'var(--red)'],['修改',n('修改'),'var(--yellow)'],['需手動處理',DIFF.filter(d=>d.status==='manual').length,'']]
+    .map(s=>`<div class="stat"><div class="stat-number" style="color:${s[2]}">${s[1]}</div><div class="stat-label">${s[0]}</div></div>`).join('');
+  document.getElementById('resultPanel').style.display='none';
+  setStep('c',2);renderDiff();
+}
+function visible(d){
+  const q=document.getElementById('q').value.toLowerCase(),k=document.getElementById('fKind').value,o=document.getElementById('fObj').value;
+  return (!k||d.rk===k)&&(!o||d.obj===o)&&(!q||(d.name+d.obj+d.item+d.av+d.bv+(d.defA||'')+(d.defB||'')).toLowerCase().includes(q));
+}
+const OBJ_ORDER=['Table','View','Procedure','Function','Trigger','Type'];
+const collapsed=new Set();
+function shortName(n){const k=n.indexOf('.');return k<0?n:`<span class="schema">${n.slice(0,k+1)}</span>${n.slice(k+1)}`;}
+function chk(items,attr){
+  const pick=items.filter(d=>!blocked(d)),on=pick.filter(d=>d.on).length;
+  return {on,html:`<td onclick="event.stopPropagation()"><input type="checkbox" ${pick.length&&on===pick.length?'checked':''} ${pick.length?'':'disabled'} data-ind="${on>0&&on<pick.length?1:0}" onchange="${attr}"></td>`};
+}
+function renderDiff(){
+  const rows=DIFF.filter(visible),html=[];
+  OBJ_ORDER.forEach(obj=>{
+    const items=rows.filter(d=>d.obj===obj);
+    if(!items.length)return;
+    const names=[...new Set(items.map(d=>d.name))].sort((a,b)=>a.localeCompare(b));
+    const g=chk(items,`setGroup('${obj}',this.checked)`),closed=collapsed.has(obj);
+    html.push(`<tr class="group" onclick="toggleGroup('${obj}')">${g.html}
+      <td colspan="5"><span class="caret">${closed?'▸':'▾'}</span>${obj}（${names.length} 個物件）<span class="muted" style="font-weight:400;margin-left:8px;font-size:11px">已勾選 ${g.on}</span></td></tr>`);
+    if(closed)return;
+    names.forEach(n=>{
+      const its=items.filter(d=>d.name===n),key=obj+'|'+n,oc=collapsed.has(key),c=chk(its,`setObject('${n}',this.checked)`);
+      const kinds=`<span class="pill ${KIND_CLS[its[0].kind]}">${its[0].kind}</span>`;
+      html.push(`<tr class="obj" onclick="toggleGroup('${key}')">${c.html}
+        <td><span class="caret">${oc?'▸':'▾'}</span>${shortName(n)}<span class="muted" style="font-weight:400;margin-left:8px;font-size:11px">${its.length} 項差異</span></td><td></td><td></td><td>${kinds}</td><td></td></tr>`);
+      if(oc)return;
+      its.forEach(d=>{
+        const manual=blocked(d);
+        const ex=expanded.has(d.id);
+        html.push(`<tr class="child ${manual?'disabled':''} ${ex?'opened':''}">
+        <td><input type="checkbox" ${d.on?'checked':''} ${manual?`disabled title="${d.reason}"`:''} onchange="setOn(${d.id},this.checked);renderDiff()"></td>
+        <td>${d.item}${d.status==='unsupported'?' <span class="pill delete" style="margin-left:6px">不支援 DROP TABLE</span>':''}</td>${cells(d)}
+        <td><span class="pill ${KIND_CLS[d.rk]}">${d.rk}</span></td>        <td><button class="btn btn-sm" onclick="toggleDetail(${d.id})">${ex?'收合 ▴':'明細 ▾'}</button></td></tr>`);
+        if(ex)html.push(`<tr class="detail"><td></td><td colspan="5">${detailHtml(d)}</td></tr>`);
+      });
+    });
+  });
+  document.querySelector('#diff tbody').innerHTML=html.join('')||'<tr><td colspan="6" class="muted">沒有符合條件的差異</td></tr>';
+  document.querySelectorAll('#diff input[data-ind="1"]').forEach(x=>x.indeterminate=true);
+  document.querySelectorAll('#diff pre[data-sync]').forEach(el=>el.onscroll=()=>{
+    document.querySelectorAll(`#diff pre[data-sync="${el.dataset.sync}"]`).forEach(o=>{if(o!==el&&o.scrollLeft!==el.scrollLeft)o.scrollLeft=el.scrollLeft;});
+  });
+  updateCount();
+}
+function cells(d){
+  if(d.defA){
+    const ops=lineOps(d.defA,d.defB),ca=ops.filter(o=>o.t==='~'&&o.a!=null).length,cb=ops.filter(o=>o.t==='~'&&o.b!=null).length;
+    const sum=(t,c)=>`${t.split('\n').length} 行<span class="muted" style="font-family:Arial,'Microsoft JhengHei',sans-serif">，${c} 行不同</span>`;
+    return `<td class="val">${sum(d.defA,ca)}</td><td class="val">${sum(d.defB,cb)}</td>`;
+  }
+  return `<td class="val ${d.av==='—'?'empty':''}">${d.av}</td><td class="val ${d.bv==='—'?'empty':''}">${d.bv}</td>`;
+}
+function setObject(n,v){DIFF.filter(d=>d.name===n&&visible(d)&&!blocked(d)&&d.on!==v).forEach(d=>setOn(d.id,v));renderDiff();}
+function toggleGroup(obj){collapsed.has(obj)?collapsed.delete(obj):collapsed.add(obj);renderDiff();}
+function setGroup(obj,v){DIFF.filter(d=>d.obj===obj&&visible(d)&&!blocked(d)&&d.on!==v).forEach(d=>setOn(d.id,v));renderDiff();}
+function setOn(id,v){DIFF.find(d=>d.id===id).on=v;order=order.filter(x=>x!==id);if(v)order.push(id);updateCount();}
+function toggleVisible(v){DIFF.filter(visible).forEach(d=>{if(!blocked(d)&&d.on!==v)setOn(d.id,v);});renderDiff();}
+function selected(){return order.map(id=>DIFF.find(d=>d.id===id));}
+function updateCount(){const n=selected().length;document.getElementById('count').textContent=n;document.getElementById('toSql').disabled=!n;}
+
+const expanded=new Set();
+function toggleDetail(id){expanded.has(id)?expanded.delete(id):expanded.add(id);renderDiff();}
+function detailHtml(d){
+  let a,b;
+  if(d.defA)[a,b]=defHtml(d.defA,d.defB,false);else{a=esc(d.a);b=esc(d.b);}
+  const legend=d.defA?'<div class="legend"><span><i style="background:#cfe6d7"></i>基準不同處</span><span><i style="background:#f1d3cf"></i>目標不同處</span><span><i style="background:repeating-linear-gradient(45deg,#ece9e3,#ece9e3 3px,#faf9f7 3px,#faf9f7 6px)"></i>該側沒有此行</span></div>':'';
+  return `<div class="two"><div style="min-width:0"><div class="muted" style="font-size:11px;margin-bottom:5px">基準</div><pre class="code ${d.defA?'def':''}" data-sync="${d.id}">${d.defA?`<div class="lines">${a}</div>`:a}</pre></div>
+    <div style="min-width:0"><div class="muted" style="font-size:11px;margin-bottom:5px">目標</div><pre class="code ${d.defA?'def':''}" data-sync="${d.id}">${d.defA?`<div class="lines">${b}</div>`:b}</pre></div></div>${legend}
+    <div class="notice ${d.status!=='ok'?'red':''}" style="margin-top:10px">${d.note}</div>`;
+}
+
+/* ---------- SQL ---------- */
+function toSql(){
+  const skip=DIFF.filter(blocked);
+  document.getElementById('skipPanel').style.display=skip.length?'':'none';
+  document.getElementById('skipBody').innerHTML=skip.map(d=>`<tr><td>${d.obj}</td><td>${d.name}</td><td><span class="pill ${d.status==='manual'?'manual':'delete'}">${d.status==='manual'?'需手動處理':'不支援'}</span> ${d.reason}</td></tr>`).join('');
+  document.getElementById('resultPanel').style.display='none';
+  setStep('c',3);renderOutput();
+}
+function renderOutput(){
+  const sel=selected();
+  document.getElementById('orderBody').innerHTML=sel.map((d,i)=>`<tr draggable="true" data-id="${d.id}">
+    <td class="handle">⠿</td><td>${i+1}</td><td><span class="pill ${KIND_CLS[d.rk]}">${d.rk}</span></td><td>${d.obj}</td><td>${d.name}<div class="muted" style="font-size:11px;margin-top:3px">${d.item}</div></td>
+    <td><button class="icon-btn" ${i?'':'disabled'} onclick="move(${d.id},-1)" title="上移">↑</button>
+        <button class="icon-btn" ${i<sel.length-1?'':'disabled'} onclick="move(${d.id},1)" title="下移">↓</button>
+        <button class="icon-btn" onclick="removeItem(${d.id})" title="移出">✕</button></td></tr>`).join('')
+    ||'<tr><td colspan="6" class="muted">沒有收集的項目，請回到差異勾選</td></tr>';
+  bindDrag();
+  document.getElementById('colCount').textContent=sel.length;
+  document.getElementById('sqlText').textContent=sel.map(d=>'-- '+d.name+'\n'+d.sql).join('\n\n');
+  const notes=[];
+  if(sel.some(d=>d.precision))notes.push('<div class="notice">注意：時間精度可能改變。請確認基準與目標資料庫的時間型別精度。</div>');
+  if(sel.some(d=>d.kind==='刪除'))notes.push('<div class="notice red">包含 DROP 語句：'+sel.filter(d=>d.kind==='刪除').map(d=>d.name).join('、')+'。</div>');
+  const ntx=sel.filter(d=>d.noTx);
+  if(ntx.length)notes.push('<div class="notice red">以下項目不能在交易中執行，清單含有這些項目時無法「執行更新」到 SQL Server / PostgreSQL，請移出清單後改用「產生 SQL 檔案」手動執行：'+ntx.map(d=>d.name+'.'+d.item).join('、')+'。</div>');
+  const manual=DIFF.filter(d=>d.status==='manual');
+  const uns=DIFF.filter(d=>d.status==='unsupported');
+  if(uns.length)notes.push('<div class="notice">有 '+uns.length+' 個刪除資料表的差異未收集（Table 不支援 DROP TABLE / TRUNCATE TABLE）：'+uns.map(d=>d.name).join('、')+'。</div>');
+  if(manual.length)notes.push('<div class="notice">有 '+manual.length+' 個需手動處理的項目未收集：'+manual.map(d=>d.name+'.'+d.item).join('、')+'。</div>');
+  document.getElementById('warnBody').innerHTML=notes.join('');
+  document.getElementById('warnPanel').style.display=notes.length?'':'none';
+  document.getElementById('warnCount').textContent=notes.length+' 則';
+  const dirty=isDirty(),st=document.getElementById('saveState');
+  st.innerHTML=savedSig===null?'<span class="dirty">● 尚未暫存</span>':dirty?'<span class="dirty">● 已變更，尚未暫存</span>':`<span class="saved">✓ 已暫存 ${savedAt}</span>`;
+  document.getElementById('saveBtn').disabled=!sel.length||!dirty;
+  document.getElementById('needSave').style.display=dirty?'':'none';
+  document.querySelectorAll('.action.act').forEach(b=>b.disabled=dirty||!sel.length);
+}
+const NO_TX_DDL=t=>/MySQL|Oracle/i.test(t);
+const noTxItems=()=>selected().filter(d=>d.noTx);
+function txOption(t){
+  if(NO_TX_DDL(t))return `<div class="notice" style="margin-top:12px">此資料庫的 DDL 會自動 commit，無法以交易 Rollback。執行前會先備份目標中受影響物件的現有定義並產生還原腳本；失敗時可執行還原腳本，把已執行的語句依相反順序復原。</div>
+    <div class="field"><label>還原腳本預覽（執行失敗時使用）</label><div class="files" style="max-height:120px">${esc(restoreScript(selected()))}</div></div>`;
+  if(noTxItems().length)return '<div class="notice red" style="margin-top:12px">清單含有不能在交易中執行的項目：'+noTxItems().map(d=>d.name+'.'+d.item).join('、')+'。請移出清單後再執行。</div>';
+  return '<div class="notice" style="margin-top:12px">所有語句在同一個交易中執行；任何一條失敗時，可選擇 Rollback 全部，或 Commit 已成功的語句。</div>';
+}
+const blockedExec=t=>!NO_TX_DDL(t)&&noTxItems().length>0;
+// 還原腳本：依執行的相反順序，把每一項還原成目標原本的狀態
+function restoreOf(d){
+  const kw={View:'VIEW',Procedure:'PROCEDURE',Function:'FUNCTION',Trigger:'TRIGGER',Type:'TYPE'}[d.obj];
+  if(d.obj==='Table'){
+    if(d.item==='（資料表）')return `DROP TABLE ${d.name};`;
+    if(d.item.startsWith('IX_'))return `DROP INDEX ${d.item} ON ${d.name};`;
+    if(d.item.includes('全文檢索'))return `DROP FULLTEXT INDEX ON ${d.name};`;
+    if(d.rk==='新增')return `ALTER TABLE ${d.name} DROP COLUMN ${d.item};`;
+    return `ALTER TABLE ${d.name} MODIFY ${d.item} ${d.bv};`;
+  }
+  if(d.rk==='新增')return `DROP ${kw} ${d.name};`;
+  return `-- 還原 ${d.name} 為目標原定義\n`+(d.defB||`CREATE OR REPLACE ${kw} ${d.name} ...`).replace(/^CREATE /,'CREATE OR REPLACE ')+';';
+}
+const restoreScript=list=>[...list].reverse().map(restoreOf).join('\n');
+const DIR={Table:'Tables',View:'Views',Procedure:'Procedures',Function:'Functions',Trigger:'Triggers',Type:'Types'};
+const FST={'新增':['Added','ready'],'刪除':['Deleted','risk'],'修改':['Modified','']};
+const fileOf=d=>DIR[d.obj]+'/'+d.name.replace(/^dbo\./,'')+'.yaml';
+const fileTable=sel=>'<table style="margin-top:12px"><thead><tr><th>檔案</th><th>狀態</th></tr></thead><tbody>'+
+  sel.map(d=>`<tr><td>${fileOf(d)}</td><td class="${FST[d.kind][1]}" style="${FST[d.kind][1]?'':'color:var(--yellow)'}">${FST[d.kind][0]}</td></tr>`).join('')+'</tbody></table>';
+const ACT={
+  sql:{title:'產生 SQL 檔案',label:'資料庫類型',go:'產生檔案',
+       opts:()=>['SQL Server','PostgreSQL','MySQL / MariaDB','Oracle'],
+       desc:n=>`依清單順序產生 ${n} 段 SQL。`,
+       extra:()=>sqlExtra()},
+  exec:{title:'執行更新',label:'資料庫連線',go:'執行',danger:true,
+       opts:()=>SRC['實際資料庫'].map(o=>o[0]),
+       desc:n=>`依清單順序執行 ${n} 條語句`+(selected().some(d=>d.kind==='刪除')?`，其中 <strong style="color:var(--red)">${selected().filter(d=>d.kind==='刪除').length} 條 DROP</strong>`:'')+'。',
+       extra:t=>(/production/i.test(t)?'<div class="notice red">目標是正式環境（Production），請再次確認清單內容與順序。</div>':'')+
+         txOption(t)+`<div class="field">${pwField(connName(t),'actPw')}</div><div class="field"><label>請輸入連線名稱以確認</label><input type="text" id="cfInput" placeholder="${t.split(' · ')[0]}" oninput="checkConfirm()"></div>`},
+  apply:{title:'套用到 YAML',label:'YAML 資料夾',go:'套用',
+       opts:()=>['目前專案 YAML（D:\\Projects\\ERP\\Schema）','指定其他資料夾...'],
+       desc:n=>`把清單中 ${n} 個物件的基準定義寫入 YAML 資料夾，異動以下檔案：`,extra:()=>fileTable(selected())},
+  commit:{title:'Commit',label:'Repository',go:'套用並 Commit',
+       opts:()=>['D:\\Projects\\ERP（YAML：Schema）'],
+       desc:n=>`把清單中 ${n} 個物件套用到專案 YAML，並 commit 以下檔案：`,
+       extra:()=>fileTable(selected())+`<div class="field"><label>Commit Message</label><input type="text" value="依比對結果更新 schema（${srcOf('A').val}）"></div>`}
+};
+let act=null,sqlMode='single';
+const slug=d=>(d.item.startsWith('（')?d.name:d.name+'_'+d.item).replace(/[^\w.]+/g,'_');
+function sqlExtra(){
+  const sel=selected(),files=sqlMode==='single'?['update_20261218.sql']:sel.map((d,i)=>String(i+1).padStart(3,'0')+'_'+slug(d)+'.sql');
+  return `<div class="field"><label>輸出方式</label><div class="radio">
+      <label><input type="radio" name="sqlMode" ${sqlMode==='single'?'checked':''} onchange="sqlMode='single';actChanged()">集中在同一個檔案</label>
+      <label><input type="radio" name="sqlMode" ${sqlMode==='each'?'checked':''} onchange="sqlMode='each';actChanged()">一個項目一個檔案</label></div></div>
+    <div class="field"><label>${sqlMode==='single'?'存檔位置':'存放資料夾'}</label><input type="text" value="D:\\Projects\\ERP\\sql${sqlMode==='single'?'\\update_20261218.sql':'\\update_20261218\\'}"></div>
+    <div class="field"><label>將產生 ${files.length} 個檔案${sqlMode==='each'?'（檔名前綴為清單順序）':''}</label><div class="files">${files.join('\n')}</div></div>`;
+}
+function openAction(k){
+  if(!selected().length){toast('收集清單是空的，請回到差異勾選');return;}
+  if(isDirty()){toast('請先暫存收集清單');return;}
+  act=k;const a=ACT[k];
+  document.getElementById('actTitle').textContent=a.title;
+  document.getElementById('actDesc').innerHTML=a.desc(selected().length);
+  document.getElementById('actTargetLabel').textContent=a.label;
+  // 預設帶入比對兩端中類型相符的一方
+  const opts=a.opts(),pre=[srcOf('B').val,srcOf('A').val].find(v=>opts.includes(v));
+  document.getElementById('actTarget').innerHTML=opts.map(o=>`<option ${o===pre?'selected':''}>${o}</option>`).join('');
+  const go=document.getElementById('actGo');go.textContent=a.go;go.className='btn '+(a.danger?'btn-danger':'btn-primary');
+  actChanged();
+  document.getElementById('actBg').classList.add('show');
+}
+function actChanged(){
+  const t=document.getElementById('actTarget').value;
+  document.getElementById('actExtra').innerHTML=ACT[act].extra(t);
+  document.getElementById('actGo').disabled=act==='exec';
+  if(act==='exec'&&blockedExec(t))document.getElementById('cfInput').disabled=true;
+}
+function checkConfirm(){const t=document.getElementById('actTarget').value;document.getElementById('actGo').disabled=blockedExec(t)||(!PW.has(connName(t))&&!document.getElementById('actPwIn')?.value)||document.getElementById('cfInput').value.trim()!==document.getElementById('actTarget').value.split(' · ')[0];}
+function closeAction(){document.getElementById('actBg').classList.remove('show');}
+function runAction(){
+  const t=document.getElementById('actTarget').value,n=selected().length;
+  if(act==='exec')takePw(connName(t),'actPw');
+  closeAction();
+  if(act==='exec')return execute(t,!NO_TX_DDL(t));
+  const msg={sql:sqlMode==='single'?`已產生 1 個 SQL 檔案（${t}，${n} 段）`:`已產生 ${n} 個 SQL 檔案（${t}）`,apply:`已套用 ${n} 個檔案到 YAML`,commit:`已套用並 commit ${n} 個檔案`}[act];
+  showResult(ACT[act].title+' 結果',`<span class="ok">完成 ${n}</span>`,selected().map(d=>`<div class="result-row"><span class="ok">✓</span><code>${act==='sql'?d.name:fileOf(d)}</code></div>`).join(''));
+  toast(msg);
+}
+function showResult(title,sum,body){
+  document.getElementById('resultTitle').textContent=title;
+  document.getElementById('resultSummary').innerHTML=sum;
+  document.getElementById('resultBody').innerHTML=body;
+  const p=document.getElementById('resultPanel');p.style.display='';p.scrollIntoView({behavior:'smooth'});
+}
+function move(id,dir){const i=order.indexOf(id),j=i+dir;[order[i],order[j]]=[order[j],order[i]];renderOutput();}
+function removeItem(id){setOn(id,false);renderOutput();}
+let dragId=null;
+function bindDrag(){
+  document.querySelectorAll('#orderBody tr[draggable]').forEach(tr=>{
+    tr.ondragstart=()=>{dragId=+tr.dataset.id;tr.classList.add('dragging');};
+    tr.ondragend=()=>tr.classList.remove('dragging');
+    tr.ondragover=e=>{e.preventDefault();tr.classList.add('over');};
+    tr.ondragleave=()=>tr.classList.remove('over');
+    tr.ondrop=e=>{e.preventDefault();const to=+tr.dataset.id;if(dragId===to)return;
+      order=order.filter(x=>x!==dragId);order.splice(order.indexOf(to),0,dragId);renderOutput();};
+  });
+}
+let lastExec=null;
+function execute(target,tx){
+  const sel=selected(),failIdx=sel.findIndex(d=>d.name==='dbo.Product');
+  lastExec={target,tx,sel,failIdx,state:failIdx<0?'done':(tx?'pending':'restorePending')};
+  renderExec();
+}
+function renderExec(){
+  const {target,tx,sel,failIdx,state}=lastExec;
+  const rows=sel.map((d,i)=>{
+    let st;
+    if(failIdx>=0&&i>failIdx)st='<span class="muted">– 未執行</span>';
+    else if(i===failIdx)st='<span class="ng">✕ 失敗</span>';
+    else if(state==='rolledback')st='<span class="muted">↶ 已 Rollback</span>';
+    else if(state==='restored')st='<span class="muted">↶ 已還原</span>';
+    else st='<span class="ok">✓ 成功</span>';
+    return `<div class="result-row"><span style="width:90px;flex-shrink:0">${st}</span><code>${d.sql.split('\n')[0]} …</code></div>`+
+      (i===failIdx?`<div class="notice red" style="margin:0 0 6px">ALTER TABLE ALTER COLUMN 失敗：The object 'DF_Product_Price' is dependent on column 'Price'.</div>`:'');
+  }).join('');
+  const okN=failIdx<0?sel.length:failIdx;
+  let head='',sum;
+  if(state==='done'){sum=`<span class="ok">全部成功 ${okN}</span>`;}
+  else if(state==='pending'){
+    sum=`<span class="ng">第 ${failIdx+1} 條失敗</span>`;
+    head=`<div class="notice red" style="margin:0 0 12px;display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+      <span style="flex:1">執行已停在第 ${failIdx+1} 條。交易尚未 commit，前 ${okN} 條已成功的語句尚未生效。</span>
+      <button class="btn btn-danger" onclick="finishTx('rolledback')">Rollback 全部</button>
+      <button class="btn" onclick="finishTx('partial')">Commit 已成功的 ${okN} 條</button></div>`;
+  }
+  else if(state==='rolledback'){sum='<span class="muted">已 Rollback，資料庫維持執行前狀態</span>';}
+  else if(state==='partial'){sum=`<span class="ok">已 commit ${okN} 條</span>　<span class="ng">失敗 1</span>　<span class="muted">未執行 ${sel.length-okN-1}</span>`;}
+  else if(state==='restorePending'){
+    sum=`<span class="ng">第 ${failIdx+1} 條失敗</span>`;
+    head=`<div class="notice red" style="margin:0 0 12px">
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span style="flex:1">執行已停在第 ${failIdx+1} 條。此資料庫的 DDL 會自動 commit，前 ${okN} 條已經生效。</span>
+      <button class="btn btn-danger" onclick="finishTx('restored')">執行還原腳本</button>
+      <button class="btn" onclick="finishTx('kept')">保留已執行的 ${okN} 條</button></div>
+      <div class="files" style="margin-top:10px;background:#fff">${esc(restoreScript(sel.slice(0,okN)))}</div></div>`;
+  }
+  else if(state==='restored'){sum='<span class="muted">已執行還原腳本，結構已回到執行前狀態</span>';
+}
+  else {sum=`<span class="ok">已保留 ${okN} 條</span>　<span class="ng">失敗 1</span>　<span class="muted">未執行 ${sel.length-okN-1}</span>`;}
+  showResult('執行更新結果（'+target+(tx?'，交易模式':'，還原腳本模式')+'）',sum,head+rows);
+}
+function finishTx(st){lastExec.state=st;renderExec();toast({rolledback:'已 Rollback',partial:'已 commit 成功的語句',restored:'已執行還原腳本',kept:'已保留執行結果'}[st]);}
+renderSaved();
+</script>
+</body>
+</html>
