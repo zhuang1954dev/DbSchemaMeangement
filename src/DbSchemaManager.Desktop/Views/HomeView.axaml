@@ -1,0 +1,62 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:DbSchemaManager.Desktop.ViewModels"
+             x:Class="DbSchemaManager.Desktop.Views.HomeView"
+             x:DataType="vm:HomeViewModel">
+  <StackPanel>
+    <TextBlock Classes="heading" Text="要做什麼？" />
+    <TextBlock Classes="description"
+               Text="所有變更都要先經過比對與人工勾選。例如要把資料庫的結構存進專案 YAML，請以資料庫為基準、專案 YAML 為目標進行比對。" />
+    <Grid ColumnDefinitions="*,16,*">
+      <Border Grid.Column="0" Classes="task">
+        <StackPanel Spacing="8">
+          <Border Width="38" Height="38" CornerRadius="10" Background="{StaticResource AccentLightBrush}"
+                  HorizontalAlignment="Left" Margin="0,0,0,6">
+            <TextBlock Text="⇄" FontSize="19" Foreground="{StaticResource AccentBrush}"
+                       HorizontalAlignment="Center" VerticalAlignment="Center" />
+          </Border>
+          <TextBlock Text="比對並更新" FontSize="16" FontWeight="SemiBold" />
+          <TextBlock Classes="muted" Text="比較兩個來源的結構，人工檢視並勾選差異，再產生 SQL、執行更新、套用到 YAML 或 Commit。" />
+          <Border Background="#f6f4ef" CornerRadius="6" Padding="9,7">
+            <TextBlock Text="選基準與目標 → 檢視差異並勾選 → 收集清單與執行" FontSize="11" Foreground="#6f6c65" />
+          </Border>
+        </StackPanel>
+      </Border>
+      <Border Grid.Column="2" Classes="task">
+        <StackPanel Spacing="8">
+          <Border Width="38" Height="38" CornerRadius="10" Background="{StaticResource AccentLightBrush}"
+                  HorizontalAlignment="Left" Margin="0,0,0,6">
+            <TextBlock Text="▤" FontSize="19" Foreground="{StaticResource AccentBrush}"
+                       HorizontalAlignment="Center" VerticalAlignment="Center" />
+          </Border>
+          <TextBlock Text="瀏覽 Schema" FontSize="16" FontWeight="SemiBold" />
+          <TextBlock Classes="muted" Text="瀏覽專案 YAML 保存的資料表、View、Procedure 等物件。" />
+          <Border Background="#f6f4ef" CornerRadius="6" Padding="9,7">
+            <TextBlock Text="單一頁面" FontSize="11" Foreground="#6f6c65" />
+          </Border>
+        </StackPanel>
+      </Border>
+    </Grid>
+
+    <Border Classes="panel" Margin="0,24,0,0">
+      <StackPanel>
+        <Border Classes="panel-header">
+          <DockPanel>
+            <TextBlock DockPanel.Dock="Right" Classes="muted" FontSize="11" VerticalAlignment="Center"
+                       Text="載入後直接回到「收集清單與執行」" />
+            <TextBlock Text="暫存的收集清單" FontWeight="SemiBold" />
+          </DockPanel>
+        </Border>
+        <StackPanel Margin="19">
+          <Grid ColumnDefinitions="*,*,70,130,130">
+            <TextBlock Grid.Column="0" Classes="muted" Text="名稱" />
+            <TextBlock Grid.Column="1" Classes="muted" Text="基準 → 目標" />
+            <TextBlock Grid.Column="2" Classes="muted" Text="項目數" />
+            <TextBlock Grid.Column="3" Classes="muted" Text="暫存時間" />
+          </Grid>
+          <TextBlock Classes="muted" Margin="0,14,0,0" Text="尚無暫存的收集清單" />
+        </StackPanel>
+      </StackPanel>
+    </Border>
+  </StackPanel>
+</UserControl>

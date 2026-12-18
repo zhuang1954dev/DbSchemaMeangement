@@ -20,7 +20,7 @@ repo：DbSchemaMeangement
 - `src/DbSchemaManager.Infrastructure.SqlServer`、`.MySql`、`.PostgreSql`、`.Oracle`：各資料庫的 schema 讀取、SQL 產生、SQL 執行
 - `src/DbSchemaManager.Infrastructure.Files`：YAML 讀寫
 - `src/DbSchemaManager.Infrastructure.Git`：git 版本與異動紀錄讀取
-- `src/DbSchemaManager.App`：Avalonia GUI，負責組裝所有元件
+- `src/DbSchemaManager.Desktop`：Avalonia GUI，負責組裝所有元件
 - `tests/`：Domain、Application、Infrastructure 各一個 xUnit 測試專案
 
 ## 開發規範

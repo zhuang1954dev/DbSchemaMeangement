@@ -1,0 +1,23 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:DbSchemaManager.Desktop.ViewModels"
+             x:Class="DbSchemaManager.Desktop.Views.ProjectSettingsView"
+             x:DataType="vm:ProjectSettingsViewModel">
+  <StackPanel>
+    <TextBlock Classes="heading" Text="專案設定" />
+    <TextBlock Classes="description" Text="專案名稱與 YAML 資料夾位置。" />
+    <Border Classes="panel" Padding="19">
+      <StackPanel>
+        <TextBlock Classes="label" Text="專案名稱" Margin="0,0,0,4" />
+        <TextBox Text="{Binding Name}" />
+        <TextBlock Classes="label" Text="YAML 資料夾" />
+        <TextBox Text="{Binding YamlFolder}" />
+        <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,18,0,0">
+          <Button Classes="primary" Content="儲存設定" Command="{Binding SaveCommand}" />
+          <Button Classes="danger" Content="刪除專案" Command="{Binding DeleteCommand}" />
+        </StackPanel>
+        <TextBlock Classes="muted" Text="{Binding Status}" Margin="0,10,0,0" />
+      </StackPanel>
+    </Border>
+  </StackPanel>
+</UserControl>

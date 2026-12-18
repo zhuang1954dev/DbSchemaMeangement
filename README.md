@@ -32,4 +32,4 @@
 - 需求：.NET 10 SDK
 - 建置：`dotnet build`
 - 測試：`dotnet test`
-- 執行：`dotnet run --project src/DbSchemaManager.App`
+- 執行：`dotnet run --project src/DbSchemaManager.Desktop`

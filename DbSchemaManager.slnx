@@ -1,6 +1,6 @@
 <Solution>
   <Folder Name="/src/">
-    <Project Path="src/DbSchemaManager.App/DbSchemaManager.App.csproj" />
+    <Project Path="src/DbSchemaManager.Desktop/DbSchemaManager.Desktop.csproj" />
     <Project Path="src/DbSchemaManager.Application/DbSchemaManager.Application.csproj" />
     <Project Path="src/DbSchemaManager.Domain/DbSchemaManager.Domain.csproj" />
     <Project Path="src/DbSchemaManager.Infrastructure.Files/DbSchemaManager.Infrastructure.Files.csproj" />
