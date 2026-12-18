@@ -1,0 +1,11 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:DbSchemaManager.App.ViewModels"
+             x:Class="DbSchemaManager.App.Views.GitSettingsView"
+             x:DataType="vm:GitSettingsViewModel">
+  <StackPanel>
+    <TextBlock Classes="heading" Text="Git 設定" />
+    <TextBlock Classes="description"
+               Text="指定專案 YAML 資料夾所在的 Git repository。Commit 只能在「比對並更新」第 ③ 步，對收集清單執行。" />
+  </StackPanel>
+</UserControl>
