@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia" Version="12.2.2" />
+    <PackageReference Include="Avalonia.Desktop" Version="12.2.2" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="12.2.2" />
+    <PackageReference Include="Avalonia.Fonts.Inter" Version="12.2.2" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\DbSchemaManager.Application\DbSchemaManager.Application.csproj" />
+    <ProjectReference Include="..\DbSchemaManager.Infrastructure.Files\DbSchemaManager.Infrastructure.Files.csproj" />
+    <ProjectReference Include="..\DbSchemaManager.Infrastructure.Git\DbSchemaManager.Infrastructure.Git.csproj" />
+    <ProjectReference Include="..\DbSchemaManager.Infrastructure.MySql\DbSchemaManager.Infrastructure.MySql.csproj" />
+    <ProjectReference Include="..\DbSchemaManager.Infrastructure.Oracle\DbSchemaManager.Infrastructure.Oracle.csproj" />
+    <ProjectReference Include="..\DbSchemaManager.Infrastructure.PostgreSql\DbSchemaManager.Infrastructure.PostgreSql.csproj" />
+    <ProjectReference Include="..\DbSchemaManager.Infrastructure.SqlServer\DbSchemaManager.Infrastructure.SqlServer.csproj" />
+  </ItemGroup>
+
+</Project>
