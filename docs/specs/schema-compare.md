@@ -1,6 +1,7 @@
 # Schema 比對
 
 - 涉及模組：Domain, Application, Infrastructure.Files, Infrastructure.Git, Infrastructure.SqlServer, Infrastructure.Oracle, App
+- 原型：[compare.html](../prototype/compare.html) 第一、二步（`compare-source.js`、`compare-diff.js`）
 
 ## 規格
 

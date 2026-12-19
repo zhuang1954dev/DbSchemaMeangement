@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DbSchemaManager · 首頁 · 草稿 v2</title>
+<link rel="stylesheet" href="common.css">
+</head>
+<body data-page="home">
+<div class="app">
+<aside class="sidebar" id="sidebar"></aside>
+
+<main class="main">
+  <header class="topbar" id="topbar"></header>
+
+  <div class="content">
+
+  <!-- ===== 首頁 ===== -->
+  <section class="page active" id="home">
+    <h1 class="heading">要做什麼？</h1>
+    <div class="description">所有變更都要先經過比對與人工勾選。例如要把資料庫的結構存進專案 YAML，請以資料庫為基準、專案 YAML 為目標進行比對。</div>
+    <div class="tasks">
+      <div class="task" onclick="go('compare')">
+        <div class="task-icon">⇄</div>
+        <h3>比對並更新</h3>
+        <p>比較兩個來源的結構，人工檢視並勾選差異，再產生 SQL、執行更新、套用到 YAML 或 Commit。</p>
+        <div class="flow">選基準與目標 → 檢視差異並勾選 → 收集清單與執行</div>
+      </div>
+      <div class="task" onclick="go('browser')">
+        <div class="task-icon">▤</div>
+        <h3>瀏覽 Schema</h3>
+        <p>瀏覽專案 YAML 保存的資料表、View、Procedure 等物件。</p>
+        <div class="flow">單一頁面</div>
+      </div>
+    </div>
+    <div class="panel" style="margin-top:24px">
+      <div class="panel-header"><strong>暫存的收集清單</strong><span class="muted" style="font-size:11px">載入後直接回到「收集清單與執行」</span></div>
+      <div class="panel-body"><table><thead><tr><th>名稱</th><th>基準 → 目標</th><th width="70">項目數</th><th width="130">暫存時間</th><th width="130"></th></tr></thead>
+        <tbody id="savedBody"></tbody></table></div>
+    </div>
+  </section>
+
+  </div>
+  <footer class="footer" id="footer"></footer>
+</main>
+</div>
+
+<script src="common.js"></script>
+<script src="home.js"></script>
+</body>
+</html>

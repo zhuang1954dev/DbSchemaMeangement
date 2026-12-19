@@ -1,6 +1,7 @@
 # 瀏覽 Schema
 
 - 涉及模組：Application, Infrastructure.Files, App
+- 原型：[browse.html](../prototype/browse.html)
 
 ## 規格
 

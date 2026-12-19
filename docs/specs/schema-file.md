@@ -1,6 +1,7 @@
 # Schema 檔案（YAML 資料夾）
 
 - 涉及模組：Infrastructure.Files
+- 原型：無（沒有畫面）
 
 ## 規格
 

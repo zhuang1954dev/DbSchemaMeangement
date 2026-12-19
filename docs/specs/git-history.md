@@ -1,6 +1,7 @@
 # Git Commit
 
 - 涉及模組：Infrastructure.Git
+- 原型：[compare.html](../prototype/compare.html) 第三步的 Commit（`collection-actions.js`）、[git-settings.html](../prototype/git-settings.html)
 
 ## 規格
 

@@ -1,6 +1,7 @@
 # 專案與連線
 
 - 涉及模組：Application, Infrastructure.Files, Infrastructure.SqlServer, Infrastructure.Oracle, App
+- 原型：[connections.html](../prototype/connections.html)、[project-settings.html](../prototype/project-settings.html)
 
 ## 規格
 

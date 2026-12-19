@@ -1,6 +1,7 @@
 # 匯出此來源
 
 - 涉及模組：Application, Infrastructure.Files, App
+- 原型：無
 
 ## 規格
 

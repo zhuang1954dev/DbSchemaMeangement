@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DbSchemaManager · 資料庫連線 · 草稿 v2</title>
+<link rel="stylesheet" href="common.css">
+</head>
+<body data-page="connections">
+<div class="app">
+<aside class="sidebar" id="sidebar"></aside>
+
+<main class="main">
+  <header class="topbar" id="topbar"></header>
+
+  <div class="content">
+
+  <!-- ===== 資料庫連線 ===== -->
+  <section class="page active" id="connections">
+    <h1 class="heading">資料庫連線</h1>
+    <div class="description">管理專案使用的資料庫連線設定。</div>
+    <div class="panel">
+      <div class="panel-header"><strong>連線清單</strong><button class="btn btn-primary" onclick="toast('新增連線')">＋ 新增連線</button></div>
+      <div class="panel-body"><table>
+        <thead><tr><th>名稱</th><th>資料庫</th><th>Host</th><th>Database</th><th>操作</th></tr></thead>
+        <tbody>
+          <tr><td>ERP Production</td><td>SQL Server</td><td>192.168.1.10</td><td>ERP_DB</td><td><button class="btn">編輯</button></td></tr>
+          <tr><td>ERP Development</td><td>PostgreSQL</td><td>192.168.1.20</td><td>erp_dev</td><td><button class="btn">編輯</button></td></tr>
+          <tr><td>CRM</td><td>MySQL</td><td>192.168.1.30</td><td>crm</td><td><button class="btn">編輯</button></td></tr>
+        </tbody></table></div>
+    </div>
+    <div class="panel">
+      <div class="panel-header"><strong>新增 / 編輯連線</strong></div>
+      <div class="panel-body">
+        <div class="form-grid">
+          <div class="field"><label>連線名稱</label><input type="text" placeholder="例如：Production"></div>
+          <div class="field"><label>資料庫類型</label><select><option>SQL Server</option><option>MySQL / MariaDB</option><option>PostgreSQL</option><option>Oracle</option></select></div>
+          <div class="field"><label>Host</label><input type="text" placeholder="localhost"></div>
+          <div class="field"><label>Port</label><input type="text" placeholder="1433"></div>
+          <div class="field"><label>Database</label><input type="text"></div>
+          <div class="field"><label>Username</label><input type="text"></div>
+          <div class="field" style="grid-column:1/-1"><div class="hint" style="margin-top:14px">密碼不儲存在設定中。比對、執行更新或測試連線時，第一次使用這個連線才會要求輸入，工具開著期間記住。</div></div>
+        </div><br>
+        <button class="btn btn-primary" onclick="testConn()">測試連線</button>
+        <button class="btn" onclick="toast('已儲存')">儲存設定</button>
+      </div>
+    </div>
+  </section>
+
+  </div>
+  <footer class="footer" id="footer"></footer>
+</main>
+</div>
+
+<script src="common.js"></script>
+<script>
+function testConn(){
+  const name=document.querySelector('#connections .form-grid input').value.trim()||'新連線';
+  if(PW.has(name)){toast('連線成功（展示用）');return;}
+  askPw(name,()=>toast('連線成功（展示用）'));
+}
+</script>
+</body>
+</html>
