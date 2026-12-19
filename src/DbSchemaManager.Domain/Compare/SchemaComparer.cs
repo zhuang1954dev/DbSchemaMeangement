@@ -8,11 +8,23 @@ namespace DbSchemaManager.Domain.Compare;
 /// </summary>
 public static class SchemaComparer
 {
-    public static IReadOnlyList<SchemaDifference> Compare(DatabaseSchema baseSchema, DatabaseSchema target)
+    public static IReadOnlyList<SchemaDifference> Compare(DatabaseSchema baseSchema, DatabaseSchema target) =>
+        new Comparison(baseSchema.Kind != target.Kind).Run(baseSchema, target);
+}
+
+/// <summary>
+/// 相同種類的資料庫依 <c>dbType</c> 比對、名稱區分大小寫；不同種類（<paramref name="cross"/>）依通用型別 <c>type</c> 比對，
+/// 名稱不分大小寫，物件以不含 schema 前綴的名稱配對（例如 <c>dbo.Customer</c> 對 <c>public.customer</c>）。
+/// </summary>
+internal sealed class Comparison(bool cross)
+{
+    private readonly StringComparer _names = cross ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal;
+
+    public IReadOnlyList<SchemaDifference> Run(DatabaseSchema baseSchema, DatabaseSchema target)
     {
         var result = new List<SchemaDifference>();
 
-        foreach (var (name, b, t) in Pair(baseSchema.Tables, target.Tables, x => x.Name))
+        foreach (var (name, b, t) in PairObjects(baseSchema.Tables, target.Tables, x => x.Name))
         {
             CompareTable(name, b, t, result);
         }
@@ -26,7 +38,7 @@ public static class SchemaComparer
         return result;
     }
 
-    private static void CompareTable(string name, Table? b, Table? t, List<SchemaDifference> result)
+    private void CompareTable(string name, Table? b, Table? t, List<SchemaDifference> result)
     {
         if (t is null)
         {
@@ -56,13 +68,14 @@ public static class SchemaComparer
         }
     }
 
-    private static void CompareColumns(string table, Table b, Table t, List<SchemaDifference> result)
+    private void CompareColumns(string table, Table b, Table t, List<SchemaDifference> result)
     {
         foreach (var (name, bc, tc) in Pair(b.Columns, t.Columns, c => c.Name))
         {
             if (tc is null)
             {
-                result.Add(Child(table, SchemaChildKind.Column, name, DifferenceKind.Added, Describe(bc!), null));
+                result.Add(Child(table, SchemaChildKind.Column, name, DifferenceKind.Added, Describe(bc!), null,
+                    restriction: ColumnRestriction(bc, null)));
             }
             else if (bc is null)
             {
@@ -71,29 +84,46 @@ public static class SchemaComparer
             }
             else if (!SameColumn(bc, tc))
             {
-                result.Add(Child(table, SchemaChildKind.Column, name, DifferenceKind.Modified, Describe(bc), Describe(tc)));
+                result.Add(Child(table, SchemaChildKind.Column, name, DifferenceKind.Modified, Describe(bc), Describe(tc),
+                    restriction: ColumnRestriction(bc, tc)));
             }
         }
     }
 
-    private static bool SameColumn(Column b, Column t) =>
-        string.Equals(b.DataType.DbType, t.DataType.DbType, StringComparison.OrdinalIgnoreCase)
-        && b.DataType.Length == t.DataType.Length
-        && b.DataType.Precision == t.DataType.Precision
-        && b.DataType.Scale == t.DataType.Scale
-        && b.DataType.Unicode == t.DataType.Unicode
-        && b.IsNullable == t.IsNullable;
+    private bool SameColumn(Column b, Column t)
+    {
+        if (b.IsNullable != t.IsNullable)
+        {
+            return false;
+        }
 
-    private static string Describe(Column c)
+        // 通用型別為 other 時無法換算，只能比對原始型別
+        var sameType = cross && b.DataType.Type != GenericType.Other && t.DataType.Type != GenericType.Other
+            ? b.DataType.Type == t.DataType.Type
+            : string.Equals(b.DataType.DbType, t.DataType.DbType, StringComparison.OrdinalIgnoreCase);
+        return sameType
+            && b.DataType.Length == t.DataType.Length
+            && b.DataType.Precision == t.DataType.Precision
+            && b.DataType.Scale == t.DataType.Scale
+            && b.DataType.Unicode == t.DataType.Unicode;
+    }
+
+    private DifferenceRestriction ColumnRestriction(Column? b, Column? t) =>
+        cross && (b?.DataType.Type == GenericType.Other || t?.DataType.Type == GenericType.Other)
+            ? DifferenceRestriction.ManualHandling
+            : DifferenceRestriction.None;
+
+    private string Describe(Column c)
     {
         var type = c.DataType;
+        var typeName = cross && type.Type != GenericType.Other ? type.Type.ToString().ToLowerInvariant() : type.DbType;
         var size = type.Length is { } l ? $"({l})"
             : type.Precision is { } p ? (type.Scale is { } s ? $"({p},{s})" : $"({p})")
             : "";
-        return $"{type.DbType}{size} {(c.IsNullable ? "NULL" : "NOT NULL")}";
+        return $"{typeName}{size} {(c.IsNullable ? "NULL" : "NOT NULL")}";
     }
 
-    private static void ComparePrimaryKey(string table, Table b, Table t, List<SchemaDifference> result)
+    private void ComparePrimaryKey(string table, Table b, Table t, List<SchemaDifference> result)
     {
         if (b.PrimaryKey is null && t.PrimaryKey is null)
         {
@@ -108,14 +138,14 @@ public static class SchemaComparer
         {
             result.Add(Child(table, SchemaChildKind.PrimaryKey, t.PrimaryKey.Name, DifferenceKind.Removed, null, Columns(t.PrimaryKey.Columns)));
         }
-        else if (!b.PrimaryKey.Columns.SequenceEqual(t.PrimaryKey.Columns))
+        else if (!b.PrimaryKey.Columns.SequenceEqual(t.PrimaryKey.Columns, _names))
         {
             result.Add(Child(table, SchemaChildKind.PrimaryKey, b.PrimaryKey.Name, DifferenceKind.Modified,
                 Columns(b.PrimaryKey.Columns), Columns(t.PrimaryKey.Columns)));
         }
     }
 
-    private static void CompareIndexes(string table, Table b, Table t, List<SchemaDifference> result)
+    private void CompareIndexes(string table, Table b, Table t, List<SchemaDifference> result)
     {
         foreach (var (name, bi, ti) in Pair(b.Indexes, t.Indexes, i => i.Name))
         {
@@ -127,16 +157,16 @@ public static class SchemaComparer
             {
                 result.Add(Child(table, SchemaChildKind.Index, name, DifferenceKind.Removed, null, Describe(ti)));
             }
-            else if (bi.IsUnique != ti.IsUnique || !bi.Columns.SequenceEqual(ti.Columns))
+            else if (bi.IsUnique != ti.IsUnique || !bi.Columns.SequenceEqual(ti.Columns, _names))
             {
                 result.Add(Child(table, SchemaChildKind.Index, name, DifferenceKind.Modified, Describe(bi), Describe(ti)));
             }
         }
     }
 
-    private static string Describe(TableIndex i) => (i.IsUnique ? "UNIQUE " : "") + Columns(i.Columns);
+    private string Describe(TableIndex i) => (i.IsUnique ? "UNIQUE " : "") + Columns(i.Columns);
 
-    private static void CompareForeignKeys(string table, Table b, Table t, List<SchemaDifference> result)
+    private void CompareForeignKeys(string table, Table b, Table t, List<SchemaDifference> result)
     {
         foreach (var (name, bf, tf) in Pair(b.ForeignKeys, t.ForeignKeys, f => f.Name))
         {
@@ -148,17 +178,17 @@ public static class SchemaComparer
             {
                 result.Add(Child(table, SchemaChildKind.ForeignKey, name, DifferenceKind.Removed, null, Describe(tf)));
             }
-            else if (Describe(bf) != Describe(tf))
+            else if (!_names.Equals(Describe(bf), Describe(tf)))
             {
                 result.Add(Child(table, SchemaChildKind.ForeignKey, name, DifferenceKind.Modified, Describe(bf), Describe(tf)));
             }
         }
     }
 
-    private static string Describe(ForeignKey f) =>
-        $"{Columns(f.Columns)} → {f.ReferencedTable}{Columns(f.ReferencedColumns)}";
+    private string Describe(ForeignKey f) =>
+        $"{Columns(f.Columns)} → {(cross ? Unqualified(f.ReferencedTable) : f.ReferencedTable)}{Columns(f.ReferencedColumns)}";
 
-    private static void CompareConstraints(string table, Table b, Table t, List<SchemaDifference> result)
+    private void CompareConstraints(string table, Table b, Table t, List<SchemaDifference> result)
     {
         foreach (var kind in Enum.GetValues<ConstraintKind>())
         {
@@ -174,7 +204,7 @@ public static class SchemaComparer
                 {
                     result.Add(Child(table, SchemaChildKind.Constraint, name, DifferenceKind.Removed, null, Describe(tc), kind));
                 }
-                else if (Describe(bc) != Describe(tc))
+                else if (!_names.Equals(Describe(bc), Describe(tc)))
                 {
                     result.Add(Child(table, SchemaChildKind.Constraint, name, DifferenceKind.Modified, Describe(bc), Describe(tc), kind));
                 }
@@ -182,20 +212,20 @@ public static class SchemaComparer
         }
     }
 
-    private static string Describe(TableConstraint c) => c.Kind switch
+    private string Describe(TableConstraint c) => c.Kind switch
     {
         ConstraintKind.Unique => Columns(c.Columns),
         ConstraintKind.Default => $"{Columns(c.Columns)} = {Normalize(c.Expression)}",
         _ => Normalize(c.Expression),
     };
 
-    private static void ComparePrograms(
+    private void ComparePrograms(
         SchemaObjectKind kind,
         IEnumerable<(string Name, string Definition)> b,
         IEnumerable<(string Name, string Definition)> t,
         List<SchemaDifference> result)
     {
-        foreach (var (name, bd, td) in Pair(b, t, x => x.Name))
+        foreach (var (name, bd, td) in PairObjects(b, t, x => x.Name))
         {
             if (td == default)
             {
@@ -212,29 +242,52 @@ public static class SchemaComparer
         }
     }
 
-    private static SchemaDifference Definition(
+    private SchemaDifference Definition(
         SchemaObjectKind kind, string name, DifferenceKind difference, string? b, string? t) =>
         new(kind, name, SchemaChildKind.Definition, null, difference, b, t);
 
-    private static SchemaDifference Child(
+    private SchemaDifference Child(
         string table, SchemaChildKind child, string name, DifferenceKind kind, string? b, string? t,
         ConstraintKind? constraint = null, DifferenceRestriction restriction = DifferenceRestriction.None) =>
         new(SchemaObjectKind.Table, table, child, name, kind, b, t, restriction, constraint);
 
-    private static string Columns(IReadOnlyList<string> columns) => "(" + string.Join(", ", columns) + ")";
+    private string Columns(IReadOnlyList<string> columns) => "(" + string.Join(", ", columns) + ")";
 
     /// <summary>換行統一為 \n、去掉結尾空白後再比對，避免只有換行格式不同就被判成修改。</summary>
-    private static string Normalize(string? text) => (text ?? "").Replace("\r\n", "\n").TrimEnd();
+    private string Normalize(string? text) => (text ?? "").Replace("\r\n", "\n").TrimEnd();
 
-    /// <summary>依名稱配對；回傳的 (名稱, 基準, 目標) 依名稱排序，名稱取基準的（基準沒有時取目標的）。</summary>
-    private static IEnumerable<(string Name, T? Base, T? Target)> Pair<T>(
-        IEnumerable<T> b, IEnumerable<T> t, Func<T, string> name)
+    private IEnumerable<(string Name, T? Base, T? Target)> PairObjects<T>(
+        IEnumerable<T> b, IEnumerable<T> t, Func<T, string> name) =>
+        Pair(b, t, name, cross ? Unqualified : x => x);
+
+    private IEnumerable<(string Name, T? Base, T? Target)> Pair<T>(IEnumerable<T> b, IEnumerable<T> t, Func<T, string> name) =>
+        Pair(b, t, name, x => x);
+
+    /// <summary>依 key 配對（同 key 取第一個）；回傳依 key 排序，名稱取基準的（基準沒有時取目標的）。</summary>
+    private IEnumerable<(string Name, T? Base, T? Target)> Pair<T>(
+        IEnumerable<T> b, IEnumerable<T> t, Func<T, string> name, Func<string, string> key)
     {
-        var bm = b.ToDictionary(name, StringComparer.Ordinal);
-        var tm = t.ToDictionary(name, StringComparer.Ordinal);
-        return bm.Keys.Union(tm.Keys)
+        var bm = Index(b, name, key);
+        var tm = Index(t, name, key);
+        return bm.Keys.Union(tm.Keys, _names)
             .OrderBy(k => k, StringComparer.Ordinal)
-            .Select(k => (k, bm.GetValueOrDefault(k), tm.GetValueOrDefault(k)))
+            .Select(k => (
+                bm.TryGetValue(k, out var bv) ? name(bv) : name(tm[k]),
+                bm.GetValueOrDefault(k),
+                tm.GetValueOrDefault(k)))
             .ToList();
     }
+
+    private Dictionary<string, T> Index<T>(IEnumerable<T> items, Func<T, string> name, Func<string, string> key)
+    {
+        var map = new Dictionary<string, T>(_names);
+        foreach (var item in items)
+        {
+            map.TryAdd(key(name(item)), item);
+        }
+
+        return map;
+    }
+
+    private static string Unqualified(string name) => name[(name.LastIndexOf('.') + 1)..];
 }
