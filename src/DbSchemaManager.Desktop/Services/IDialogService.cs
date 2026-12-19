@@ -13,6 +13,7 @@ public interface IDialogService
     /// <returns>使用者取消時為 false。</returns>
     Task<bool> AskNewProjectAsync(Func<NewProjectInput, string?> create);
 
+    /// <param name="currentPath">已存在時作為選擇視窗的起始位置。</param>
     /// <returns>使用者取消時為 null。</returns>
-    Task<string?> PickFolderAsync();
+    Task<string?> PickFolderAsync(string? currentPath);
 }

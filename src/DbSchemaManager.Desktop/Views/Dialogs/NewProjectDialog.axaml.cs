@@ -18,7 +18,7 @@ public partial class NewProjectDialog : Window
 
     private async void OnBrowse(object? sender, RoutedEventArgs e)
     {
-        if (await FolderPicker.PickAsync(this) is { } path)
+        if (await FolderPicker.PickAsync(this, FolderBox.Text) is { } path)
         {
             FolderBox.Text = path;
         }

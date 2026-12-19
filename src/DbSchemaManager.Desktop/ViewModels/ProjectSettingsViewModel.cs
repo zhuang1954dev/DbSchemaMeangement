@@ -58,7 +58,7 @@ public sealed partial class ProjectSettingsViewModel : PageViewModel
     [RelayCommand]
     private async Task BrowseAsync()
     {
-        if (await _dialogs.PickFolderAsync() is { } path)
+        if (await _dialogs.PickFolderAsync(YamlFolder) is { } path)
         {
             YamlFolder = path;
         }
