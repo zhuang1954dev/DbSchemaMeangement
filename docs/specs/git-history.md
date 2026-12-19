@@ -9,6 +9,9 @@
 - 工具呼叫電腦上的 `git` 指令；電腦沒有安裝 git 時，操作失敗並顯示「無法執行 git，請確認電腦已安裝 git」。
 - 工具不提供 pull、push、merge；衝突由使用者用自己的 git 工具處理。
 
+- YAML 資料夾在 git repo 內時，可以選 git 版本作為比對來源；版本清單只列出有修改該資料夾內檔案的 commit，新的在前，顯示 commit 的簡述、作者與日期。
+- 讀取 git 版本時，使用該 commit 當時的檔案內容，不受資料夾目前未 commit 的修改影響。
+
 #### 情境：Commit
 - 前提：專案的 YAML 資料夾在 git repo 內。
 - 操作：從收集清單執行 Commit。
