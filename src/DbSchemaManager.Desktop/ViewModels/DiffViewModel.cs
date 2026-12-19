@@ -144,6 +144,13 @@ public sealed partial class DiffViewModel : ObservableObject
             foreach (var name in names)
             {
                 var objectItems = items.Where(i => i.Difference.ObjectName == name).ToList();
+                if (objectItems is [{ Difference.ChildKind: null } whole])
+                {
+                    var (wholeBase, wholeTarget) = Cells(whole);
+                    AddItem(new WholeObjectRow(whole, wholeBase, wholeTarget, _expanded.Contains(whole.Id), this));
+                    continue;
+                }
+
                 var objectKey = $"{kind}|{name}";
                 Rows.Add(new ObjectRow(
                     objectKey, name, Selection.ObjectKinds[(kind, name)], _collapsed.Contains(objectKey), objectItems, this));
@@ -154,18 +161,22 @@ public sealed partial class DiffViewModel : ObservableObject
 
                 foreach (var item in objectItems)
                 {
-                    var expanded = _expanded.Contains(item.Id);
                     var (baseCell, targetCell) = Cells(item);
-                    Rows.Add(new ItemRow(item, baseCell, targetCell, expanded, this));
-                    if (expanded)
-                    {
-                        Rows.Add(Detail(item));
-                    }
+                    AddItem(new ItemRow(item, baseCell, targetCell, _expanded.Contains(item.Id), this));
                 }
             }
         }
 
         OnPropertyChanged(nameof(HasNoRows));
+    }
+
+    private void AddItem(ItemRow row)
+    {
+        Rows.Add(row);
+        if (_expanded.Contains(row.Item.Id))
+        {
+            Rows.Add(Detail(row.Item));
+        }
     }
 
     private LineDiffResult LinesOf(DiffItem item)

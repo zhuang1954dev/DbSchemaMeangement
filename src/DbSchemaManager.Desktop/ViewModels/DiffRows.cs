@@ -81,15 +81,12 @@ public sealed partial class ObjectRow : CheckableRow
     {
         _key = key;
         _owner = owner;
-        var dot = name.IndexOf('.');
-        SchemaPrefix = dot < 0 ? "" : name[..(dot + 1)];
-        ShortName = dot < 0 ? name : name[(dot + 1)..];
+        ShortName = ObjectNames.WithoutSchema(name);
         CountText = $"{items.Count} 項差異";
         Kind = KindStyle.Of(kind);
         Caret = collapsed ? "▸" : "▾";
     }
 
-    public string SchemaPrefix { get; }
     public string ShortName { get; }
     public string CountText { get; }
     public KindStyle Kind { get; }
@@ -99,7 +96,32 @@ public sealed partial class ObjectRow : CheckableRow
     private void Toggle() => _owner.ToggleCollapsed(_key);
 }
 
-public sealed partial class ItemRow : DiffRow
+/// <summary>畫面上的物件名稱不顯示 schema，例如 <c>dbo.PARAMETER_DAT</c> 顯示為 <c>PARAMETER_DAT</c>。</summary>
+public static class ObjectNames
+{
+    public static string WithoutSchema(string name)
+    {
+        var dot = name.IndexOf('.');
+        return dot < 0 ? name : name[(dot + 1)..];
+    }
+}
+
+/// <summary>子項類型的文字與「類型」欄的底色。</summary>
+public sealed record ChildTypeStyle(string Text, IBrush Background)
+{
+    public static ChildTypeStyle Of(SchemaDifference d) => d.ChildKind switch
+    {
+        null => new("", Brush.Parse("#00ffffff")),
+        SchemaChildKind.Definition => new("定義", Brush.Parse("#ebebeb")),
+        SchemaChildKind.Column => new("Column", Brush.Parse("#e6eef9")),
+        SchemaChildKind.Index => new("Index", Brush.Parse("#efe7f7")),
+        SchemaChildKind.PrimaryKey => new("Primary Key", Brush.Parse("#fbe9dc")),
+        SchemaChildKind.ForeignKey => new("Foreign Key", Brush.Parse("#e1f2f1")),
+        _ => new($"Constraint ({d.ConstraintType})", Brush.Parse("#f0eee4")),
+    };
+}
+
+public partial class ItemRow : DiffRow
 {
     private readonly DiffViewModel _owner;
 
@@ -110,11 +132,13 @@ public sealed partial class ItemRow : DiffRow
         TargetCell = targetCell;
         DetailButtonText = expanded ? "收合 ▴" : "明細 ▾";
         Kind = KindStyle.Of(item.Difference.Kind);
+        ChildType = ChildTypeStyle.Of(item.Difference);
         _owner = owner;
     }
 
     public DiffItem Item { get; }
-    public string Label => Item.Label;
+    public ChildTypeStyle ChildType { get; }
+    public string ChildName => Item.Difference.ChildName ?? "";
     public string BaseCell { get; }
     public string TargetCell { get; }
     public string DetailButtonText { get; }
@@ -138,6 +162,13 @@ public sealed partial class ItemRow : DiffRow
 
     [RelayCommand]
     private void ToggleDetail() => _owner.ToggleDetail(Item.Id);
+}
+
+/// <summary>table 整個新增或刪除：物件本身就是唯一的差異項目，只顯示一列、不展開子項。</summary>
+public sealed class WholeObjectRow(DiffItem item, string baseCell, string targetCell, bool expanded, DiffViewModel owner)
+    : ItemRow(item, baseCell, targetCell, expanded, owner)
+{
+    public string ShortName { get; } = ObjectNames.WithoutSchema(item.Difference.ObjectName);
 }
 
 /// <summary>並排顯示的一行；沒有該側的行時，該側沒有行號並以灰底標示。</summary>

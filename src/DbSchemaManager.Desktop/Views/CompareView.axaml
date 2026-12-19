@@ -7,7 +7,22 @@
   <UserControl.Resources>
     <SolidColorBrush x:Key="BaseHighlightBrush" Color="#b9dcc6" />
     <SolidColorBrush x:Key="TargetHighlightBrush" Color="#ecc0ba" />
+    <SolidColorBrush x:Key="GridLineBrush" Color="#dcd9d1" />
   </UserControl.Resources>
+
+  <UserControl.Styles>
+    <!-- 差異清單的儲存格：右、下框線，搭配外框的上、左框線組成格線 -->
+    <Style Selector="Border.cell">
+      <Setter Property="BorderBrush" Value="{StaticResource GridLineBrush}" />
+      <Setter Property="BorderThickness" Value="0,0,1,1" />
+      <Setter Property="Padding" Value="8,5" />
+      <Setter Property="ClipToBounds" Value="True" />
+    </Style>
+    <Style Selector="Border.cell > TextBlock">
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+  </UserControl.Styles>
 
   <StackPanel>
     <TextBlock Classes="heading" Text="比對並更新" />
@@ -105,72 +120,138 @@
               <Button Grid.Column="8" Content="取消" Command="{Binding ClearVisibleCommand}" />
             </Grid>
 
-            <Grid ColumnDefinitions="34,2*,3*,3*,86,80" Margin="0,0,0,4">
-              <TextBlock Grid.Column="1" Classes="muted" Text="物件" />
-              <TextBlock Grid.Column="2" Classes="muted" Text="基準" />
-              <TextBlock Grid.Column="3" Classes="muted" Text="目標" />
-              <TextBlock Grid.Column="4" Classes="muted" Text="差異內容" />
+            <Border BorderBrush="{StaticResource GridLineBrush}" BorderThickness="1,1,0,0">
+            <StackPanel>
+            <Grid ColumnDefinitions="44,130,2*,3*,3*,86,80" Background="#f7f6f2">
+              <Border Classes="cell"><TextBlock Classes="muted" Text="勾選" /></Border>
+              <Border Classes="cell" Grid.Column="1"><TextBlock Classes="muted" Text="類型" /></Border>
+              <Border Classes="cell" Grid.Column="2"><TextBlock Classes="muted" Text="名稱" /></Border>
+              <Border Classes="cell" Grid.Column="3"><TextBlock Classes="muted" Text="基準" /></Border>
+              <Border Classes="cell" Grid.Column="4"><TextBlock Classes="muted" Text="目標" /></Border>
+              <Border Classes="cell" Grid.Column="5"><TextBlock Classes="muted" Text="差異內容" /></Border>
+              <Border Classes="cell" Grid.Column="6"><TextBlock Classes="muted" Text="明細" /></Border>
             </Grid>
 
             <ItemsControl ItemsSource="{Binding Rows}">
               <ItemsControl.DataTemplates>
                 <DataTemplate DataType="vm:GroupRow">
-                  <Border Background="#f3f1ec" Padding="0,5" Margin="0,6,0,0" CornerRadius="6">
-                    <Grid ColumnDefinitions="34,*">
-                      <CheckBox IsThreeState="True" IsChecked="{Binding CheckState}" IsEnabled="{Binding IsPickable}" Margin="8,0,0,0" />
-                      <Button Grid.Column="1" Classes="flat" Command="{Binding ToggleCommand}">
+                  <Grid ColumnDefinitions="44,130,2*,3*,3*,86,80" Background="#f3f1ec">
+                    <Border Classes="cell">
+                      <CheckBox IsThreeState="True" IsChecked="{Binding CheckState}" IsEnabled="{Binding IsPickable}" HorizontalAlignment="Center" />
+                    </Border>
+                    <Border Classes="cell" Grid.Column="1" Grid.ColumnSpan="6" Padding="0">
+                      <Button Classes="flat" Command="{Binding ToggleCommand}" HorizontalAlignment="Stretch">
                         <StackPanel Orientation="Horizontal" Spacing="8">
                           <TextBlock Text="{Binding Caret}" />
                           <TextBlock Text="{Binding Title}" FontWeight="SemiBold" />
                           <TextBlock Text="{Binding SelectedText}" Classes="muted" VerticalAlignment="Center" />
                         </StackPanel>
                       </Button>
-                    </Grid>
-                  </Border>
+                    </Border>
+                  </Grid>
                 </DataTemplate>
 
                 <DataTemplate DataType="vm:ObjectRow">
-                  <Grid ColumnDefinitions="34,2*,3*,3*,86,80" Margin="12,2,0,0">
-                    <CheckBox IsThreeState="True" IsChecked="{Binding CheckState}" IsEnabled="{Binding IsPickable}" />
-                    <Button Grid.Column="1" Grid.ColumnSpan="3" Classes="flat" Command="{Binding ToggleCommand}">
-                      <StackPanel Orientation="Horizontal" Spacing="6">
-                        <TextBlock Text="{Binding Caret}" />
-                        <TextBlock Text="{Binding SchemaPrefix}" Classes="muted" FontSize="14" />
-                        <TextBlock Text="{Binding ShortName}" FontWeight="SemiBold" />
-                        <TextBlock Text="{Binding CountText}" Classes="muted" VerticalAlignment="Center" Margin="8,0,0,0" />
-                      </StackPanel>
-                    </Button>
-                    <Border Grid.Column="4" Background="{Binding Kind.Background}" CornerRadius="10" Padding="8,2"
-                            HorizontalAlignment="Left" VerticalAlignment="Center">
-                      <TextBlock Text="{Binding Kind.Text}" Foreground="{Binding Kind.Foreground}" FontSize="11" />
+                  <Grid ColumnDefinitions="44,130,2*,3*,3*,86,80" Background="#fcfbf8">
+                    <Border Classes="cell">
+                      <CheckBox IsThreeState="True" IsChecked="{Binding CheckState}" IsEnabled="{Binding IsPickable}" HorizontalAlignment="Center" />
+                    </Border>
+                    <Border Classes="cell" Grid.Column="1" Grid.ColumnSpan="2" Padding="0">
+                      <Button Classes="flat" Command="{Binding ToggleCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left">
+                        <Grid ColumnDefinitions="Auto,*">
+                          <TextBlock Text="{Binding Caret}" Margin="0,0,6,0" />
+                          <TextBlock Grid.Column="1" TextWrapping="Wrap">
+                            <Run Text="{Binding ShortName}" FontWeight="SemiBold" />
+                            <Run Text="  " />
+                            <Run Text="{Binding CountText}" Foreground="#85837d" />
+                          </TextBlock>
+                        </Grid>
+                      </Button>
+                    </Border>
+                    <Border Classes="cell" Grid.Column="3" />
+                    <Border Classes="cell" Grid.Column="4" />
+                    <Border Classes="cell" Grid.Column="5">
+                      <Border Background="{Binding Kind.Background}" CornerRadius="10" Padding="8,2"
+                              HorizontalAlignment="Left" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding Kind.Text}" Foreground="{Binding Kind.Foreground}" FontSize="11" />
+                      </Border>
+                    </Border>
+                    <Border Classes="cell" Grid.Column="6" />
+                  </Grid>
+                </DataTemplate>
+
+                <!-- WholeObjectRow 繼承 ItemRow，樣板要放在 ItemRow 之前才會先被選中 -->
+                <DataTemplate DataType="vm:WholeObjectRow">
+                  <Grid ColumnDefinitions="44,130,2*,3*,3*,86,80" Background="#fcfbf8">
+                    <Border Classes="cell">
+                      <CheckBox IsChecked="{Binding IsChecked}" IsEnabled="{Binding IsEnabled}" HorizontalAlignment="Center" />
+                    </Border>
+                    <Border Classes="cell" Grid.Column="1" />
+                    <Border Classes="cell" Grid.Column="2" ToolTip.Tip="{Binding BlockedReason}">
+                      <WrapPanel VerticalAlignment="Center">
+                        <TextBlock Text="{Binding ShortName}" FontWeight="SemiBold" TextWrapping="Wrap"
+                                   Classes.muted="{Binding IsBlocked}" Margin="0,0,6,0" VerticalAlignment="Center" />
+                        <Border Background="#f6e1de" CornerRadius="10" Padding="7,1" IsVisible="{Binding IsBlocked}">
+                          <TextBlock Text="{Binding BlockedTag}" Foreground="#a8453d" FontSize="11" />
+                        </Border>
+                      </WrapPanel>
+                    </Border>
+                    <Border Classes="cell" Grid.Column="3">
+                      <TextBlock Text="{Binding BaseCell}" FontFamily="Cascadia Mono, Consolas, Menlo, DejaVu Sans Mono, monospace" FontSize="12" />
+                    </Border>
+                    <Border Classes="cell" Grid.Column="4">
+                      <TextBlock Text="{Binding TargetCell}" FontFamily="Cascadia Mono, Consolas, Menlo, DejaVu Sans Mono, monospace" FontSize="12" />
+                    </Border>
+                    <Border Classes="cell" Grid.Column="5">
+                      <Border Background="{Binding Kind.Background}" CornerRadius="10" Padding="8,2"
+                              HorizontalAlignment="Left" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding Kind.Text}" Foreground="{Binding Kind.Foreground}" FontSize="11" />
+                      </Border>
+                    </Border>
+                    <Border Classes="cell" Grid.Column="6" Padding="4">
+                      <Button Content="{Binding DetailButtonText}" Command="{Binding ToggleDetailCommand}" VerticalAlignment="Center" />
                     </Border>
                   </Grid>
                 </DataTemplate>
 
                 <DataTemplate DataType="vm:ItemRow">
-                  <Grid ColumnDefinitions="34,2*,3*,3*,86,80" Margin="28,2,0,2" Opacity="1">
-                    <CheckBox IsChecked="{Binding IsChecked}" IsEnabled="{Binding IsEnabled}" />
-                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center"
-                                ToolTip.Tip="{Binding BlockedReason}">
-                      <TextBlock Text="{Binding Label}" TextWrapping="Wrap" Classes.muted="{Binding IsBlocked}" />
-                      <Border Background="#f6e1de" CornerRadius="10" Padding="7,1" IsVisible="{Binding IsBlocked}">
-                        <TextBlock Text="{Binding BlockedTag}" Foreground="#a8453d" FontSize="11" />
-                      </Border>
-                    </StackPanel>
-                    <TextBlock Grid.Column="2" Text="{Binding BaseCell}" FontFamily="Cascadia Mono, Consolas, Menlo, DejaVu Sans Mono, monospace"
-                               FontSize="12" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,10,0" />
-                    <TextBlock Grid.Column="3" Text="{Binding TargetCell}" FontFamily="Cascadia Mono, Consolas, Menlo, DejaVu Sans Mono, monospace"
-                               FontSize="12" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,10,0" />
-                    <Border Grid.Column="4" Background="{Binding Kind.Background}" CornerRadius="10" Padding="8,2"
-                            HorizontalAlignment="Left" VerticalAlignment="Center">
-                      <TextBlock Text="{Binding Kind.Text}" Foreground="{Binding Kind.Foreground}" FontSize="11" />
+                  <Grid ColumnDefinitions="44,130,2*,3*,3*,86,80">
+                    <Border Classes="cell">
+                      <CheckBox IsChecked="{Binding IsChecked}" IsEnabled="{Binding IsEnabled}" HorizontalAlignment="Center" />
                     </Border>
-                    <Button Grid.Column="5" Content="{Binding DetailButtonText}" Command="{Binding ToggleDetailCommand}" />
+                    <Border Classes="cell" Grid.Column="1" Background="{Binding ChildType.Background}">
+                      <TextBlock Text="{Binding ChildType.Text}" Classes.muted="{Binding IsBlocked}" />
+                    </Border>
+                    <Border Classes="cell" Grid.Column="2" ToolTip.Tip="{Binding BlockedReason}">
+                      <WrapPanel VerticalAlignment="Center">
+                        <TextBlock Text="{Binding ChildName}" TextWrapping="Wrap" Classes.muted="{Binding IsBlocked}"
+                                   Margin="0,0,6,0" VerticalAlignment="Center" />
+                        <Border Background="#f6e1de" CornerRadius="10" Padding="7,1" IsVisible="{Binding IsBlocked}">
+                          <TextBlock Text="{Binding BlockedTag}" Foreground="#a8453d" FontSize="11" />
+                        </Border>
+                      </WrapPanel>
+                    </Border>
+                    <Border Classes="cell" Grid.Column="3">
+                      <TextBlock Text="{Binding BaseCell}" FontFamily="Cascadia Mono, Consolas, Menlo, DejaVu Sans Mono, monospace" FontSize="12" />
+                    </Border>
+                    <Border Classes="cell" Grid.Column="4">
+                      <TextBlock Text="{Binding TargetCell}" FontFamily="Cascadia Mono, Consolas, Menlo, DejaVu Sans Mono, monospace" FontSize="12" />
+                    </Border>
+                    <Border Classes="cell" Grid.Column="5">
+                      <Border Background="{Binding Kind.Background}" CornerRadius="10" Padding="8,2"
+                              HorizontalAlignment="Left" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding Kind.Text}" Foreground="{Binding Kind.Foreground}" FontSize="11" />
+                      </Border>
+                    </Border>
+                    <Border Classes="cell" Grid.Column="6" Padding="4">
+                      <Button Content="{Binding DetailButtonText}" Command="{Binding ToggleDetailCommand}" VerticalAlignment="Center" />
+                    </Border>
                   </Grid>
                 </DataTemplate>
 
                 <DataTemplate DataType="vm:DetailRow">
-                  <Border Margin="62,0,0,8" Padding="12" Background="#faf9f6" BorderBrush="{StaticResource BorderBrush}"
+                  <Border Classes="cell" Padding="44,8,8,8">
+                  <Border Padding="12" Background="#faf9f6" BorderBrush="{StaticResource BorderBrush}"
                           BorderThickness="1" CornerRadius="8">
                     <StackPanel Spacing="8">
                       <ScrollViewer IsVisible="{Binding HasLines}" MaxHeight="420"
@@ -231,9 +312,12 @@
                       </Border>
                     </StackPanel>
                   </Border>
+                  </Border>
                 </DataTemplate>
               </ItemsControl.DataTemplates>
             </ItemsControl>
+            </StackPanel>
+            </Border>
             <TextBlock Classes="muted" Text="沒有符合條件的差異" IsVisible="{Binding HasNoRows}" Margin="0,10,0,0" />
             <TextBlock Classes="muted" Margin="0,12,0,0" TextWrapping="Wrap"
                        Text="勾選的項目會依勾選順序加入收集清單；按「明細 ▾」可在列下方展開差異明細。需手動處理與不支援 DROP 的項目無法勾選。" />
