@@ -27,11 +27,13 @@ public partial class App : Avalonia.Application
             var tester = new ConnectionTestService(
                 [new SqlServerConnectionTester(), new OracleConnectionTester()], passwords);
             var folders = new YamlSchemaFolderStore();
+            var exports = new SchemaExportStore();
             var loader = new SchemaSourceLoader(
                 [new SqlServerSchemaReader(), new OracleSchemaReader()],
-                folders, new SchemaExportStore(), passwords);
+                folders, exports, passwords);
             var compare = new CompareDependencies(
-                new CompareService(loader), loader, new JsonCollectionStore(JsonCollectionStore.DefaultRoot()));
+                new CompareService(loader), loader, new ExportService(loader, exports),
+                new JsonCollectionStore(JsonCollectionStore.DefaultRoot()));
             window.DataContext = new MainWindowViewModel(projects, tester, compare, folders, new DialogService(() => window));
             desktop.MainWindow = window;
         }

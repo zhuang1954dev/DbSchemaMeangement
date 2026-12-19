@@ -1,0 +1,22 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="DbSchemaManager.Desktop.Views.Dialogs.ExportDialog"
+        Title="匯出此來源" Width="440" SizeToContent="Height" CanResize="False"
+        WindowStartupLocation="CenterOwner">
+  <StackPanel Margin="22" Spacing="10">
+    <TextBlock x:Name="Message" TextWrapping="Wrap" />
+    <CheckBox x:Name="EncryptBox" Content="加密" IsCheckedChanged="OnEncryptChanged" />
+    <StackPanel x:Name="PasswordPanel" Spacing="6" IsVisible="False">
+      <TextBlock Classes="label" Text="密碼" />
+      <TextBox x:Name="PasswordBox" PasswordChar="•" />
+      <TextBlock Classes="label" Text="再輸入一次密碼" />
+      <TextBox x:Name="ConfirmBox" PasswordChar="•" />
+      <TextBlock Classes="muted" Text="密碼不會存檔；忘記密碼就無法解密匯出檔。" />
+    </StackPanel>
+    <SelectableTextBlock x:Name="ErrorText" Foreground="#a8453d" TextWrapping="Wrap" IsVisible="False" />
+    <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right" Margin="0,8,0,0">
+      <Button Content="取消" Click="OnCancel" IsCancel="True" />
+      <Button Classes="primary" Content="選擇存檔位置…" Click="OnOk" IsDefault="True" />
+    </StackPanel>
+  </StackPanel>
+</Window>

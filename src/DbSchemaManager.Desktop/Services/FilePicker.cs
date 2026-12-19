@@ -29,4 +29,17 @@ public static class FilePicker
         });
         return files.Count > 0 ? files[0].TryGetLocalPath() : null;
     }
+
+    /// <returns>使用者取消時為 null。</returns>
+    public static async Task<string?> PickSaveAsync(TopLevel owner, string suggestedName)
+    {
+        var file = await owner.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
+        {
+            Title = "匯出此來源",
+            SuggestedFileName = suggestedName,
+            DefaultExtension = "yaml",
+            FileTypeChoices = [new FilePickerFileType("匯出檔（YAML）") { Patterns = ["*.yaml", "*.yml"] }],
+        });
+        return file?.TryGetLocalPath();
+    }
 }

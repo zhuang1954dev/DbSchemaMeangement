@@ -2,6 +2,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using DbSchemaManager.Application.Collections;
 using DbSchemaManager.Application.Compare;
+using DbSchemaManager.Application.Schemas;
 using DbSchemaManager.Application.Settings;
 using DbSchemaManager.Desktop.Services;
 using DbSchemaManager.Domain;
@@ -16,14 +17,16 @@ public sealed partial class SourceEditorViewModel : ObservableObject
     private readonly ProjectSettings? _project;
     private readonly SchemaSourceLoader _loader;
     private readonly IDialogService _dialogs;
+    private readonly ExportService _export;
     private Guid _tempConnectionId = Guid.NewGuid();
 
     public SourceEditorViewModel(
         string tag, string description, ProjectSettings? project,
-        SchemaSourceLoader loader, IDialogService dialogs)
+        SchemaSourceLoader loader, ExportService export, IDialogService dialogs)
     {
         _project = project;
         _loader = loader;
+        _export = export;
         _dialogs = dialogs;
         _tag = tag;
         Description = description;
@@ -114,6 +117,7 @@ public sealed partial class SourceEditorViewModel : ObservableObject
     partial void OnSelectedTypeChanged(SourceTypeOption value)
     {
         Password = "";
+        ExportStatus = "";
         OnPropertyChanged(nameof(PasswordLabel));
         RefreshPassword();
     }
@@ -229,6 +233,83 @@ public sealed partial class SourceEditorViewModel : ObservableObject
 
                 return new ExportFileSource(ExportPath.Trim());
         }
+    }
+
+    // 匯出此來源
+    [ObservableProperty] private string _exportStatus = "";
+    [ObservableProperty] private bool _exportFailed;
+    [ObservableProperty] private bool _isExporting;
+
+    /// <summary>把目前所選來源的完整 schema 匯出成單一 YAML 檔，可選擇加密。</summary>
+    [RelayCommand]
+    private async Task ExportAsync()
+    {
+        ExportStatus = "";
+        if (TryBuildSource(out var error) is not { } source)
+        {
+            SetExportError(error);
+            return;
+        }
+
+        if (_loader.NeedsPassword(source) && Password.Length == 0)
+        {
+            SetExportError($"請先輸入{PasswordLabel}");
+            return;
+        }
+
+        if (await _dialogs.AskExportOptionsAsync(DisplayName) is not { } options
+            || await _dialogs.PickSaveFileAsync(SuggestedFileName()) is not { } path)
+        {
+            return;
+        }
+
+        IsExporting = true;
+        try
+        {
+            await _export.ExportAsync(source, Password.Length == 0 ? null : Password, path, options.Password);
+            Password = "";
+            ExportFailed = false;
+            ExportStatus = options.Password is null ? $"已匯出到 {path}" : $"已加密匯出到 {path}";
+        }
+        catch (WrongPasswordException)
+        {
+            SetExportError("匯出檔密碼錯誤，不能匯出");
+        }
+        catch (PasswordRequiredException)
+        {
+            SetExportError($"請先輸入{PasswordLabel}");
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            SetExportError($"匯出失敗：{ex.Message}");
+        }
+        finally
+        {
+            IsExporting = false;
+            RefreshPassword();
+        }
+    }
+
+    private void SetExportError(string message)
+    {
+        ExportFailed = true;
+        ExportStatus = message;
+    }
+
+    /// <summary>存檔視窗預設的檔名：連線名稱、資料庫名稱或資料夾名稱加上 .yaml。</summary>
+    private string SuggestedFileName()
+    {
+        var name = SelectedType.Type switch
+        {
+            SourceType.ProjectConnection => SelectedConnection?.Name,
+            SourceType.TempConnection => TempDatabase,
+            SourceType.ProjectFolder => Path.GetFileName(ProjectFolder.TrimEnd('/', '\\')),
+            SourceType.OtherFolder => Path.GetFileName(FolderPath.Trim().TrimEnd('/', '\\')),
+            _ => Path.GetFileNameWithoutExtension(ExportPath.Trim()) + "-export",
+        };
+        var invalid = Path.GetInvalidFileNameChars();
+        var safe = new string((name ?? "").Trim().Select(c => invalid.Contains(c) ? '_' : c).ToArray());
+        return (safe.Length == 0 ? "schema" : safe) + ".yaml";
     }
 
     /// <summary>暫存清單記錄的來源；資料不完整時為 null。</summary>
