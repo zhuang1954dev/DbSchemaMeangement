@@ -1,0 +1,22 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="DbSchemaManager.Desktop.Views.Dialogs.NewProjectDialog"
+        Title="新增專案" Width="480" SizeToContent="Height" CanResize="False"
+        WindowStartupLocation="CenterOwner">
+  <StackPanel Margin="22">
+    <TextBlock Classes="label" Text="專案名稱" Margin="0,0,0,4" />
+    <TextBox x:Name="NameBox" />
+    <TextBlock Classes="label" Text="YAML 資料夾" />
+    <Grid ColumnDefinitions="*,8,Auto">
+      <TextBox x:Name="FolderBox" />
+      <Button Grid.Column="2" Content="瀏覽…" Click="OnBrowse" />
+    </Grid>
+    <TextBlock Classes="muted" Margin="0,6,0,0" Text="資料夾不存在時會自動建立。" />
+    <TextBlock x:Name="Error" Foreground="{StaticResource RedBrush}" FontSize="12" Margin="0,8,0,0" IsVisible="False"
+               Text="請輸入專案名稱" TextWrapping="Wrap" />
+    <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right" Margin="0,16,0,0">
+      <Button Content="取消" Click="OnCancel" IsCancel="True" />
+      <Button Classes="primary" Content="建立" Click="OnOk" IsDefault="True" />
+    </StackPanel>
+  </StackPanel>
+</Window>

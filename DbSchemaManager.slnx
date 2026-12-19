@@ -1,0 +1,18 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/DbSchemaManager.Desktop/DbSchemaManager.Desktop.csproj" />
+    <Project Path="src/DbSchemaManager.Application/DbSchemaManager.Application.csproj" />
+    <Project Path="src/DbSchemaManager.Domain/DbSchemaManager.Domain.csproj" />
+    <Project Path="src/DbSchemaManager.Infrastructure.Files/DbSchemaManager.Infrastructure.Files.csproj" />
+    <Project Path="src/DbSchemaManager.Infrastructure.Git/DbSchemaManager.Infrastructure.Git.csproj" />
+    <Project Path="src/DbSchemaManager.Infrastructure.MySql/DbSchemaManager.Infrastructure.MySql.csproj" />
+    <Project Path="src/DbSchemaManager.Infrastructure.Oracle/DbSchemaManager.Infrastructure.Oracle.csproj" />
+    <Project Path="src/DbSchemaManager.Infrastructure.PostgreSql/DbSchemaManager.Infrastructure.PostgreSql.csproj" />
+    <Project Path="src/DbSchemaManager.Infrastructure.SqlServer/DbSchemaManager.Infrastructure.SqlServer.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/DbSchemaManager.Application.Tests/DbSchemaManager.Application.Tests.csproj" />
+    <Project Path="tests/DbSchemaManager.Domain.Tests/DbSchemaManager.Domain.Tests.csproj" />
+    <Project Path="tests/DbSchemaManager.Infrastructure.Tests/DbSchemaManager.Infrastructure.Tests.csproj" />
+  </Folder>
+</Solution>

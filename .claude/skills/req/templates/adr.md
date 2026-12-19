@@ -1,6 +1,6 @@
 # ADR 範本
 
-存放位置：`docs/adr/<四位編號>-<英文 kebab-case>.md`（例如 `0001-firebase-sync.md`），編號依序遞增，不重複使用。
+存放位置：`docs/adr/<四位編號>-<英文 kebab-case>.md`（例如 `0001-no-drop-in-update-sql.md`），編號依序遞增，不重複使用。
 
 ADR 只記錄架構層級的決策：為什麼這樣決定、當時考慮過哪些選項。要遵守的規則仍寫在 `CLAUDE.md`，對應條目後附 ADR 連結。
 
@@ -8,11 +8,11 @@ ADR 只記錄架構層級的決策：為什麼這樣決定、當時考慮過哪�
 
 變更命中任一條時，必須詢問使用者「要不要寫 ADR」，不可自行判斷略過：
 
-1. `package.json` 的 dependencies／devDependencies 有新增或移除
-2. 資料格式變更：`src/core/model.ts` 的型別、IndexedDB 資料庫名稱或結構、Firestore 路徑或文件結構
-3. 同步或合併規則變更：`src/sync/`、`src/core/mergeFile.ts`
+1. 任何 `.csproj` 的 `PackageReference` 有新增或移除
+2. 資料格式變更：`src/DbSchemaManager.Domain` 的 schema 模型型別、YAML 資料夾的檔案結構或欄位、匯出檔格式或加密方式、使用者電腦設定檔（專案清單、連線設定、暫存清單）的格式
+3. SQL 產生與執行規則變更：禁止的語句、交易處理、還原腳本
 4. `CLAUDE.md` 的「技術選型」「目錄結構」「開發規範」「req 設定」有修改
-5. `src/` 底下新增或移除頂層目錄
+5. `src/` 或 `tests/` 底下新增或移除專案
 6. 使用者明確說「記成 ADR」
 
 ## 規則

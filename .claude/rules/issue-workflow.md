@@ -43,7 +43,7 @@ task issue 內文：
 ## 驗收條件
 
 - [ ] <可驗證的完成條件>
-- [ ] 桌面與手機皆可操作（涉及 UI 時）
+- [ ] 畫面配置與操作依原型 [gui.html](docs/prototype/gui.html)（涉及 UI 時）
 
 ## 依賴
 
