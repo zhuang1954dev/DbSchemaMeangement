@@ -1,20 +1,12 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using DbSchemaManager.Application.Collections;
 using DbSchemaManager.Application.Compare;
 using DbSchemaManager.Application.Settings;
 using DbSchemaManager.Desktop.Services;
 using DbSchemaManager.Domain;
 
 namespace DbSchemaManager.Desktop.ViewModels;
-
-public enum SourceType
-{
-    ProjectConnection,
-    TempConnection,
-    ProjectFolder,
-    OtherFolder,
-    ExportFile,
-}
 
 public sealed record SourceTypeOption(SourceType Type, string Label);
 
@@ -24,7 +16,7 @@ public sealed partial class SourceEditorViewModel : ObservableObject
     private readonly ProjectSettings? _project;
     private readonly SchemaSourceLoader _loader;
     private readonly IDialogService _dialogs;
-    private readonly Guid _tempConnectionId = Guid.NewGuid();
+    private Guid _tempConnectionId = Guid.NewGuid();
 
     public SourceEditorViewModel(
         string tag, string description, ProjectSettings? project,
@@ -237,6 +229,74 @@ public sealed partial class SourceEditorViewModel : ObservableObject
 
                 return new ExportFileSource(ExportPath.Trim());
         }
+    }
+
+    /// <summary>暫存清單記錄的來源；資料不完整時為 null。</summary>
+    public SavedSource? ToSaved()
+    {
+        if (TryBuildSource(out _) is not { } source)
+        {
+            return null;
+        }
+
+        return new SavedSource
+        {
+            Type = SelectedType.Type,
+            ConnectionId = IsProjectConnection ? SelectedConnection?.Id : null,
+            Connection = IsTempConnection ? ((DatabaseSource)source).Connection : null,
+            Path = source switch
+            {
+                FolderSource f when IsOtherFolder => f.Path,
+                ExportFileSource e => e.Path,
+                _ => "",
+            },
+            DisplayName = DisplayName,
+        };
+    }
+
+    /// <summary>還原暫存清單記錄的來源；無法還原時（例如專案已沒有該連線）回傳原因。</summary>
+    public string? Apply(SavedSource saved)
+    {
+        var type = Types.FirstOrDefault(t => t.Type == saved.Type);
+        if (type is null)
+        {
+            return "目前沒有選擇專案，不能使用專案的連線或 YAML 資料夾";
+        }
+
+        SelectedType = type;
+        switch (saved.Type)
+        {
+            case SourceType.ProjectConnection:
+                SelectedConnection = Connections.FirstOrDefault(c => c.Id == saved.ConnectionId);
+                if (SelectedConnection is null)
+                {
+                    return $"專案已沒有連線「{saved.DisplayName}」";
+                }
+
+                break;
+
+            case SourceType.TempConnection when saved.Connection is { } c:
+                _tempConnectionId = c.Id;
+                TempKind = Kinds.FirstOrDefault(k => k.Kind == c.Kind) ?? Kinds[0];
+                TempOracleConnectBy = OracleConnectByOptions.FirstOrDefault(o => o.Value == c.OracleConnectBy) ?? OracleConnectByOptions[0];
+                TempHost = c.Host;
+                TempPort = c.Port?.ToString() ?? "";
+                TempDatabase = c.Database;
+                TempUsername = c.Username;
+                TempTrustServerCertificate = c.TrustServerCertificate;
+                break;
+
+            case SourceType.OtherFolder:
+                FolderPath = saved.Path;
+                break;
+
+            case SourceType.ExportFile:
+                ExportPath = saved.Path;
+                break;
+        }
+
+        RefreshPassword();
+        return null;
     }
 
     /// <summary>顯示在比對結果上方與錯誤訊息中的來源名稱。</summary>

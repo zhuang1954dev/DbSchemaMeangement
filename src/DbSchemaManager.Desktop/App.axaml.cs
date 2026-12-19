@@ -30,7 +30,8 @@ public partial class App : Avalonia.Application
             var loader = new SchemaSourceLoader(
                 [new SqlServerSchemaReader(), new OracleSchemaReader()],
                 folders, new SchemaExportStore(), passwords);
-            var compare = new CompareDependencies(new CompareService(loader), loader);
+            var compare = new CompareDependencies(
+                new CompareService(loader), loader, new JsonCollectionStore(JsonCollectionStore.DefaultRoot()));
             window.DataContext = new MainWindowViewModel(projects, tester, compare, new DialogService(() => window));
             desktop.MainWindow = window;
         }

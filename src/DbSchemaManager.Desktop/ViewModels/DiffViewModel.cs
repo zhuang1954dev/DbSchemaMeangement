@@ -66,6 +66,9 @@ public sealed partial class DiffViewModel : ObservableObject
     public IReadOnlyList<ObjectFilterOption> ObjectFilters { get; }
 
     [ObservableProperty] private string _search = "";
+
+    /// <summary>開啟時，已隱藏的項目以灰色顯示在原位，可以取消隱藏。</summary>
+    [ObservableProperty] private bool _showHidden;
     [ObservableProperty] private KindFilterOption _selectedKind;
     [ObservableProperty] private ObjectFilterOption _selectedObject;
 
@@ -76,6 +79,13 @@ public sealed partial class DiffViewModel : ObservableObject
 
     public int CollectedCount => Selection.Selected.Count;
 
+    public bool HasCollected => CollectedCount > 0;
+
+    public string ShowHiddenLabel => $"顯示已隱藏（{Selection.HiddenCount}）";
+
+    /// <summary>勾選、隱藏或取消隱藏之後通知，讓收集清單判斷是否需要重新暫存。</summary>
+    public event Action? Changed;
+
     public bool HasNoRows => Rows.Count == 0;
 
     partial void OnSearchChanged(string value) => Rebuild();
@@ -83,6 +93,39 @@ public sealed partial class DiffViewModel : ObservableObject
     partial void OnSelectedKindChanged(KindFilterOption value) => Rebuild();
 
     partial void OnSelectedObjectChanged(ObjectFilterOption value) => Rebuild();
+
+    partial void OnShowHiddenChanged(bool value) => Rebuild();
+
+    public void Hide(IEnumerable<DiffItem> items)
+    {
+        if (Selection.Hide(items))
+        {
+            HiddenChanged();
+        }
+    }
+
+    public void Unhide(IEnumerable<DiffItem> items)
+    {
+        Selection.Unhide(items);
+        HiddenChanged();
+    }
+
+    /// <summary>依暫存清單還原勾選順序與隱藏狀態；回傳已不存在的項目數。</summary>
+    public int Restore(IEnumerable<string> selectedKeys, IEnumerable<string> hiddenKeys)
+    {
+        var missing = Selection.Restore(selectedKeys, hiddenKeys);
+        Rebuild();
+        RefreshStates();
+        OnPropertyChanged(nameof(ShowHiddenLabel));
+        return missing;
+    }
+
+    private void HiddenChanged()
+    {
+        Rebuild();
+        OnPropertyChanged(nameof(ShowHiddenLabel));
+        Changed?.Invoke();
+    }
 
     [RelayCommand]
     private void SelectVisible() => SetVisible(true);
@@ -97,7 +140,7 @@ public sealed partial class DiffViewModel : ObservableObject
     }
 
     private List<DiffItem> VisibleItems() =>
-        Selection.Items.Where(new DiffFilter(Search, SelectedKind.Value, SelectedObject.Value).Matches).ToList();
+        Selection.Items.Where(new DiffFilter(Search, SelectedKind.Value, SelectedObject.Value, ShowHidden).Matches).ToList();
 
     public void RefreshStates()
     {
@@ -107,6 +150,8 @@ public sealed partial class DiffViewModel : ObservableObject
         }
 
         OnPropertyChanged(nameof(CollectedCount));
+        OnPropertyChanged(nameof(HasCollected));
+        Changed?.Invoke();
     }
 
     [ObservableProperty] private DetailViewModel? _detail;

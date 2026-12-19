@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using DbSchemaManager.Application.Collections;
 using DbSchemaManager.Application.Compare;
 using DbSchemaManager.Application.Schemas;
 using DbSchemaManager.Application.Settings;
@@ -7,18 +8,24 @@ using DbSchemaManager.Desktop.Services;
 
 namespace DbSchemaManager.Desktop.ViewModels;
 
-public sealed record CompareDependencies(CompareService Compare, SchemaSourceLoader Loader);
+public sealed record CompareDependencies(CompareService Compare, SchemaSourceLoader Loader, ICollectionStore Collections);
 
-/// <summary>「比對並更新」：第一步選基準與目標、第二步檢視差異並勾選。</summary>
+/// <summary>「比對並更新」：第一步選基準與目標、第二步檢視差異並勾選、第三步收集清單。</summary>
 public sealed partial class CompareViewModel : PageViewModel
 {
     private readonly CompareDependencies _deps;
     private readonly Action _goHome;
+    private readonly Guid? _projectId;
+    private CollectionIdentity _identity = new(Guid.NewGuid(), "", null, null);
+
+    /// <summary>從首頁載入、還沒比對完成的暫存清單；比對成功後還原勾選並進入第三步。</summary>
+    private SavedCollection? _pending;
 
     public CompareViewModel(ProjectSettings? project, CompareDependencies deps, IDialogService dialogs, Action goHome)
     {
         _deps = deps;
         _goHome = goHome;
+        _projectId = project?.Id;
         _baseSide = new SourceEditorViewModel("基準", "要套用的結構", project, deps.Loader, dialogs);
         _targetSide = new SourceEditorViewModel("目標", "要被更新的一方", project, deps.Loader, dialogs);
     }
@@ -29,15 +36,18 @@ public sealed partial class CompareViewModel : PageViewModel
     [ObservableProperty] private SourceEditorViewModel _targetSide;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsStep1), nameof(IsStep2), nameof(FillsHeight))]
+    [NotifyPropertyChangedFor(nameof(IsStep1), nameof(IsStep2), nameof(IsStep3), nameof(FillsHeight))]
     private int _step = 1;
 
     [ObservableProperty] private DiffViewModel? _diff;
+    [ObservableProperty] private CollectionViewModel? _collection;
     [ObservableProperty] private string _error = "";
+    [ObservableProperty] private string _notice = "";
     [ObservableProperty] private bool _isBusy;
 
     public bool IsStep1 => Step == 1;
     public bool IsStep2 => Step == 2;
+    public bool IsStep3 => Step == 3;
 
     public override bool FillsHeight => IsStep2;
 
@@ -59,6 +69,50 @@ public sealed partial class CompareViewModel : PageViewModel
         Step = 1;
         BaseSide.RefreshPassword();
         TargetSide.RefreshPassword();
+    }
+
+    [RelayCommand]
+    private void GoToCollection()
+    {
+        if (Diff is { HasCollected: true })
+        {
+            Notice = "";
+            Step = 3;
+        }
+    }
+
+    [RelayCommand]
+    private void BackToDiff()
+    {
+        Notice = "";
+        Step = 2;
+    }
+
+    /// <summary>
+    /// 還原暫存清單的來源後重新比對，成功時還原勾選、順序與隱藏狀態並進入第三步。
+    /// 需要密碼時停在第一步，等使用者輸入密碼後按「開始比對」。
+    /// </summary>
+    public async Task RestoreAsync(SavedCollection saved)
+    {
+        _identity = new CollectionIdentity(saved.Id, saved.Name, null, saved.SavedAt);
+        var error = BaseSide.Apply(saved.Base) is { } b ? $"基準：{b}"
+            : TargetSide.Apply(saved.Target) is { } t ? $"目標：{t}"
+            : null;
+        if (error is not null)
+        {
+            Error = $"無法載入「{saved.Name}」：{error}";
+            return;
+        }
+
+        _pending = saved;
+        var sources = new[] { BaseSide, TargetSide }.Select(side => side.TryBuildSource(out _)).ToList();
+        if (sources.Any(s => s is null || _deps.Loader.NeedsPassword(s)))
+        {
+            Notice = $"載入「{saved.Name}」：請確認來源並輸入密碼後按「開始比對」。";
+            return;
+        }
+
+        await StartAsync();
     }
 
     [RelayCommand]
@@ -99,8 +153,33 @@ public sealed partial class CompareViewModel : PageViewModel
         {
             var result = await _deps.Compare.CompareAsync(
                 baseSource, targetSource, NullIfEmpty(BaseSide.Password), NullIfEmpty(TargetSide.Password));
-            Diff = new DiffViewModel(result, BaseSide.DisplayName, TargetSide.DisplayName);
-            Step = 2;
+            var diff = new DiffViewModel(result, BaseSide.DisplayName, TargetSide.DisplayName);
+            if (Collection is not null)
+            {
+                _identity = Collection.Identity;
+            }
+
+            var restored = false;
+            Notice = "";
+            if (_pending is { } saved)
+            {
+                var missing = diff.Restore(saved.Items, saved.Hidden);
+                restored = missing == 0;
+                if (missing > 0)
+                {
+                    Notice = $"有 {missing} 個項目在重新比對後已不存在或不能勾選，已從收集清單移出。";
+
+                    // 與暫存的內容不同：顯示「已變更，尚未暫存」
+                    _identity = _identity with { Signature = "" };
+                }
+
+                _pending = null;
+            }
+
+            Diff = diff;
+            Collection = new CollectionViewModel(
+                diff, _deps.Collections, _projectId, BaseSide.ToSaved()!, TargetSide.ToSaved()!, _identity, restored);
+            Step = restored || Notice.Length > 0 ? 3 : 2;
         }
         catch (WrongPasswordException)
         {
