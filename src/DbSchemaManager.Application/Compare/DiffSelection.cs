@@ -17,7 +17,13 @@ public sealed class DiffItem
 
     public SchemaDifference Difference { get; }
 
+    /// <summary>重新比對後仍能對應到同一個差異的識別字串；暫存清單以此記錄勾選與隱藏。</summary>
+    public string Key => KeyOf(Difference);
+
     public bool IsSelected { get; internal set; }
+
+    /// <summary>使用者隱藏的項目：一般不顯示，也不能勾選。</summary>
+    public bool IsHidden { get; internal set; }
 
     /// <summary>差異說明，例如 <c>Length：100 → 200</c>；搜尋時也會比對。</summary>
     public string Hint { get; internal set; } = "";
@@ -42,6 +48,9 @@ public sealed class DiffItem
         _ => $"Constraint ({Difference.ConstraintType}) · {Difference.ChildName}",
     };
 
+    public static string KeyOf(SchemaDifference d) =>
+        string.Join('|', d.ObjectKind, d.ObjectName, d.ChildKind, d.ConstraintType, d.ChildName, d.Kind);
+
     private static (string?, string?) Block(SchemaDifference d) => d.Restriction switch
     {
         DifferenceRestriction.ManualHandling => ("需手動處理", "型別無法換算成目標資料庫的型別（通用型別為 other），請手動處理"),
@@ -52,12 +61,15 @@ public sealed class DiffItem
 }
 
 /// <param name="Search">比對物件名稱、子項與兩邊的內容，不分大小寫；空白時不篩選。</param>
-public sealed record DiffFilter(string Search = "", DifferenceKind? Kind = null, SchemaObjectKind? ObjectKind = null)
+/// <param name="ShowHidden">false 時不包含已隱藏的項目。</param>
+public sealed record DiffFilter(
+    string Search = "", DifferenceKind? Kind = null, SchemaObjectKind? ObjectKind = null, bool ShowHidden = false)
 {
     public bool Matches(DiffItem item)
     {
         var d = item.Difference;
-        return (Kind is null || d.Kind == Kind)
+        return (ShowHidden || !item.IsHidden)
+               && (Kind is null || d.Kind == Kind)
                && (ObjectKind is null || d.ObjectKind == ObjectKind)
                && (string.IsNullOrWhiteSpace(Search)
                    || string.Join('\n', d.ObjectName, item.Label, item.Hint, d.BaseText, d.TargetText)
@@ -105,10 +117,12 @@ public sealed class DiffSelection
 
     public int BlockedCount => Items.Count(i => i.IsBlocked);
 
-    /// <summary>勾選或取消；不能勾選的項目會被忽略。取消後再勾選會排到清單最後。</summary>
+    public int HiddenCount => Items.Count(i => i.IsHidden);
+
+    /// <summary>勾選或取消；不能勾選與已隱藏的項目會被忽略。取消後再勾選會排到清單最後。</summary>
     public void Set(DiffItem item, bool selected)
     {
-        if (item.IsBlocked || item.IsSelected == selected)
+        if (item.IsBlocked || (selected && item.IsHidden) || item.IsSelected == selected)
         {
             return;
         }
@@ -132,13 +146,96 @@ public sealed class DiffSelection
         }
     }
 
+    /// <summary>把已勾選的第 <paramref name="from"/> 項移到第 <paramref name="to"/> 項的位置。</summary>
+    public void Move(int from, int to)
+    {
+        if (from == to || from < 0 || to < 0 || from >= _selected.Count || to >= _selected.Count)
+        {
+            return;
+        }
+
+        var item = _selected[from];
+        _selected.RemoveAt(from);
+        _selected.Insert(to, item);
+    }
+
+    /// <summary>底下沒有任何已勾選的項目時才能隱藏。</summary>
+    public static bool CanHide(IEnumerable<DiffItem> items)
+    {
+        var list = items.ToList();
+        return list.Any(i => !i.IsHidden) && list.All(i => !i.IsSelected);
+    }
+
+    /// <summary>隱藏一組項目；底下有已勾選的項目時不隱藏，回傳 false。</summary>
+    public bool Hide(IEnumerable<DiffItem> items)
+    {
+        var list = items.ToList();
+        if (!CanHide(list))
+        {
+            return false;
+        }
+
+        foreach (var item in list)
+        {
+            item.IsHidden = true;
+        }
+
+        return true;
+    }
+
+    public void Unhide(IEnumerable<DiffItem> items)
+    {
+        foreach (var item in items)
+        {
+            item.IsHidden = false;
+        }
+    }
+
+    /// <summary>
+    /// 依暫存清單的識別字串還原勾選順序與隱藏狀態；原本的勾選與隱藏會先清除。
+    /// 回傳重新比對後已不存在、或已不能勾選的項目數。
+    /// </summary>
+    public int Restore(IEnumerable<string> selectedKeys, IEnumerable<string> hiddenKeys)
+    {
+        foreach (var item in Items)
+        {
+            item.IsSelected = false;
+            item.IsHidden = false;
+        }
+
+        _selected.Clear();
+        var byKey = Items.GroupBy(i => i.Key).ToDictionary(g => g.Key, g => g.First());
+        var missing = 0;
+        foreach (var key in selectedKeys)
+        {
+            if (byKey.TryGetValue(key, out var item) && !item.IsBlocked && !item.IsSelected)
+            {
+                Set(item, true);
+            }
+            else
+            {
+                missing++;
+            }
+        }
+
+        foreach (var key in hiddenKeys)
+        {
+            if (byKey.TryGetValue(key, out var item) && !item.IsSelected)
+            {
+                item.IsHidden = true;
+            }
+        }
+
+        return missing;
+    }
+
     /// <summary>
     /// 一組項目的勾選狀態：全部可勾選的都勾了為 true、都沒勾為 false、部分勾選為 null；
-    /// 沒有任何可勾選的項目時為 false。
+    /// 沒有任何可勾選的項目時為 false。已隱藏的項目不計。
     /// </summary>
     public static bool? StateOf(IEnumerable<DiffItem> items)
     {
-        var pickable = items.Where(i => !i.IsBlocked).ToList();
+        var pickable = items.Where(i => !i.IsBlocked && !i.IsHidden).ToList();
         var on = pickable.Count(i => i.IsSelected);
         return on == 0 ? false : on == pickable.Count ? true : null;
     }

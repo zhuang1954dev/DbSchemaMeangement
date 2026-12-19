@@ -2,8 +2,10 @@ using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using DbSchemaManager.Desktop.Services;
+using DbSchemaManager.Application.Collections;
 using DbSchemaManager.Application.Connections;
 using DbSchemaManager.Application.Projects;
+using DbSchemaManager.Application.Schemas;
 using DbSchemaManager.Application.Settings;
 using System.Windows.Input;
 
@@ -16,6 +18,7 @@ public enum Page
     Home,
     Connections,
     Compare,
+    Browse,
     GitSettings,
     ProjectSettings,
 }
@@ -26,16 +29,19 @@ public sealed partial class MainWindowViewModel : ObservableObject
     private readonly ConnectionTestService _tester;
     private readonly IDialogService _dialogs;
     private readonly CompareDependencies _compare;
+    private readonly ISchemaFolderStore _folders;
 
     public MainWindowViewModel(
-        ProjectService projects, ConnectionTestService tester, CompareDependencies compare, IDialogService dialogs)
+        ProjectService projects, ConnectionTestService tester, CompareDependencies compare,
+        ISchemaFolderStore folders, IDialogService dialogs)
     {
         _projects = projects;
+        _folders = folders;
         _tester = tester;
         _compare = compare;
         _dialogs = dialogs;
         _sidebarCollapsed = projects.SidebarCollapsed;
-        _currentPage = new HomeViewModel(() => Navigate(Page.Compare));
+        _currentPage = NewHome();
         RefreshProjects();
     }
 
@@ -73,12 +79,25 @@ public sealed partial class MainWindowViewModel : ObservableObject
             (Page.Connections, { } id) => new ConnectionsViewModel(_projects, _tester, _dialogs, id),
             (Page.Compare, _) => new CompareViewModel(
                 _projects.CurrentProject, _compare, _dialogs, () => Navigate(Page.Home)),
+            (Page.Browse, _) => new BrowseViewModel(_projects.CurrentProject, _folders),
             (Page.GitSettings, not null) => new GitSettingsViewModel(),
             (Page.ProjectSettings, { } id) => new ProjectSettingsViewModel(
                 _projects, _dialogs, id, RefreshProjects, OnProjectDeleted),
-            _ => new HomeViewModel(() => Navigate(Page.Compare)),
+            _ => NewHome(),
         };
         Page = CurrentPage is HomeViewModel ? Page.Home : page;
+    }
+
+    private HomeViewModel NewHome() => new(
+        () => Navigate(Page.Compare), () => Navigate(Page.Browse), LoadCollectionAsync, _compare.Collections, _projects.CurrentProject?.Id, _dialogs);
+
+    /// <summary>首頁載入暫存清單：開啟比對頁並還原來源、勾選、順序與隱藏狀態。</summary>
+    private async Task LoadCollectionAsync(SavedCollection saved)
+    {
+        var compare = new CompareViewModel(_projects.CurrentProject, _compare, _dialogs, () => Navigate(Page.Home));
+        CurrentPage = compare;
+        Page = Page.Compare;
+        await compare.RestoreAsync(saved);
     }
 
     [RelayCommand]

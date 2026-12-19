@@ -54,8 +54,8 @@ public static class ChildTypes
     };
 }
 
-/// <summary>有核取方塊、可整組勾選的列。</summary>
-public abstract class CheckableRow(int depth, IReadOnlyList<DiffItem> items, DiffViewModel owner) : DiffRow(depth)
+/// <summary>有核取方塊、可整組勾選與隱藏的列。</summary>
+public abstract partial class CheckableRow(int depth, IReadOnlyList<DiffItem> items, DiffViewModel owner) : DiffRow(depth)
 {
     public IReadOnlyList<DiffItem> Items => items;
 
@@ -74,9 +74,28 @@ public abstract class CheckableRow(int depth, IReadOnlyList<DiffItem> items, Dif
 
     public bool IsThreeState => items.Count > 1;
 
-    public bool IsPickable => items.Any(i => !i.IsBlocked);
+    public bool IsPickable => items.Any(i => !i.IsBlocked && !i.IsHidden);
 
-    public override void Refresh() => OnPropertyChanged(nameof(CheckState));
+    /// <summary>底下沒有已勾選的項目時可以隱藏。</summary>
+    public bool CanHide => DiffSelection.CanHide(items);
+
+    /// <summary>底下全部都已隱藏：以灰色顯示。</summary>
+    public bool IsHidden => items.All(i => i.IsHidden);
+
+    /// <summary>底下有已隱藏的項目（只在「顯示已隱藏」開啟時會出現）：可以取消隱藏。</summary>
+    public bool HasHidden => items.Any(i => i.IsHidden);
+
+    public override void Refresh()
+    {
+        OnPropertyChanged(nameof(CheckState));
+        OnPropertyChanged(nameof(CanHide));
+    }
+
+    [RelayCommand]
+    private void Hide() => owner.Hide(items);
+
+    [RelayCommand]
+    private void Unhide() => owner.Unhide(items);
 }
 
 /// <summary>物件類型（Table、View…）或子項分類（Columns、Keys…）：按一下展開或收合。</summary>
@@ -148,7 +167,9 @@ public sealed partial class ItemRow(DiffItem item, DiffViewModel owner) : DiffRo
 
     public KindStyle Kind { get; } = KindStyle.Of(item.Difference.Kind);
     public string Hint => Item.Hint;
-    public bool IsEnabled => !Item.IsBlocked;
+    public bool IsEnabled => !Item.IsBlocked && !Item.IsHidden;
+    public bool CanHide => DiffSelection.CanHide([Item]);
+    public bool IsHidden => Item.IsHidden;
     public bool IsBlocked => Item.IsBlocked;
     public string? BlockedTag => Item.BlockedTag;
     public string? BlockedReason => Item.BlockedReason;
@@ -163,10 +184,20 @@ public sealed partial class ItemRow(DiffItem item, DiffViewModel owner) : DiffRo
         }
     }
 
-    public override void Refresh() => OnPropertyChanged(nameof(IsChecked));
+    public override void Refresh()
+    {
+        OnPropertyChanged(nameof(IsChecked));
+        OnPropertyChanged(nameof(CanHide));
+    }
 
     [RelayCommand]
     private void Select() => owner.Select(this);
+
+    [RelayCommand]
+    private void Hide() => owner.Hide([Item]);
+
+    [RelayCommand]
+    private void Unhide() => owner.Unhide([Item]);
 }
 
 /// <summary>並排顯示的一行；沒有該側的行時，該側沒有行號並以灰底標示。</summary>

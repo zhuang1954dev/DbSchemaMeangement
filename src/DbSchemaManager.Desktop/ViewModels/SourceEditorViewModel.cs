@@ -1,20 +1,13 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using DbSchemaManager.Application.Collections;
 using DbSchemaManager.Application.Compare;
+using DbSchemaManager.Application.Schemas;
 using DbSchemaManager.Application.Settings;
 using DbSchemaManager.Desktop.Services;
 using DbSchemaManager.Domain;
 
 namespace DbSchemaManager.Desktop.ViewModels;
-
-public enum SourceType
-{
-    ProjectConnection,
-    TempConnection,
-    ProjectFolder,
-    OtherFolder,
-    ExportFile,
-}
 
 public sealed record SourceTypeOption(SourceType Type, string Label);
 
@@ -24,14 +17,16 @@ public sealed partial class SourceEditorViewModel : ObservableObject
     private readonly ProjectSettings? _project;
     private readonly SchemaSourceLoader _loader;
     private readonly IDialogService _dialogs;
-    private readonly Guid _tempConnectionId = Guid.NewGuid();
+    private readonly ExportService _export;
+    private Guid _tempConnectionId = Guid.NewGuid();
 
     public SourceEditorViewModel(
         string tag, string description, ProjectSettings? project,
-        SchemaSourceLoader loader, IDialogService dialogs)
+        SchemaSourceLoader loader, ExportService export, IDialogService dialogs)
     {
         _project = project;
         _loader = loader;
+        _export = export;
         _dialogs = dialogs;
         _tag = tag;
         Description = description;
@@ -122,6 +117,7 @@ public sealed partial class SourceEditorViewModel : ObservableObject
     partial void OnSelectedTypeChanged(SourceTypeOption value)
     {
         Password = "";
+        ExportStatus = "";
         OnPropertyChanged(nameof(PasswordLabel));
         RefreshPassword();
     }
@@ -237,6 +233,151 @@ public sealed partial class SourceEditorViewModel : ObservableObject
 
                 return new ExportFileSource(ExportPath.Trim());
         }
+    }
+
+    // 匯出此來源
+    [ObservableProperty] private string _exportStatus = "";
+    [ObservableProperty] private bool _exportFailed;
+    [ObservableProperty] private bool _isExporting;
+
+    /// <summary>把目前所選來源的完整 schema 匯出成單一 YAML 檔，可選擇加密。</summary>
+    [RelayCommand]
+    private async Task ExportAsync()
+    {
+        ExportStatus = "";
+        if (TryBuildSource(out var error) is not { } source)
+        {
+            SetExportError(error);
+            return;
+        }
+
+        if (_loader.NeedsPassword(source) && Password.Length == 0)
+        {
+            SetExportError($"請先輸入{PasswordLabel}");
+            return;
+        }
+
+        if (await _dialogs.AskExportOptionsAsync(DisplayName) is not { } options
+            || await _dialogs.PickSaveFileAsync(SuggestedFileName()) is not { } path)
+        {
+            return;
+        }
+
+        IsExporting = true;
+        try
+        {
+            await _export.ExportAsync(source, Password.Length == 0 ? null : Password, path, options.Password);
+            Password = "";
+            ExportFailed = false;
+            ExportStatus = options.Password is null ? $"已匯出到 {path}" : $"已加密匯出到 {path}";
+        }
+        catch (WrongPasswordException)
+        {
+            SetExportError("匯出檔密碼錯誤，不能匯出");
+        }
+        catch (PasswordRequiredException)
+        {
+            SetExportError($"請先輸入{PasswordLabel}");
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            SetExportError($"匯出失敗：{ex.Message}");
+        }
+        finally
+        {
+            IsExporting = false;
+            RefreshPassword();
+        }
+    }
+
+    private void SetExportError(string message)
+    {
+        ExportFailed = true;
+        ExportStatus = message;
+    }
+
+    /// <summary>存檔視窗預設的檔名：連線名稱、資料庫名稱或資料夾名稱加上 .yaml。</summary>
+    private string SuggestedFileName()
+    {
+        var name = SelectedType.Type switch
+        {
+            SourceType.ProjectConnection => SelectedConnection?.Name,
+            SourceType.TempConnection => TempDatabase,
+            SourceType.ProjectFolder => Path.GetFileName(ProjectFolder.TrimEnd('/', '\\')),
+            SourceType.OtherFolder => Path.GetFileName(FolderPath.Trim().TrimEnd('/', '\\')),
+            _ => Path.GetFileNameWithoutExtension(ExportPath.Trim()) + "-export",
+        };
+        var invalid = Path.GetInvalidFileNameChars();
+        var safe = new string((name ?? "").Trim().Select(c => invalid.Contains(c) ? '_' : c).ToArray());
+        return (safe.Length == 0 ? "schema" : safe) + ".yaml";
+    }
+
+    /// <summary>暫存清單記錄的來源；資料不完整時為 null。</summary>
+    public SavedSource? ToSaved()
+    {
+        if (TryBuildSource(out _) is not { } source)
+        {
+            return null;
+        }
+
+        return new SavedSource
+        {
+            Type = SelectedType.Type,
+            ConnectionId = IsProjectConnection ? SelectedConnection?.Id : null,
+            Connection = IsTempConnection ? ((DatabaseSource)source).Connection : null,
+            Path = source switch
+            {
+                FolderSource f when IsOtherFolder => f.Path,
+                ExportFileSource e => e.Path,
+                _ => "",
+            },
+            DisplayName = DisplayName,
+        };
+    }
+
+    /// <summary>還原暫存清單記錄的來源；無法還原時（例如專案已沒有該連線）回傳原因。</summary>
+    public string? Apply(SavedSource saved)
+    {
+        var type = Types.FirstOrDefault(t => t.Type == saved.Type);
+        if (type is null)
+        {
+            return "目前沒有選擇專案，不能使用專案的連線或 YAML 資料夾";
+        }
+
+        SelectedType = type;
+        switch (saved.Type)
+        {
+            case SourceType.ProjectConnection:
+                SelectedConnection = Connections.FirstOrDefault(c => c.Id == saved.ConnectionId);
+                if (SelectedConnection is null)
+                {
+                    return $"專案已沒有連線「{saved.DisplayName}」";
+                }
+
+                break;
+
+            case SourceType.TempConnection when saved.Connection is { } c:
+                _tempConnectionId = c.Id;
+                TempKind = Kinds.FirstOrDefault(k => k.Kind == c.Kind) ?? Kinds[0];
+                TempOracleConnectBy = OracleConnectByOptions.FirstOrDefault(o => o.Value == c.OracleConnectBy) ?? OracleConnectByOptions[0];
+                TempHost = c.Host;
+                TempPort = c.Port?.ToString() ?? "";
+                TempDatabase = c.Database;
+                TempUsername = c.Username;
+                TempTrustServerCertificate = c.TrustServerCertificate;
+                break;
+
+            case SourceType.OtherFolder:
+                FolderPath = saved.Path;
+                break;
+
+            case SourceType.ExportFile:
+                ExportPath = saved.Path;
+                break;
+        }
+
+        RefreshPassword();
+        return null;
     }
 
     /// <summary>顯示在比對結果上方與錯誤訊息中的來源名稱。</summary>
