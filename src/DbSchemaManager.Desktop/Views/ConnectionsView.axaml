@@ -52,7 +52,7 @@
           <TextBlock Text="{Binding FormTitle}" FontWeight="SemiBold" />
         </Border>
         <StackPanel Margin="19">
-          <Grid ColumnDefinitions="*,15,*" RowDefinitions="Auto,Auto,Auto">
+          <Grid ColumnDefinitions="*,15,*" RowDefinitions="Auto,Auto,Auto,Auto">
             <StackPanel Grid.Row="0" Grid.Column="0">
               <TextBlock Classes="label" Text="連線名稱" />
               <TextBox Text="{Binding Name}" PlaceholderText="例如：Production" />
@@ -67,20 +67,30 @@
                 </ComboBox.ItemTemplate>
               </ComboBox>
             </StackPanel>
-            <StackPanel Grid.Row="1" Grid.Column="0">
-              <TextBlock Classes="label" Text="Host" />
+            <StackPanel Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="3" IsVisible="{Binding IsOracle}">
+              <TextBlock Classes="label" Text="連線方式" />
+              <ComboBox ItemsSource="{Binding OracleConnectByOptions}" SelectedItem="{Binding OracleConnectBy}" MinWidth="200">
+                <ComboBox.ItemTemplate>
+                  <DataTemplate x:DataType="vm:OracleConnectByOption">
+                    <TextBlock Text="{Binding Label}" />
+                  </DataTemplate>
+                </ComboBox.ItemTemplate>
+              </ComboBox>
+            </StackPanel>
+            <StackPanel Grid.Row="2" Grid.Column="0">
+              <TextBlock Classes="label" Text="{Binding HostLabel}" />
               <TextBox Text="{Binding Host}" PlaceholderText="localhost" />
             </StackPanel>
-            <StackPanel Grid.Row="1" Grid.Column="2">
+            <StackPanel Grid.Row="2" Grid.Column="2">
               <TextBlock Classes="label" Text="Port" />
               <TextBox Text="{Binding Port}" PlaceholderText="空白時使用預設 port" />
             </StackPanel>
-            <StackPanel Grid.Row="2" Grid.Column="0">
-              <TextBlock Classes="label" Text="Database" />
-              <TextBox Text="{Binding Database}" PlaceholderText="Oracle 填 service name" />
+            <StackPanel Grid.Row="3" Grid.Column="0">
+              <TextBlock Classes="label" Text="{Binding DatabaseLabel}" />
+              <TextBox Text="{Binding Database}" />
             </StackPanel>
-            <StackPanel Grid.Row="2" Grid.Column="2">
-              <TextBlock Classes="label" Text="Username" />
+            <StackPanel Grid.Row="3" Grid.Column="2">
+              <TextBlock Classes="label" Text="{Binding UsernameLabel}" />
               <TextBox Text="{Binding Username}" />
             </StackPanel>
           </Grid>

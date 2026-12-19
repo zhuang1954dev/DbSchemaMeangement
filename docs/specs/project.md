@@ -24,7 +24,17 @@
   - 無法建立時（例如沒有權限），顯示「無法建立 YAML 資料夾：<錯誤訊息>」，不建立／不儲存專案，「新增專案」視窗保持開啟。
   - YAML 資料夾留白時不建立資料夾，專案照常建立／儲存。
 - 切換專案後停留在原本的頁面，內容換成新專案的資料。
-- 連線設定包含：連線名稱（必填）、資料庫類型、Host、Port、Database、Username。Port 空白時使用各資料庫的預設 port；Oracle 的 Database 填 service name。
+- 連線設定包含：連線名稱（必填）、資料庫類型、主機、Port、資料庫、帳號。Port 空白時使用各資料庫的預設 port。
+- 表單的欄位名稱依資料庫類型顯示該資料庫慣用的名稱；連線清單的欄位標題固定為「名稱｜資料庫｜Host｜Database」：
+
+  | 資料庫類型 | 主機 | Port | 資料庫 | 帳號 |
+  |---|---|---|---|---|
+  | SQL Server | Server | Port | Database | Login |
+  | MySQL / MariaDB | Host | Port | Database | User |
+  | PostgreSQL | Host | Port | Database | Username |
+  | Oracle | Host | Port | Service Name 或 SID | Username |
+
+- 資料庫類型為 Oracle 時，多一個「連線方式」選項：Service Name（預設）或 SID，第三個欄位的名稱跟著顯示「Service Name」或「SID」。切換成其他資料庫類型時不顯示，也不儲存這個選項。
 - 資料庫類型為 SQL Server 時，多一個「信任伺服器憑證」勾選框，預設不勾選；勾選後連線時不驗證伺服器憑證（用於自簽憑證的 SQL Server）。切換成其他資料庫類型時不顯示，也不儲存這個選項。
 - 專案清單、連線設定、目前專案、側邊欄收合狀態存在使用者電腦的設定檔（Windows 為 `%APPDATA%\DbSchemaManager\settings.json`），不寫進 YAML 資料夾。
 - 連線設定沒有密碼欄位，設定檔內不存密碼。

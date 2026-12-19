@@ -14,4 +14,7 @@ public sealed record ConnectionSettings
 
     /// <summary>只用於 SQL Server：為 true 時不驗證伺服器憑證。</summary>
     public bool TrustServerCertificate { get; init; }
+
+    /// <summary>只用於 Oracle：Database 欄位填的是 Service Name 或 SID。</summary>
+    public OracleConnectBy OracleConnectBy { get; init; }
 }

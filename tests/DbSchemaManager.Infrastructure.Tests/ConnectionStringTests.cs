@@ -49,4 +49,15 @@ public class ConnectionStringTests
 
         Assert.Contains("DATA SOURCE=db.local:1521/ERP", cs, StringComparison.OrdinalIgnoreCase);
     }
+
+    [Fact]
+    public void Oracle_sid_uses_connect_descriptor()
+    {
+        var cs = OracleConnectionTester.BuildConnectionString(
+            Connection with { Port = 1522, OracleConnectBy = OracleConnectBy.Sid }, "pw");
+
+        Assert.Contains(
+            "(DESCRIPTION=(ADDRESS=(PROTOCOL=TCP)(HOST=db.local)(PORT=1522))(CONNECT_DATA=(SID=ERP)))",
+            cs, StringComparison.OrdinalIgnoreCase);
+    }
 }

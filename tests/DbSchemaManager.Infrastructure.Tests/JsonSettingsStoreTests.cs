@@ -36,6 +36,7 @@ public sealed class JsonSettingsStoreTests : IDisposable
         {
             Name = "Prod", Kind = DatabaseKind.Oracle, Host = "db", Port = 1521, Database = "ORCL", Username = "app",
             TrustServerCertificate = true,
+            OracleConnectBy = OracleConnectBy.Sid,
         });
         var settings = new AppSettings { CurrentProjectId = project.Id, SidebarCollapsed = true };
         settings.Projects.Add(project);

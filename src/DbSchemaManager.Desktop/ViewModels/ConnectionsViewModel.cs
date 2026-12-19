@@ -36,10 +36,14 @@ public sealed partial class ConnectionsViewModel : PageViewModel
     [ObservableProperty] private string _formTitle = "新增連線";
     [ObservableProperty] private string _name = "";
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsSqlServer))]
+    [NotifyPropertyChangedFor(nameof(IsSqlServer), nameof(IsOracle), nameof(HostLabel), nameof(DatabaseLabel), nameof(UsernameLabel))]
     private DatabaseKindOption _kind = DatabaseKindOption.All[0];
 
     [ObservableProperty] private bool _trustServerCertificate;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(DatabaseLabel))]
+    private OracleConnectByOption _oracleConnectBy = OracleConnectByOption.All[0];
     [ObservableProperty] private string _host = "";
     [ObservableProperty] private string _port = "";
     [ObservableProperty] private string _database = "";
@@ -49,6 +53,21 @@ public sealed partial class ConnectionsViewModel : PageViewModel
 
     public bool IsSqlServer => Kind.Kind == DatabaseKind.SqlServer;
 
+    public bool IsOracle => Kind.Kind == DatabaseKind.Oracle;
+
+    public IReadOnlyList<OracleConnectByOption> OracleConnectByOptions => OracleConnectByOption.All;
+
+    public string HostLabel => Kind.Kind == DatabaseKind.SqlServer ? "Server" : "Host";
+
+    public string DatabaseLabel => IsOracle ? OracleConnectBy.Label : "Database";
+
+    public string UsernameLabel => Kind.Kind switch
+    {
+        DatabaseKind.SqlServer => "Login",
+        DatabaseKind.MySql => "User",
+        _ => "Username",
+    };
+
     [RelayCommand]
     private void New()
     {
@@ -57,6 +76,7 @@ public sealed partial class ConnectionsViewModel : PageViewModel
         Name = Host = Port = Database = Username = Status = "";
         Kind = DatabaseKindOption.All[0];
         TrustServerCertificate = false;
+        OracleConnectBy = OracleConnectByOption.All[0];
     }
 
     [RelayCommand]
@@ -72,6 +92,7 @@ public sealed partial class ConnectionsViewModel : PageViewModel
         Database = c.Database;
         Username = c.Username;
         TrustServerCertificate = c.TrustServerCertificate;
+        OracleConnectBy = OracleConnectByOption.All.First(o => o.Value == c.OracleConnectBy);
         Status = "";
     }
 
@@ -174,6 +195,7 @@ public sealed partial class ConnectionsViewModel : PageViewModel
             Database = Database.Trim(),
             Username = Username.Trim(),
             TrustServerCertificate = IsSqlServer && TrustServerCertificate,
+            OracleConnectBy = IsOracle ? OracleConnectBy.Value : default,
         };
     }
 

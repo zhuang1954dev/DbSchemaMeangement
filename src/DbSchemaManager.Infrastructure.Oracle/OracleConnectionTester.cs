@@ -17,13 +17,21 @@ public sealed class OracleConnectionTester : IConnectionTester
         await oracle.OpenAsync(cancellationToken);
     }
 
-    /// <remarks>Database 填 service name，以 EZConnect 格式 host:port/service 連線。</remarks>
+    /// <remarks>Service Name 用 EZConnect 格式 host:port/service；SID 用完整的 connect descriptor。</remarks>
     public static string BuildConnectionString(ConnectionSettings connection, string password) =>
         new OracleConnectionStringBuilder
         {
-            DataSource = $"{connection.Host}:{connection.Port ?? DefaultPort}/{connection.Database}",
+            DataSource = BuildDataSource(connection),
             UserID = connection.Username,
             Password = password,
             ConnectionTimeout = 15,
         }.ConnectionString;
+
+    private static string BuildDataSource(ConnectionSettings connection)
+    {
+        var port = connection.Port ?? DefaultPort;
+        return connection.OracleConnectBy == OracleConnectBy.Sid
+            ? $"(DESCRIPTION=(ADDRESS=(PROTOCOL=TCP)(HOST={connection.Host})(PORT={port}))(CONNECT_DATA=(SID={connection.Database})))"
+            : $"{connection.Host}:{port}/{connection.Database}";
+    }
 }
