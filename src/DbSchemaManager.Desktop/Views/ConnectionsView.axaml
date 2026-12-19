@@ -84,6 +84,8 @@
               <TextBox Text="{Binding Username}" />
             </StackPanel>
           </Grid>
+          <CheckBox Margin="0,12,0,0" IsChecked="{Binding TrustServerCertificate}" IsVisible="{Binding IsSqlServer}"
+                    Content="信任伺服器憑證（不驗證憑證，用於自簽憑證的 SQL Server）" />
           <TextBlock Classes="muted" Margin="0,14,0,0"
                      Text="密碼不儲存在設定中。比對、執行更新或測試連線時，第一次使用這個連線才會要求輸入，工具開著期間記住。" />
           <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,18,0,0">

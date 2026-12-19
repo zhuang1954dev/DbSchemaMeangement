@@ -16,6 +16,7 @@
 - 新增專案要輸入專案名稱（必填）與 YAML 資料夾；建立後自動切換到新專案並回到首頁。
 - 切換專案後停留在原本的頁面，內容換成新專案的資料。
 - 連線設定包含：連線名稱（必填）、資料庫類型、Host、Port、Database、Username。Port 空白時使用各資料庫的預設 port；Oracle 的 Database 填 service name。
+- 資料庫類型為 SQL Server 時，多一個「信任伺服器憑證」勾選框，預設不勾選；勾選後連線時不驗證伺服器憑證（用於自簽憑證的 SQL Server）。切換成其他資料庫類型時不顯示，也不儲存這個選項。
 - 專案清單、連線設定、目前專案、側邊欄收合狀態存在使用者電腦的設定檔（Windows 為 `%APPDATA%\DbSchemaManager\settings.json`），不寫進 YAML 資料夾。
 - 連線設定沒有密碼欄位，設定檔內不存密碼。
 

@@ -13,7 +13,7 @@
 
 ### 資料庫連線
 
-- 新增、編輯連線：側邊欄「資料庫連線」，按「＋ 新增連線」或該列的「編輯」，填寫連線名稱、資料庫類型、Host、Port、Database、Username 後按「儲存設定」。Port 空白時使用預設 port；Oracle 的 Database 填 service name。
+- 新增、編輯連線：側邊欄「資料庫連線」，按「＋ 新增連線」或該列的「編輯」，填寫連線名稱、資料庫類型、Host、Port、Database、Username 後按「儲存設定」。Port 空白時使用預設 port；Oracle 的 Database 填 service name。SQL Server 使用自簽憑證時，勾選「信任伺服器憑證」略過憑證驗證。
 - 刪除連線：按該列的「刪除」並確認。
 - 測試連線：按「測試連線」；工具開啟後第一次使用該連線時要求輸入密碼，連線成功後記住到關閉工具為止。密碼不會存進設定檔。
 

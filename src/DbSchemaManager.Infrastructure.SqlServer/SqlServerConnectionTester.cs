@@ -22,6 +22,7 @@ public sealed class SqlServerConnectionTester : IConnectionTester
             InitialCatalog = connection.Database,
             UserID = connection.Username,
             Password = password,
+            TrustServerCertificate = connection.TrustServerCertificate,
             ConnectTimeout = 15,
         }.ConnectionString;
 }

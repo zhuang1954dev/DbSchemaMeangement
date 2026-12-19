@@ -5,6 +5,7 @@ using DbSchemaManager.Desktop.Services;
 using DbSchemaManager.Application.Connections;
 using DbSchemaManager.Application.Projects;
 using DbSchemaManager.Application.Settings;
+using DbSchemaManager.Domain;
 
 namespace DbSchemaManager.Desktop.ViewModels;
 
@@ -34,13 +35,19 @@ public sealed partial class ConnectionsViewModel : PageViewModel
 
     [ObservableProperty] private string _formTitle = "新增連線";
     [ObservableProperty] private string _name = "";
-    [ObservableProperty] private DatabaseKindOption _kind = DatabaseKindOption.All[0];
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsSqlServer))]
+    private DatabaseKindOption _kind = DatabaseKindOption.All[0];
+
+    [ObservableProperty] private bool _trustServerCertificate;
     [ObservableProperty] private string _host = "";
     [ObservableProperty] private string _port = "";
     [ObservableProperty] private string _database = "";
     [ObservableProperty] private string _username = "";
     [ObservableProperty] private string _status = "";
     [ObservableProperty] private bool _isBusy;
+
+    public bool IsSqlServer => Kind.Kind == DatabaseKind.SqlServer;
 
     [RelayCommand]
     private void New()
@@ -49,6 +56,7 @@ public sealed partial class ConnectionsViewModel : PageViewModel
         FormTitle = "新增連線";
         Name = Host = Port = Database = Username = Status = "";
         Kind = DatabaseKindOption.All[0];
+        TrustServerCertificate = false;
     }
 
     [RelayCommand]
@@ -63,6 +71,7 @@ public sealed partial class ConnectionsViewModel : PageViewModel
         Port = c.Port?.ToString() ?? "";
         Database = c.Database;
         Username = c.Username;
+        TrustServerCertificate = c.TrustServerCertificate;
         Status = "";
     }
 
@@ -164,6 +173,7 @@ public sealed partial class ConnectionsViewModel : PageViewModel
             Port = port,
             Database = Database.Trim(),
             Username = Username.Trim(),
+            TrustServerCertificate = IsSqlServer && TrustServerCertificate,
         };
     }
 

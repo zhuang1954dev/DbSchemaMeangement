@@ -27,6 +27,22 @@ public class ConnectionStringTests
     }
 
     [Fact]
+    public void SqlServer_validates_certificate_by_default()
+    {
+        var cs = SqlServerConnectionTester.BuildConnectionString(Connection, "pw");
+
+        Assert.Contains("Trust Server Certificate=False", cs);
+    }
+
+    [Fact]
+    public void SqlServer_trusts_certificate_when_enabled()
+    {
+        var cs = SqlServerConnectionTester.BuildConnectionString(Connection with { TrustServerCertificate = true }, "pw");
+
+        Assert.Contains("Trust Server Certificate=True", cs);
+    }
+
+    [Fact]
     public void Oracle_uses_ezconnect_with_default_port()
     {
         var cs = OracleConnectionTester.BuildConnectionString(Connection, "pw");
