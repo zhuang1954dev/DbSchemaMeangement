@@ -1,0 +1,146 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:DbSchemaManager.Desktop.ViewModels"
+             xmlns:ctl="using:DbSchemaManager.Desktop.Controls"
+             xmlns:views="using:DbSchemaManager.Desktop.Views"
+             x:Class="DbSchemaManager.Desktop.Views.DetailView"
+             x:DataType="vm:DetailViewModel">
+  <UserControl.Resources>
+    <SolidColorBrush x:Key="BaseHighlightBrush" Color="#b9dcc6" />
+    <SolidColorBrush x:Key="TargetHighlightBrush" Color="#ecc0ba" />
+    <SolidColorBrush x:Key="GridLineBrush" Color="#dcd9d1" />
+  </UserControl.Resources>
+
+  <UserControl.Styles>
+    <!-- 明細表格的儲存格：右、下框線，搭配外框的上、左框線組成格線 -->
+    <Style Selector="Border.cell">
+      <Setter Property="BorderBrush" Value="{StaticResource GridLineBrush}" />
+      <Setter Property="BorderThickness" Value="0,0,1,1" />
+      <Setter Property="Padding" Value="8,5" />
+      <Setter Property="ClipToBounds" Value="True" />
+    </Style>
+    <Style Selector="SelectableTextBlock.warn">
+      <Setter Property="Foreground" Value="#a8453d" />
+    </Style>
+    <Style Selector="Border.cell > TextBlock">
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+  </UserControl.Styles>
+
+  <DockPanel>
+      <Border DockPanel.Dock="Top" Padding="14,10" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1">
+        <DockPanel>
+        <ContentPresenter DockPanel.Dock="Right" VerticalAlignment="Top" Margin="10,0,0,0"
+                          Content="{Binding $parent[views:DetailView].HeaderContent}" />
+        <StackPanel Spacing="3">
+          <SelectableTextBlock Text="{Binding Title}" FontWeight="SemiBold" FontSize="14" />
+          <SelectableTextBlock Text="{Binding Description}" Classes="muted" TextWrapping="Wrap"
+                               Classes.warn="{Binding DescriptionIsWarning}" />
+        </StackPanel>
+        </DockPanel>
+      </Border>
+      <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="14,12" Spacing="10">
+          <!-- 屬性表、整個 table 的欄位表 -->
+          <Border BorderBrush="{StaticResource GridLineBrush}" BorderThickness="1,1,0,0" IsVisible="{Binding HasRows}">
+            <StackPanel>
+              <Grid ColumnDefinitions="160,*,*" Background="#f7f6f2">
+                <Border Classes="cell"><TextBlock Classes="muted" Text="{Binding FirstHeader}" /></Border>
+                <Border Classes="cell" Grid.Column="1"><TextBlock Classes="muted" Text="{Binding BaseHeader}" /></Border>
+                <Border Classes="cell" Grid.Column="2"><TextBlock Classes="muted" Text="{Binding TargetHeader}" /></Border>
+              </Grid>
+              <ItemsControl ItemsSource="{Binding Rows}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:DetailRowViewModel">
+                    <Grid ColumnDefinitions="160,*,*" Background="{Binding Background}">
+                      <Border Classes="cell"><SelectableTextBlock Text="{Binding Name}" TextWrapping="Wrap" /></Border>
+                      <Border Classes="cell" Grid.Column="1"><SelectableTextBlock Text="{Binding Base}" FontFamily="Cascadia Mono, Consolas, Menlo, DejaVu Sans Mono, monospace" FontSize="12" TextWrapping="Wrap" /></Border>
+                      <Border Classes="cell" Grid.Column="2"><SelectableTextBlock Text="{Binding Target}" FontFamily="Cascadia Mono, Consolas, Menlo, DejaVu Sans Mono, monospace" FontSize="12" TextWrapping="Wrap" /></Border>
+                    </Grid>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+          </Border>
+          <ItemsControl ItemsSource="{Binding Others}" IsVisible="{Binding HasOthers}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="x:String">
+                <SelectableTextBlock Text="{Binding}" Classes="muted" FontFamily="Cascadia Mono, Consolas, Menlo, DejaVu Sans Mono, monospace" FontSize="12" TextWrapping="Wrap" />
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+
+          <!-- 修改的 table：底下差異的摘要 -->
+          <Border BorderBrush="{StaticResource GridLineBrush}" BorderThickness="1,1,0,0" IsVisible="{Binding HasSummary}">
+            <StackPanel>
+              <Grid ColumnDefinitions="120,2*,70,3*" Background="#f7f6f2">
+                <Border Classes="cell"><TextBlock Classes="muted" Text="類型" /></Border>
+                <Border Classes="cell" Grid.Column="1"><TextBlock Classes="muted" Text="名稱" /></Border>
+                <Border Classes="cell" Grid.Column="2"><TextBlock Classes="muted" Text="差異" /></Border>
+                <Border Classes="cell" Grid.Column="3"><TextBlock Classes="muted" Text="說明" /></Border>
+              </Grid>
+              <ItemsControl ItemsSource="{Binding Summary}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:SummaryRowViewModel">
+                    <Grid ColumnDefinitions="120,2*,70,3*">
+                      <Border Classes="cell"><TextBlock Text="{Binding Type}" /></Border>
+                      <Border Classes="cell" Grid.Column="1"><SelectableTextBlock Text="{Binding Name}" TextWrapping="Wrap" /></Border>
+                      <Border Classes="cell" Grid.Column="2">
+                        <Border Background="{Binding Kind.Background}" CornerRadius="9" Padding="6,0" HorizontalAlignment="Left" VerticalAlignment="Center">
+                          <TextBlock Text="{Binding Kind.Text}" Foreground="{Binding Kind.Foreground}" FontSize="11" />
+                        </Border>
+                      </Border>
+                      <Border Classes="cell" Grid.Column="3"><SelectableTextBlock Text="{Binding Hint}" FontFamily="Cascadia Mono, Consolas, Menlo, DejaVu Sans Mono, monospace" FontSize="12" TextWrapping="Wrap" /></Border>
+                    </Grid>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+          </Border>
+
+          <!-- 程式物件：並排定義 -->
+          <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" IsVisible="{Binding HasLines}">
+          <StackPanel Grid.IsSharedSizeScope="True">
+            <Grid>
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" SharedSizeGroup="bn" />
+                <ColumnDefinition Width="Auto" MinWidth="260" SharedSizeGroup="bt" />
+                <ColumnDefinition Width="Auto" SharedSizeGroup="tn" />
+                <ColumnDefinition Width="Auto" MinWidth="260" SharedSizeGroup="tt" />
+              </Grid.ColumnDefinitions>
+              <TextBlock Grid.Column="1" Text="基準" Classes="muted" Margin="4,0,0,4" />
+              <TextBlock Grid.Column="3" Text="目標" Classes="muted" Margin="4,0,0,4" />
+            </Grid>
+            <ItemsControl ItemsSource="{Binding Lines}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:DiffLineViewModel">
+                  <Grid>
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="Auto" SharedSizeGroup="bn" />
+                      <ColumnDefinition Width="Auto" MinWidth="260" SharedSizeGroup="bt" />
+                      <ColumnDefinition Width="Auto" SharedSizeGroup="tn" />
+                      <ColumnDefinition Width="Auto" MinWidth="260" SharedSizeGroup="tt" />
+                    </Grid.ColumnDefinitions>
+                    <Border Background="{Binding BaseBackground}" Padding="6,0">
+                      <TextBlock Text="{Binding BaseNumber}" Classes="muted" TextAlignment="Right" MinWidth="26" />
+                    </Border>
+                    <Border Grid.Column="1" Background="{Binding BaseBackground}" Padding="4,0">
+                      <ctl:SegmentedText Segments="{Binding BaseSegments}" HighlightBrush="{StaticResource BaseHighlightBrush}" />
+                    </Border>
+                    <Border Grid.Column="2" Background="{Binding TargetBackground}" Padding="6,0">
+                      <TextBlock Text="{Binding TargetNumber}" Classes="muted" TextAlignment="Right" MinWidth="26" />
+                    </Border>
+                    <Border Grid.Column="3" Background="{Binding TargetBackground}" Padding="4,0">
+                      <ctl:SegmentedText Segments="{Binding TargetSegments}" HighlightBrush="{StaticResource TargetHighlightBrush}" />
+                    </Border>
+                  </Grid>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+          </ScrollViewer>
+        </StackPanel>
+      </ScrollViewer>
+  </DockPanel>
+</UserControl>

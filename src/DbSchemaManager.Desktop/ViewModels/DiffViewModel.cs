@@ -113,7 +113,14 @@ public sealed partial class DiffViewModel : ObservableObject
 
     public bool HasNoDetail => Detail is null;
 
-    partial void OnDetailChanged(DetailViewModel? value) => OnPropertyChanged(nameof(HasNoDetail));
+    /// <summary>明細視窗的標題。</summary>
+    public string DetailWindowTitle => Detail is null ? "明細" : $"明細 — {Detail.Title}";
+
+    partial void OnDetailChanged(DetailViewModel? value)
+    {
+        OnPropertyChanged(nameof(HasNoDetail));
+        OnPropertyChanged(nameof(DetailWindowTitle));
+    }
 
     public void ToggleCollapsed(string key)
     {

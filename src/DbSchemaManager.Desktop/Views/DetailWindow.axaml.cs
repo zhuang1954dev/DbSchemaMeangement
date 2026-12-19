@@ -1,0 +1,9 @@
+using Avalonia.Controls;
+
+namespace DbSchemaManager.Desktop.Views;
+
+/// <summary>在獨立視窗顯示明細，跟著比對頁的選取更新。</summary>
+public partial class DetailWindow : Window
+{
+    public DetailWindow() => InitializeComponent();
+}
