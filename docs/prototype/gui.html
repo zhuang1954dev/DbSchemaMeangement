@@ -87,8 +87,6 @@ select:focus,input:focus{border-color:var(--accent)}
 table{width:100%;border-collapse:collapse;font-size:12px}
 th{background:#faf9f7;color:var(--muted);font-weight:500;text-align:left}
 th,td{padding:12px;border-bottom:1px solid #f0eee9}
-#diff tbody tr.child:hover{background:#fdfbf8}
-#diff tbody tr.opened{background:var(--accent-light)}
 tr.disabled td{color:#b2afa8}
 input[type=checkbox]{accent-color:var(--accent);width:14px;height:14px}
 .pill{display:inline-block;white-space:nowrap;padding:4px 8px;border-radius:5px;font-size:11px}
@@ -104,15 +102,10 @@ input[type=checkbox]{accent-color:var(--accent);width:14px;height:14px}
 .result-row{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid #f0eee9;font-size:12px}
 .result-row code{font-family:Consolas,monospace;flex:1}
 .ok{color:var(--green)}
-#diff tr.group td{background:#f6f4ef;font-weight:600;color:#4e4c46;cursor:pointer}
-#diff tr.group:hover td{background:#f1eee8}
 .caret{display:inline-block;width:14px;color:var(--muted)}
 .schema{color:var(--muted)}
 .child td:nth-child(2){padding-left:56px}
-#diff th,#diff td:nth-child(5),#diff td:nth-child(6),#diff tr.obj td:nth-child(2){white-space:nowrap}
 .btn-sm{padding:5px 9px;font-size:11px;white-space:nowrap}
-#diff tr.detail td{background:#fcfbf9;padding:14px 12px 18px}
-#diff tr.detail .code{padding:12px}
 .val{font-family:Consolas,monospace;font-size:11.5px;white-space:nowrap}
 .ln{white-space:pre;min-height:1.6em;padding:0 8px;border-radius:3px}
 .lines{display:inline-block;min-width:100%}
@@ -125,9 +118,6 @@ pre.code.def{white-space:pre;overflow-x:auto;padding:12px 8px}
 .legend{display:flex;gap:14px;font-size:11px;color:var(--muted);margin-top:10px}
 .legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
 .val.empty{color:#b2afa8}
-#diff tr.obj td{cursor:pointer;font-weight:550}
-#diff tr.obj td:nth-child(2){padding-left:30px}
-#diff tr.obj:hover td{background:#fdfbf8}
 .action:disabled{opacity:.45;cursor:not-allowed;background:#fcfbf9;border-color:var(--border)}
 .saved{color:var(--green)}.dirty{color:var(--yellow)}
 .radio{display:flex;gap:18px;margin-top:6px;font-size:13px}.radio label{display:flex;gap:6px;align-items:center;margin:0;color:var(--text)}
@@ -166,6 +156,42 @@ pre.code.def{white-space:pre;overflow-x:auto;padding:12px 8px}
   .sidebar{width:190px}.tasks{grid-template-columns:1fr}.sources{grid-template-columns:1fr}
   .swap{transform:rotate(90deg)}.stats{grid-template-columns:repeat(2,1fr)}.detail-layout{grid-template-columns:1fr}
 }
+/* 比對第二步：工具列＋左側差異樹＋右側明細 */
+.page.wide{max-width:none}
+.page.wide>.heading,.page.wide>.description{display:none}
+.dpanel{background:#fff;border:1px solid var(--border);border-radius:12px;overflow:hidden}
+.dbar{display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid var(--border);font-size:12px;white-space:nowrap}
+.dbar .st b{margin-left:4px}.dbar .sep{color:#d8d5cd}
+.dbar .lg{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;color:var(--muted);font-size:11px}
+.dbar input{width:220px;margin:0}.dbar select{width:110px;margin:0}
+.dmain{display:flex;height:calc(100vh - 340px);min-height:360px}
+.dtree{width:480px;min-width:280px;flex:none;overflow:auto;padding:6px 0}
+.dsplit{width:5px;flex:none;background:var(--border);cursor:col-resize}.dsplit:hover{background:#cfcbc1}
+.ddet{flex:1;min-width:360px;display:flex;flex-direction:column;min-height:0}
+.trow{display:flex;align-items:center;gap:6px;padding:4px 10px;white-space:nowrap;cursor:pointer;font-size:13px}
+.trow:hover{background:#fdfbf8}.trow.sel{background:#e8eef9}
+.trow .caret{width:14px;text-align:center;color:var(--muted);flex:none}.trow .caret.none{visibility:hidden}
+.trow input{margin:0}.trow .cnt,.trow .hint2{color:var(--muted);font-size:11px}
+.trow.grp{font-weight:600;color:#4e4c46}.trow.cat{color:#6b6962}.trow.obj{font-weight:550}
+.trow.disabled .nm{color:var(--muted)}
+.dhead{display:flex;gap:10px;align-items:flex-start;padding:10px 14px;border-bottom:1px solid var(--border)}
+.dhead .t{font-weight:600;font-size:14px}.dhead .d{color:var(--muted);font-size:12px;margin-top:3px}.dhead .d.warn{color:var(--red)}
+.dbody{flex:1;overflow:auto;padding:12px 14px;min-height:0}
+.dbody.defs{overflow:hidden;display:flex}
+.dempty{color:var(--muted);padding:16px;font-size:13px}
+.ptable{border-collapse:collapse;white-space:nowrap;min-width:100%;font-size:12px}
+.ptable th,.ptable td{border:1px solid #dcd9d1;padding:5px 8px;text-align:left}
+.ptable th{background:#f7f6f2;color:var(--muted);font-weight:400}
+.ptable td.mono{font-family:Consolas,monospace}
+.ptable tr.d td{background:#f7ecce}.ptable tr.ob td{background:var(--green-bg)}.ptable tr.ot td{background:var(--red-bg)}
+.panes{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:10px;min-height:0}
+.panes>div{display:flex;flex-direction:column;min-height:0;min-width:0}
+.panes pre{flex:1;margin:0;overflow:auto;border:1px solid #dcd9d1;padding:4px 0;font-family:Consolas,monospace;font-size:12px;line-height:1.8}
+.panes .lines{display:inline-block;min-width:100%}
+.dwin{position:fixed;left:30%;top:120px;width:900px;height:600px;max-width:calc(100vw - 40px);max-height:calc(100vh - 40px);background:#fff;border:1px solid #b9b5ab;border-radius:8px;box-shadow:0 12px 40px rgba(0,0,0,.25);display:none;flex-direction:column;overflow:hidden;resize:both;z-index:50}
+.dwin.show{display:flex}
+.dwin .wbar{display:flex;justify-content:space-between;align-items:center;padding:7px 12px;background:#efede8;border-bottom:1px solid var(--border);cursor:move;font-size:12px;user-select:none}
+.dwin .wbar span:last-child{cursor:pointer;padding:0 4px}
 </style>
 </head>
 <body>
@@ -261,31 +287,32 @@ pre.code.def{white-space:pre;overflow-x:auto;padding:12px 8px}
         <span style="flex:1">目標 YAML 資料夾為空，所有物件皆為新增。可按「全選」後加入收集清單，再執行「套用到 YAML」或「Commit」完成初次保存。</span>
         <button class="btn btn-sm" onclick="toggleVisible(true)">全選</button>
       </div>
-      <div class="stats" id="stats"></div>
-      <div class="panel">
-        <div class="panel-header">
-          <strong>差異項目</strong>
-          <span class="muted" style="font-size:11px" id="pairLabel"></span>
+      <div class="dpanel">
+        <div class="dbar">
+          <span id="stats"></span>
+          <span class="lg" title="新增＝基準有、目標沒有　刪除＝目標有、基準沒有　修改＝兩邊不同">新增＝基準有、目標沒有　刪除＝目標有、基準沒有　修改＝兩邊不同</span>
+          <input type="text" id="q" placeholder="搜尋名稱或差異說明..." oninput="renderDiff()">
+          <select id="fKind" onchange="renderDiff()">
+            <option value="">全部差異</option><option>新增</option><option>刪除</option><option>修改</option>
+          </select>
+          <select id="fObj" onchange="renderDiff()">
+            <option value="">全部物件</option><option>Table</option><option>View</option><option>Procedure</option>
+            <option>Function</option><option>Trigger</option><option>Type</option>
+          </select>
+          <button class="btn btn-sm" onclick="toggleVisible(true)">全選</button>
+          <button class="btn btn-sm" onclick="toggleVisible(false)">取消</button>
+          <button class="btn btn-sm" onclick="expandAll(true)">展開</button>
+          <button class="btn btn-sm" onclick="expandAll(false)">收合</button>
         </div>
-        <div class="panel-body">
-          <div class="toolbar">
-            <input type="text" id="q" placeholder="搜尋物件..." oninput="renderDiff()">
-            <select id="fKind" onchange="renderDiff()">
-              <option value="">全部差異</option><option>新增</option><option>刪除</option><option>修改</option>
-            </select>
-            <select id="fObj" onchange="renderDiff()">
-              <option value="">全部物件</option><option>Table</option><option>View</option><option>Procedure</option>
-              <option>Function</option><option>Trigger</option><option>Type</option>
-            </select>
-            <button class="btn" onclick="toggleVisible(true)">全選</button>
-            <button class="btn" onclick="toggleVisible(false)">取消</button>
-          </div>
-          <table id="diff">
-            <thead><tr><th width="35"></th><th width="20%">物件</th><th>基準</th><th>目標</th><th width="80">差異內容</th><th width="76"></th></tr></thead>
-            <tbody></tbody>
-          </table>
-          <div class="hint">勾選的項目會加入收集清單，下一步再決定要產生 SQL、執行更新、套用到 YAML 或 Commit；按「明細 ▾」可在列下方展開差異明細。需手動處理的項目無法勾選。</div>
+        <div class="dmain">
+          <div class="dtree" id="dtree"></div>
+          <div class="dsplit" id="dsplit" title="拖曳調整左右寬度"></div>
+          <div class="ddet" id="ddet"></div>
         </div>
+      </div>
+      <div class="dwin" id="dwin">
+        <div class="wbar" id="dwinBar"><span id="dwinTitle">明細</span><span onclick="closeDetailWin()">✕</span></div>
+        <div class="ddet" id="dwinBody" style="min-width:0"></div>
       </div>
       <div class="step-actions">
         <button class="btn" onclick="setStep('c',1)">← 重新選擇來源</button>
@@ -474,6 +501,7 @@ const STEPS={c:['選基準與目標','檢視差異並勾選','收集清單與執
 const cur={c:1},reached={c:1};
 function setStep(k,n){
   cur[k]=n;reached[k]=Math.max(reached[k],n);
+  if(k==='c'){document.getElementById('compare').classList.toggle('wide',n===2);if(n!==2)closeDetailWin();}
   STEPS[k].forEach((_,i)=>document.getElementById(k+(i+1)).classList.toggle('active',i+1===n));
   const box=document.getElementById(k+'Stepper');
   box.innerHTML=STEPS[k].map((s,i)=>{
@@ -752,11 +780,10 @@ function runCompare(keepSel){
   renderPw('A');renderPw('B');
   if(useDataset()&&!keepSel){order=[];DIFF.forEach(d=>d.on=false);}
   document.getElementById('emptyHint').style.display=targetEmpty()?'flex':'none';
-  document.getElementById('pairLabel').textContent=a.val+'  →  '+b.val;
-  const n=k=>DIFF.filter(d=>d.rk===k).length;
+    const n=k=>DIFF.filter(d=>d.rk===k).length;
   document.getElementById('stats').innerHTML=
-    [['新增',n('新增'),'var(--green)'],['刪除',n('刪除'),'var(--red)'],['修改',n('修改'),'var(--yellow)'],['需手動處理',DIFF.filter(d=>d.status==='manual').length,'']]
-    .map(s=>`<div class="stat"><div class="stat-number" style="color:${s[2]}">${s[1]}</div><div class="stat-label">${s[0]}</div></div>`).join('');
+    [['新增',n('新增'),'var(--green)'],['刪除',n('刪除'),'var(--red)'],['修改',n('修改'),'var(--yellow)'],['需手動處理／不支援',DIFF.filter(blocked).length,'']]
+    .map(s=>`<span class="st">${s[0]}<b style="color:${s[2]}">${s[1]}</b></span>`).join('<span class="sep">｜</span>');
   document.getElementById('resultPanel').style.display='none';
   setStep('c',2);renderDiff();
 }
@@ -765,72 +792,140 @@ function visible(d){
   return (!k||d.rk===k)&&(!o||d.obj===o)&&(!q||(d.name+d.obj+d.item+d.av+d.bv+(d.defA||'')+(d.defB||'')).toLowerCase().includes(q));
 }
 const OBJ_ORDER=['Table','View','Procedure','Function','Trigger','Type'];
-const collapsed=new Set();
-function shortName(n){const k=n.indexOf('.');return k<0?n:`<span class="schema">${n.slice(0,k+1)}</span>${n.slice(k+1)}`;}
-function chk(items,attr){
+const collapsed=new Set(),opened=new Set();
+let selKey=null;
+const bare=n=>{const k=n.indexOf('.');return k<0?n:n.slice(k+1);};
+const whole=d=>d.item.startsWith('（');
+const catOf=d=>/^(IX|FT|UX)_/.test(d.item)?'Indexes':'Columns';
+// 子項的屬性表：[屬性, 基準, 目標]；只存在一邊時另一邊為「（不存在）」
+const NA='（不存在）';
+const PROPS={
+  2:[['dbType','nvarchar(200)',NA],['type','string',NA],['Length','200',NA],['Unicode','是',NA],['Nullable','NULL',NA]],
+  3:[['dbType','decimal(18,4)','decimal(18,2)'],['type','decimal','decimal'],['Precision','18','18'],['Scale','4','2'],['Nullable','NOT NULL','NOT NULL']],
+  6:[['dbType','timestamp','bytea'],['type','other','other'],['Nullable','NOT NULL','NOT NULL']],
+  9:[['Columns','(CustomerId)',NA],['Unique','否',NA]],
+  10:[['dbType','nvarchar(150)','nvarchar(100)'],['type','string','string'],['Length','150','100'],['Unicode','是','是'],['Nullable','NOT NULL','NOT NULL']],
+  11:[['dbType','tinyint',NA],['type','byte',NA],['Nullable','NOT NULL',NA],['Default','0',NA]],
+  13:[['Columns','(ProductName)',NA],['種類','FULLTEXT',NA]]
+};
+function hintOf(d){
+  if(d.defA){const ops=lineOps(d.defA,d.defB);return `定義：${ops.filter(o=>o.t==='~').length} 行不同`;}
+  if(whole(d))return d.obj==='Table'?'整個 table':'';
+  const p=PROPS[d.id];
+  if(p&&d.rk==='修改')return p.filter(r=>r[1]!==r[2]).map(r=>`${r[0]}：${r[2]} → ${r[1]}`).join('；');
+  return d.rk==='刪除'?d.bv:d.av;
+}
+function visible(d){
+  const q=document.getElementById('q').value.toLowerCase(),k=document.getElementById('fKind').value,o=document.getElementById('fObj').value;
+  return (!k||d.rk===k)&&(!o||d.obj===o)&&(!q||(d.name+d.obj+d.item+d.av+d.bv+hintOf(d)+(d.defA||'')+(d.defB||'')).toLowerCase().includes(q));
+}
+function box(items,attr){
   const pick=items.filter(d=>!blocked(d)),on=pick.filter(d=>d.on).length;
-  return {on,html:`<td onclick="event.stopPropagation()"><input type="checkbox" ${pick.length&&on===pick.length?'checked':''} ${pick.length?'':'disabled'} data-ind="${on>0&&on<pick.length?1:0}" onchange="${attr}"></td>`};
+  return `<input type="checkbox" onclick="event.stopPropagation()" ${pick.length&&on===pick.length?'checked':''} ${pick.length?'':'disabled'} data-ind="${on>0&&on<pick.length?1:0}" onchange="${attr}">`;
+}
+const pad=n=>`style="padding-left:${10+n*18}px"`;
+const pill=k=>`<span class="pill ${KIND_CLS[k]}">${k}</span>`;
+const tag=d=>d.status==='unsupported'?' <span class="pill delete" title="'+d.reason+'">不支援 DROP</span>':d.status==='manual'?' <span class="pill delete" title="'+d.reason+'">需手動處理</span>':'';
+function itemRow(d,depth,label){
+  const k='I'+d.id;
+  return `<div class="trow ${blocked(d)?'disabled':''} ${selKey===k?'sel':''}" ${pad(depth)} onclick="pick('${k}')">
+    <span class="caret none">▸</span><input type="checkbox" onclick="event.stopPropagation()" ${d.on?'checked':''} ${blocked(d)?`disabled title="${d.reason}"`:''} onchange="setOn(${d.id},this.checked);renderDiff()">
+    <span class="nm">${label}</span>${pill(d.rk)}${tag(d)}<span class="hint2">${esc(hintOf(d))}</span></div>`;
 }
 function renderDiff(){
   const rows=DIFF.filter(visible),html=[];
   OBJ_ORDER.forEach(obj=>{
     const items=rows.filter(d=>d.obj===obj);
     if(!items.length)return;
-    const names=[...new Set(items.map(d=>d.name))].sort((a,b)=>a.localeCompare(b));
-    const g=chk(items,`setGroup('${obj}',this.checked)`),closed=collapsed.has(obj);
-    html.push(`<tr class="group" onclick="toggleGroup('${obj}')">${g.html}
-      <td colspan="5"><span class="caret">${closed?'▸':'▾'}</span>${obj}（${names.length} 個物件）<span class="muted" style="font-weight:400;margin-left:8px;font-size:11px">已勾選 ${g.on}</span></td></tr>`);
+    const names=[...new Set(items.map(d=>d.name))].sort((a,b)=>bare(a).localeCompare(bare(b)));
+    const closed=collapsed.has(obj);
+    html.push(`<div class="trow grp" ${pad(0)} onclick="toggleGroup('${obj}')"><span class="caret">${closed?'▸':'▾'}</span>${box(items,`setGroup('${obj}',this.checked)`)}${obj}<span class="cnt">${names.length} 個物件</span></div>`);
     if(closed)return;
     names.forEach(n=>{
-      const its=items.filter(d=>d.name===n),key=obj+'|'+n,oc=collapsed.has(key),c=chk(its,`setObject('${n}',this.checked)`);
-      const kinds=`<span class="pill ${KIND_CLS[its[0].kind]}">${its[0].kind}</span>`;
-      html.push(`<tr class="obj" onclick="toggleGroup('${key}')">${c.html}
-        <td><span class="caret">${oc?'▸':'▾'}</span>${shortName(n)}<span class="muted" style="font-weight:400;margin-left:8px;font-size:11px">${its.length} 項差異</span></td><td></td><td></td><td>${kinds}</td><td></td></tr>`);
-      if(oc)return;
-      its.forEach(d=>{
-        const manual=blocked(d);
-        const ex=expanded.has(d.id);
-        html.push(`<tr class="child ${manual?'disabled':''} ${ex?'opened':''}">
-        <td><input type="checkbox" ${d.on?'checked':''} ${manual?`disabled title="${d.reason}"`:''} onchange="setOn(${d.id},this.checked);renderDiff()"></td>
-        <td>${d.item}${d.status==='unsupported'?' <span class="pill delete" style="margin-left:6px">不支援 DROP TABLE</span>':''}</td>${cells(d)}
-        <td><span class="pill ${KIND_CLS[d.rk]}">${d.rk}</span></td>        <td><button class="btn btn-sm" onclick="toggleDetail(${d.id})">${ex?'收合 ▴':'明細 ▾'}</button></td></tr>`);
-        if(ex)html.push(`<tr class="detail"><td></td><td colspan="5">${detailHtml(d)}</td></tr>`);
+      const its=items.filter(d=>d.name===n),key=obj+'|'+n;
+      if(its.length===1&&whole(its[0])){html.push(itemRow(its[0],1,`<b>${bare(n)}</b>`));return;}
+      const op=opened.has(key);
+      html.push(`<div class="trow obj ${selKey==='O'+key?'sel':''}" ${pad(1)} onclick="pick('O${key}')"><span class="caret" onclick="event.stopPropagation();toggleObj('${key}')">${op?'▾':'▸'}</span>${box(its,`setObject('${n}',this.checked)`)}${bare(n)}<span class="cnt">${its.length}</span>${pill(its[0].kind)}</div>`);
+      if(!op)return;
+      ['Columns','Indexes'].forEach(cat=>{
+        const cs=its.filter(d=>catOf(d)===cat);if(!cs.length)return;
+        const ck=key+'|'+cat,cc=collapsed.has(ck);
+        html.push(`<div class="trow cat" ${pad(2)} onclick="toggleGroup('${ck}')"><span class="caret">${cc?'▸':'▾'}</span>${box(cs,`setItems([${cs.map(d=>d.id)}],this.checked)`)}${cat}<span class="cnt">${cs.length}</span></div>`);
+        if(!cc)cs.forEach(d=>html.push(itemRow(d,3,d.item)));
       });
     });
   });
-  document.querySelector('#diff tbody').innerHTML=html.join('')||'<tr><td colspan="6" class="muted">沒有符合條件的差異</td></tr>';
-  document.querySelectorAll('#diff input[data-ind="1"]').forEach(x=>x.indeterminate=true);
-  document.querySelectorAll('#diff pre[data-sync]').forEach(el=>el.onscroll=()=>{
-    document.querySelectorAll(`#diff pre[data-sync="${el.dataset.sync}"]`).forEach(o=>{if(o!==el&&o.scrollLeft!==el.scrollLeft)o.scrollLeft=el.scrollLeft;});
-  });
-  updateCount();
+  document.getElementById('dtree').innerHTML=html.join('')||'<div class="dempty">沒有符合條件的差異</div>';
+  document.querySelectorAll('#dtree input[data-ind="1"]').forEach(x=>x.indeterminate=true);
+  renderDetail();updateCount();
 }
-function cells(d){
-  if(d.defA){
-    const ops=lineOps(d.defA,d.defB),ca=ops.filter(o=>o.t==='~'&&o.a!=null).length,cb=ops.filter(o=>o.t==='~'&&o.b!=null).length;
-    const sum=(t,c)=>`${t.split('\n').length} 行<span class="muted" style="font-family:Arial,'Microsoft JhengHei',sans-serif">，${c} 行不同</span>`;
-    return `<td class="val">${sum(d.defA,ca)}</td><td class="val">${sum(d.defB,cb)}</td>`;
-  }
-  return `<td class="val ${d.av==='—'?'empty':''}">${d.av}</td><td class="val ${d.bv==='—'?'empty':''}">${d.bv}</td>`;
-}
+function toggleGroup(k){collapsed.has(k)?collapsed.delete(k):collapsed.add(k);renderDiff();}
+function toggleObj(k){opened.has(k)?opened.delete(k):opened.add(k);renderDiff();}
+function expandAll(v){DIFF.forEach(d=>{const k=d.obj+'|'+d.name;v?opened.add(k):opened.delete(k);});renderDiff();}
+function pick(k){selKey=k;renderDiff();}
 function setObject(n,v){DIFF.filter(d=>d.name===n&&visible(d)&&!blocked(d)&&d.on!==v).forEach(d=>setOn(d.id,v));renderDiff();}
-function toggleGroup(obj){collapsed.has(obj)?collapsed.delete(obj):collapsed.add(obj);renderDiff();}
+function setItems(ids,v){DIFF.filter(d=>ids.includes(d.id)&&!blocked(d)&&d.on!==v).forEach(d=>setOn(d.id,v));renderDiff();}
 function setGroup(obj,v){DIFF.filter(d=>d.obj===obj&&visible(d)&&!blocked(d)&&d.on!==v).forEach(d=>setOn(d.id,v));renderDiff();}
 function setOn(id,v){DIFF.find(d=>d.id===id).on=v;order=order.filter(x=>x!==id);if(v)order.push(id);updateCount();}
 function toggleVisible(v){DIFF.filter(visible).forEach(d=>{if(!blocked(d)&&d.on!==v)setOn(d.id,v);});renderDiff();}
 function selected(){return order.map(id=>DIFF.find(d=>d.id===id));}
 function updateCount(){const n=selected().length;document.getElementById('count').textContent=n;document.getElementById('toSql').disabled=!n;}
 
-const expanded=new Set();
-function toggleDetail(id){expanded.has(id)?expanded.delete(id):expanded.add(id);renderDiff();}
-function detailHtml(d){
-  let a,b;
-  if(d.defA)[a,b]=defHtml(d.defA,d.defB,false);else{a=esc(d.a);b=esc(d.b);}
-  const legend=d.defA?'<div class="legend"><span><i style="background:#cfe6d7"></i>基準不同處</span><span><i style="background:#f1d3cf"></i>目標不同處</span><span><i style="background:repeating-linear-gradient(45deg,#ece9e3,#ece9e3 3px,#faf9f7 3px,#faf9f7 6px)"></i>該側沒有此行</span></div>':'';
-  return `<div class="two"><div style="min-width:0"><div class="muted" style="font-size:11px;margin-bottom:5px">基準</div><pre class="code ${d.defA?'def':''}" data-sync="${d.id}">${d.defA?`<div class="lines">${a}</div>`:a}</pre></div>
-    <div style="min-width:0"><div class="muted" style="font-size:11px;margin-bottom:5px">目標</div><pre class="code ${d.defA?'def':''}" data-sync="${d.id}">${d.defA?`<div class="lines">${b}</div>`:b}</pre></div></div>${legend}
-    <div class="notice ${d.status!=='ok'?'red':''}" style="margin-top:10px">${d.note}</div>`;
+/* ---- 右側明細：比對頁與明細視窗共用 ---- */
+const ACTION={'新增':'新增：基準有、目標沒有，勾選後會新增到目標。','刪除':'刪除：目標有、基準沒有。','修改':'修改：兩邊不同，勾選後會把目標修改成基準的樣子。'};
+function detailOf(){
+  if(!selKey)return null;
+  if(selKey[0]==='O'){
+    const [obj,name]=selKey.slice(1).split('|'),its=DIFF.filter(d=>d.obj===obj&&d.name===name);
+    if(!its.length)return null;
+    return {title:`${obj}  ${bare(name)}`,desc:{t:`修改：${obj.toLowerCase()} 底下有 ${its.length} 項差異。勾選這個節點會勾選底下全部可勾選的項目。`},
+      body:'<table class="ptable"><tr><th>類型</th><th>名稱</th><th>差異</th><th>說明</th></tr>'+
+        its.map(d=>`<tr><td>${catOf(d)==='Indexes'?'Index':'Column'}</td><td>${d.item}</td><td>${pill(d.rk)}</td><td class="mono">${esc(hintOf(d))}</td></tr>`).join('')+'</table>'};
+  }
+  const d=DIFF.find(x=>x.id===+selKey.slice(1));if(!d)return null;
+  const title=whole(d)?`${d.obj}  ${bare(d.name)}`:`${catOf(d)==='Indexes'?'Index':'Column'}  ${d.item}`;
+  const desc=blocked(d)?{t:d.reason,w:true}:{t:ACTION[d.rk]};
+  if(d.defA){const [a,b]=defHtml(d.defA,d.defB,false);
+    return {title,desc,defs:true,body:`<div class="panes"><div><div class="muted" style="font-size:11px;margin-bottom:4px">基準</div><pre data-sync="1"><div class="lines">${a}</div></pre></div><div><div class="muted" style="font-size:11px;margin-bottom:4px">目標</div><pre data-sync="1"><div class="lines">${b}</div></pre></div></div>`};}
+  if(whole(d)){
+    const base=d.rk!=='刪除',src=(base?d.a:d.b).split('\n').filter(x=>x.trim()&&!x.startsWith('（'));
+    const cls=base?'ob':'ot';
+    return {title,desc,body:'<table class="ptable"><tr><th>欄位</th><th>基準</th><th>目標</th></tr>'+
+      (src.length?src.map(l=>{const [c,...t]=l.trim().split(/\s+/);return `<tr class="${cls}"><td>${c}</td><td class="mono">${base?t.join(' '):NA}</td><td class="mono">${base?NA:t.join(' ')}</td></tr>`;}).join(''):`<tr class="${cls}"><td colspan="3">${esc(d.a)}</td></tr>`)+'</table>'};
+  }
+  const p=PROPS[d.id]||[['內容',d.av,d.bv]];
+  return {title,desc,body:'<table class="ptable"><tr><th>屬性</th><th>基準</th><th>目標</th></tr>'+
+    p.map(r=>`<tr class="${r[2]===NA?'ob':r[1]===NA?'ot':r[1]!==r[2]?'d':''}"><td>${r[0]}</td><td class="mono">${esc(r[1])}</td><td class="mono">${esc(r[2])}</td></tr>`).join('')+'</table>'};
 }
+function detailHtml(x,withBtn){
+  if(!x)return '<div class="dempty">選取左側的項目查看明細</div>';
+  return `<div class="dhead"><div style="flex:1;min-width:0"><div class="t">${x.title}</div><div class="d ${x.desc.w?'warn':''}">${x.desc.t}</div></div>${withBtn?'<button class="btn btn-sm" onclick="openDetailWin()">在新視窗開啟</button>':''}</div>
+    <div class="dbody ${x.defs?'defs':''}">${x.body}</div>`;
+}
+function bindSync(root){
+  const ps=[...root.querySelectorAll('pre[data-sync]')];
+  ps.forEach(el=>el.onscroll=()=>ps.forEach(o=>{if(o!==el&&(o.scrollTop!==el.scrollTop||o.scrollLeft!==el.scrollLeft)){o.scrollTop=el.scrollTop;o.scrollLeft=el.scrollLeft;}}));
+}
+function renderDetail(){
+  const x=detailOf(),det=document.getElementById('ddet');
+  det.innerHTML=detailHtml(x,true);bindSync(det);
+  const w=document.getElementById('dwin');
+  if(w.classList.contains('show')){document.getElementById('dwinTitle').textContent=x?`明細 — ${x.title}`:'明細';const wb=document.getElementById('dwinBody');wb.innerHTML=detailHtml(x,false);bindSync(wb);}
+}
+function openDetailWin(){document.getElementById('dwin').classList.add('show');renderDetail();}
+function closeDetailWin(){document.getElementById('dwin')?.classList.remove('show');}
+(function(){
+  const sp=document.getElementById('dsplit'),tr=document.getElementById('dtree');
+  sp.onmousedown=e=>{e.preventDefault();const x0=e.clientX,w0=tr.offsetWidth,max=tr.parentElement.offsetWidth-365;
+    const mv=ev=>tr.style.width=Math.max(280,Math.min(max,w0+ev.clientX-x0))+'px';
+    const up=()=>{removeEventListener('mousemove',mv);removeEventListener('mouseup',up);};
+    addEventListener('mousemove',mv);addEventListener('mouseup',up);};
+  const bar=document.getElementById('dwinBar'),win=document.getElementById('dwin');
+  bar.onmousedown=e=>{if(e.target!==bar&&e.target.id!=='dwinTitle')return;e.preventDefault();const r=win.getBoundingClientRect(),dx=e.clientX-r.left,dy=e.clientY-r.top;
+    const mv=ev=>{win.style.left=(ev.clientX-dx)+'px';win.style.top=Math.max(0,ev.clientY-dy)+'px';};
+    const up=()=>{removeEventListener('mousemove',mv);removeEventListener('mouseup',up);};
+    addEventListener('mousemove',mv);addEventListener('mouseup',up);};
+})();
 
 /* ---------- SQL ---------- */
 function toSql(){
