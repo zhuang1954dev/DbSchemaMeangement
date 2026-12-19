@@ -89,19 +89,6 @@
       </Grid>
     </StackPanel>
 
-    <!-- git 版本 -->
-    <StackPanel IsVisible="{Binding IsGitVersion}">
-      <TextBlock Classes="label" Text="選擇版本" />
-      <ComboBox ItemsSource="{Binding Commits}" SelectedItem="{Binding SelectedCommit}" HorizontalAlignment="Stretch">
-        <ComboBox.ItemTemplate>
-          <DataTemplate x:DataType="vm:CommitOption">
-            <TextBlock Text="{Binding Label}" />
-          </DataTemplate>
-        </ComboBox.ItemTemplate>
-      </ComboBox>
-      <TextBlock Classes="muted" Margin="0,6,0,0" Text="{Binding GitHint}" />
-    </StackPanel>
-
     <!-- 匯出檔 -->
     <StackPanel IsVisible="{Binding IsExportFile}">
       <TextBlock Classes="label" Text="匯出檔" />

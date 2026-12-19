@@ -1,5 +1,4 @@
 using DbSchemaManager.Application.Connections;
-using DbSchemaManager.Application.Git;
 using DbSchemaManager.Application.Schemas;
 using DbSchemaManager.Domain;
 using DbSchemaManager.Domain.Schema;
@@ -10,7 +9,6 @@ namespace DbSchemaManager.Application.Compare;
 public sealed class SchemaSourceLoader(
     IEnumerable<ISchemaReader> readers,
     ISchemaFolderStore folders,
-    GitSchemaReader git,
     ISchemaExportStore exports,
     PasswordCache passwords)
 {
@@ -50,7 +48,7 @@ public sealed class SchemaSourceLoader(
     }
 
     /// <param name="password">null 時使用已記住的密碼。</param>
-    /// <returns>YAML 資料夾或 git 版本沒有 schema（沒有 database.yaml）時為 null。</returns>
+    /// <returns>YAML 資料夾沒有 schema（沒有 database.yaml）時為 null。</returns>
     /// <exception cref="NotSupportedException">尚未支援讀取這種資料庫。</exception>
     /// <exception cref="PasswordRequiredException"/>
     /// <exception cref="WrongPasswordException"/>
@@ -63,8 +61,6 @@ public sealed class SchemaSourceLoader(
                 return await LoadDatabaseAsync(d, password, cancellationToken);
             case FolderSource f:
                 return await Task.Run(() => folders.Read(f.Path), cancellationToken);
-            case GitVersionSource g:
-                return await Task.Run(() => git.Read(g.Folder, g.CommitHash), cancellationToken);
             case ExportFileSource e:
                 return await Task.Run(() => LoadExport(e, password), cancellationToken);
             default:

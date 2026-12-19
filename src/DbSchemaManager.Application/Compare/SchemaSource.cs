@@ -10,6 +10,4 @@ public sealed record DatabaseSource(ConnectionSettings Connection) : SchemaSourc
 
 public sealed record FolderSource(string Path) : SchemaSource;
 
-public sealed record GitVersionSource(string Folder, string CommitHash) : SchemaSource;
-
 public sealed record ExportFileSource(string Path) : SchemaSource;

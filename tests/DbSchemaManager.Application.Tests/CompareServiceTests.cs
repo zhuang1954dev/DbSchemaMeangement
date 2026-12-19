@@ -1,6 +1,5 @@
 using DbSchemaManager.Application.Compare;
 using DbSchemaManager.Application.Connections;
-using DbSchemaManager.Application.Git;
 using DbSchemaManager.Application.Schemas;
 using DbSchemaManager.Application.Settings;
 using DbSchemaManager.Domain;
@@ -51,21 +50,6 @@ public class CompareServiceTests
         }
     }
 
-    private sealed class FakeGit(Dictionary<string, DatabaseSchema> versions) : IGitService
-    {
-        public bool IsInRepository(string folder) => true;
-        public GitCommitResult Commit(string folder, string message) => new("x");
-        public IReadOnlyList<GitCommitInfo> GetHistory(string folder) => [];
-        public void ExportVersion(string folder, string commitHash, string destination) => Directory.CreateDirectory(destination);
-        public DatabaseSchema? Version(string hash) => versions.GetValueOrDefault(hash);
-    }
-
-    private sealed class VersionStore(FakeGit git, string hashToServe) : ISchemaFolderStore
-    {
-        public void Write(string folder, DatabaseSchema schema) { }
-        public DatabaseSchema? Read(string folder) => git.Version(hashToServe);
-    }
-
     private static DatabaseSchema WithTable(DatabaseKind kind, params string[] columns) => new(
         kind,
         Tables: [new Table("dbo.T", columns.Select(c => new Column(c, new ColumnType("int", GenericType.Int), false)).ToList())]);
@@ -79,8 +63,7 @@ public class CompareServiceTests
     {
         var reader = new FakeReader(DatabaseKind.SqlServer, read ?? ((_, _) => WithTable(DatabaseKind.SqlServer, "A", "B")));
         var folders = new FakeFolders(_folders);
-        var git = new FakeGit([]);
-        return (new SchemaSourceLoader([reader], folders, new GitSchemaReader(git, folders), new FakeExports(_exports), _passwords), reader);
+        return (new SchemaSourceLoader([reader], folders, new FakeExports(_exports), _passwords), reader);
     }
 
     [Fact]

@@ -1,14 +1,13 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using DbSchemaManager.Application.Compare;
-using DbSchemaManager.Application.Git;
 using DbSchemaManager.Application.Schemas;
 using DbSchemaManager.Application.Settings;
 using DbSchemaManager.Desktop.Services;
 
 namespace DbSchemaManager.Desktop.ViewModels;
 
-public sealed record CompareDependencies(CompareService Compare, SchemaSourceLoader Loader, IGitService Git);
+public sealed record CompareDependencies(CompareService Compare, SchemaSourceLoader Loader);
 
 /// <summary>「比對並更新」：第一步選基準與目標、第二步檢視差異並勾選。</summary>
 public sealed partial class CompareViewModel : PageViewModel
@@ -20,8 +19,8 @@ public sealed partial class CompareViewModel : PageViewModel
     {
         _deps = deps;
         _goHome = goHome;
-        _baseSide = new SourceEditorViewModel("基準", "要套用的結構", project, deps.Loader, deps.Git, dialogs);
-        _targetSide = new SourceEditorViewModel("目標", "要被更新的一方", project, deps.Loader, deps.Git, dialogs);
+        _baseSide = new SourceEditorViewModel("基準", "要套用的結構", project, deps.Loader, dialogs);
+        _targetSide = new SourceEditorViewModel("目標", "要被更新的一方", project, deps.Loader, dialogs);
     }
 
     public override string Title => "比對並更新";

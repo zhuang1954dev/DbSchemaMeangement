@@ -1,8 +1,6 @@
-using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using DbSchemaManager.Application.Compare;
-using DbSchemaManager.Application.Git;
 using DbSchemaManager.Application.Settings;
 using DbSchemaManager.Desktop.Services;
 using DbSchemaManager.Domain;
@@ -15,30 +13,25 @@ public enum SourceType
     TempConnection,
     ProjectFolder,
     OtherFolder,
-    GitVersion,
     ExportFile,
 }
 
 public sealed record SourceTypeOption(SourceType Type, string Label);
-
-public sealed record CommitOption(string Hash, string Label);
 
 /// <summary>比對第一步其中一側（基準或目標）的來源選擇。</summary>
 public sealed partial class SourceEditorViewModel : ObservableObject
 {
     private readonly ProjectSettings? _project;
     private readonly SchemaSourceLoader _loader;
-    private readonly IGitService _git;
     private readonly IDialogService _dialogs;
     private readonly Guid _tempConnectionId = Guid.NewGuid();
 
     public SourceEditorViewModel(
         string tag, string description, ProjectSettings? project,
-        SchemaSourceLoader loader, IGitService git, IDialogService dialogs)
+        SchemaSourceLoader loader, IDialogService dialogs)
     {
         _project = project;
         _loader = loader;
-        _git = git;
         _dialogs = dialogs;
         _tag = tag;
         Description = description;
@@ -56,11 +49,6 @@ public sealed partial class SourceEditorViewModel : ObservableObject
         }
 
         types.Add(new(SourceType.OtherFolder, "其他 YAML 資料夾"));
-        if (project is not null && git.IsInRepository(project.YamlFolder))
-        {
-            types.Add(new(SourceType.GitVersion, "專案 YAML 資料夾的 git 版本"));
-        }
-
         types.Add(new(SourceType.ExportFile, "匯出檔"));
         Types = types;
         _selectedType = types[0];
@@ -77,27 +65,22 @@ public sealed partial class SourceEditorViewModel : ObservableObject
 
     public IReadOnlyList<ConnectionSettings> Connections { get; }
 
-    public ObservableCollection<CommitOption> Commits { get; } = [];
-
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsProjectConnection), nameof(IsTempConnection), nameof(IsProjectFolder),
-        nameof(IsOtherFolder), nameof(IsGitVersion), nameof(IsExportFile))]
+        nameof(IsOtherFolder), nameof(IsExportFile))]
     private SourceTypeOption _selectedType;
 
     public bool IsProjectConnection => SelectedType.Type == SourceType.ProjectConnection;
     public bool IsTempConnection => SelectedType.Type == SourceType.TempConnection;
     public bool IsProjectFolder => SelectedType.Type == SourceType.ProjectFolder;
     public bool IsOtherFolder => SelectedType.Type == SourceType.OtherFolder;
-    public bool IsGitVersion => SelectedType.Type == SourceType.GitVersion;
     public bool IsExportFile => SelectedType.Type == SourceType.ExportFile;
 
     public string ProjectFolder => _project?.YamlFolder ?? "";
 
     [ObservableProperty] private ConnectionSettings? _selectedConnection;
-    [ObservableProperty] private CommitOption? _selectedCommit;
     [ObservableProperty] private string _folderPath = "";
     [ObservableProperty] private string _exportPath = "";
-    [ObservableProperty] private string _gitHint = "";
 
     // 臨時連線
     public IReadOnlyList<DatabaseKindOption> Kinds => DatabaseKindOption.All;
@@ -138,11 +121,6 @@ public sealed partial class SourceEditorViewModel : ObservableObject
 
     partial void OnSelectedTypeChanged(SourceTypeOption value)
     {
-        if (value.Type == SourceType.GitVersion)
-        {
-            LoadCommits();
-        }
-
         Password = "";
         OnPropertyChanged(nameof(PasswordLabel));
         RefreshPassword();
@@ -189,27 +167,6 @@ public sealed partial class SourceEditorViewModel : ObservableObject
         {
             ExportPath = path;
         }
-    }
-
-    private void LoadCommits()
-    {
-        Commits.Clear();
-        GitHint = "";
-        try
-        {
-            foreach (var c in _git.GetHistory(_project!.YamlFolder))
-            {
-                Commits.Add(new CommitOption(c.Hash, $"{c.Hash[..Math.Min(7, c.Hash.Length)]}  {c.Subject}  （{c.Author}，{c.Date.LocalDateTime:yyyy-MM-dd HH:mm}）"));
-            }
-        }
-        catch (Exception ex) when (ex is GitCommandException or NotInGitRepositoryException)
-        {
-            GitHint = ex.Message;
-            return;
-        }
-
-        SelectedCommit = Commits.FirstOrDefault();
-        GitHint = Commits.Count == 0 ? "這個資料夾還沒有 commit" : "只列出有修改這個資料夾的 commit";
     }
 
     /// <summary>目前選擇的來源；資料不完整時為 null，<paramref name="error"/> 說明原因。</summary>
@@ -271,15 +228,6 @@ public sealed partial class SourceEditorViewModel : ObservableObject
 
                 return new FolderSource(FolderPath.Trim());
 
-            case SourceType.GitVersion:
-                if (SelectedCommit is null)
-                {
-                    error = "請選擇 git 版本";
-                    return null;
-                }
-
-                return new GitVersionSource(_project!.YamlFolder, SelectedCommit.Hash);
-
             default:
                 if (string.IsNullOrWhiteSpace(ExportPath) || !File.Exists(ExportPath.Trim()))
                 {
@@ -298,7 +246,6 @@ public sealed partial class SourceEditorViewModel : ObservableObject
         SourceType.TempConnection => $"臨時連線 {TempHost}/{TempDatabase}",
         SourceType.ProjectFolder => $"YAML {ProjectFolder}",
         SourceType.OtherFolder => $"YAML {FolderPath}",
-        SourceType.GitVersion => $"Git {SelectedCommit?.Hash[..Math.Min(7, SelectedCommit.Hash.Length)]}",
         _ => $"匯出檔 {Path.GetFileName(ExportPath)}",
     };
 }
