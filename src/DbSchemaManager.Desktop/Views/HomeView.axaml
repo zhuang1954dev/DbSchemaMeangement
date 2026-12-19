@@ -8,7 +8,8 @@
     <TextBlock Classes="description"
                Text="所有變更都要先經過比對與人工勾選。例如要把資料庫的結構存進專案 YAML，請以資料庫為基準、專案 YAML 為目標進行比對。" />
     <Grid ColumnDefinitions="*,16,*">
-      <Border Grid.Column="0" Classes="task">
+      <Button Grid.Column="0" Classes="card" Command="{Binding StartCompareCommand}">
+      <Border Classes="task">
         <StackPanel Spacing="8">
           <Border Width="38" Height="38" CornerRadius="10" Background="{StaticResource AccentLightBrush}"
                   HorizontalAlignment="Left" Margin="0,0,0,6">
@@ -22,6 +23,7 @@
           </Border>
         </StackPanel>
       </Border>
+      </Button>
       <Border Grid.Column="2" Classes="task">
         <StackPanel Spacing="8">
           <Border Width="38" Height="38" CornerRadius="10" Background="{StaticResource AccentLightBrush}"

@@ -16,4 +16,8 @@ public interface IDialogService
     /// <param name="currentPath">已存在時作為選擇視窗的起始位置。</param>
     /// <returns>使用者取消時為 null。</returns>
     Task<string?> PickFolderAsync(string? currentPath);
+
+    /// <param name="currentPath">已存在時作為選擇視窗的起始位置。</param>
+    /// <returns>使用者取消時為 null。</returns>
+    Task<string?> PickFileAsync(string? currentPath);
 }

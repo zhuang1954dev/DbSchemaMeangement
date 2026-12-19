@@ -102,7 +102,7 @@
             <Button Classes="primary" Content="測試連線" Command="{Binding TestCommand}" IsEnabled="{Binding !IsBusy}" />
             <Button Content="儲存設定" Command="{Binding SaveCommand}" />
           </StackPanel>
-          <TextBlock Classes="muted" Text="{Binding Status}" Margin="0,10,0,0" />
+          <SelectableTextBlock Classes="muted" Text="{Binding Status}" Margin="0,10,0,0" />
         </StackPanel>
       </StackPanel>
     </Border>

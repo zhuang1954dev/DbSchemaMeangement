@@ -20,7 +20,7 @@
           <Button Classes="primary" Content="儲存設定" Command="{Binding SaveCommand}" />
           <Button Classes="danger" Content="刪除專案" Command="{Binding DeleteCommand}" />
         </StackPanel>
-        <TextBlock Classes="muted" Text="{Binding Status}" Margin="0,10,0,0" />
+        <SelectableTextBlock Classes="muted" Text="{Binding Status}" Margin="0,10,0,0" />
       </StackPanel>
     </Border>
   </StackPanel>
