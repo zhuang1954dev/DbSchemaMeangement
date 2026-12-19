@@ -228,4 +228,44 @@ public class CompareServiceTests
         Assert.Equal(DifferenceKind.Added, result.Differences[1].Kind);
         Assert.Equal(DifferenceKind.Removed, reverse.Differences[1].Kind);
     }
+
+    [Fact]
+    public async Task Different_kinds_compare_when_both_sides_are_yaml()
+    {
+        _folders["/yaml"] = WithTable(DatabaseKind.SqlServer, "A");
+        _exports["/a.yaml"] = (WithTable(DatabaseKind.Oracle, "A"), null);
+        var (loader, _) = Create();
+
+        var result = await new CompareService(loader).CompareAsync(
+            new FolderSource("/yaml"), new ExportFileSource("/a.yaml"), null, null);
+
+        Assert.Equal((DatabaseKind.SqlServer, DatabaseKind.Oracle), (result.BaseKind, result.TargetKind));
+    }
+
+    [Fact]
+    public async Task Different_kinds_with_a_database_side_is_rejected_without_connecting()
+    {
+        _folders["/yaml"] = WithTable(DatabaseKind.Oracle, "A");
+        var (loader, reader) = Create();
+        var service = new CompareService(loader);
+
+        await Assert.ThrowsAsync<CrossDatabaseCompareException>(() => service.CompareAsync(
+            new DatabaseSource(_connection), new FolderSource("/yaml"), "pw", null));
+        await Assert.ThrowsAsync<CrossDatabaseCompareException>(() => service.CompareAsync(
+            new FolderSource("/yaml"), new DatabaseSource(_connection), null, "pw"));
+        await Assert.ThrowsAsync<CrossDatabaseCompareException>(() => service.CompareAsync(
+            new DatabaseSource(_connection), new DatabaseSource(new ConnectionSettings { Kind = DatabaseKind.Oracle }), "pw", "pw"));
+        Assert.Equal(0, reader.Calls);
+    }
+
+    [Fact]
+    public async Task Same_kind_database_and_yaml_can_be_compared()
+    {
+        _folders["/yaml"] = WithTable(DatabaseKind.SqlServer, "A");
+        var (loader, reader) = Create();
+
+        await new CompareService(loader).CompareAsync(new DatabaseSource(_connection), new FolderSource("/yaml"), "pw", null);
+
+        Assert.Equal(1, reader.Calls);
+    }
 }

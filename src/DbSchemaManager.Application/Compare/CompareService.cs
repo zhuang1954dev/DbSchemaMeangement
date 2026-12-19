@@ -11,10 +11,15 @@ public sealed record CompareResult(
     DatabaseKind BaseKind,
     DatabaseKind TargetKind);
 
+/// <summary>資料庫種類不同時，基準與目標都必須是 YAML 來源（YAML 資料夾或匯出檔）。</summary>
+public sealed class CrossDatabaseCompareException(DatabaseKind baseKind, DatabaseKind targetKind)
+    : InvalidOperationException($"資料庫種類不同（{baseKind} 對 {targetKind}）時，基準與目標都必須是 YAML 資料夾或匯出檔");
+
 public sealed class CompareService(SchemaSourceLoader loader)
 {
     /// <exception cref="ArgumentException">基準與目標是同一個來源。</exception>
     /// <exception cref="InvalidOperationException">兩邊都沒有 schema。</exception>
+    /// <exception cref="CrossDatabaseCompareException">資料庫種類不同，且有一邊是資料庫。</exception>
     public async Task<CompareResult> CompareAsync(
         SchemaSource baseSource,
         SchemaSource targetSource,
@@ -27,8 +32,45 @@ public sealed class CompareService(SchemaSourceLoader loader)
             throw new ArgumentException("基準與目標不能相同");
         }
 
-        var baseSchema = await loader.LoadAsync(baseSource, basePassword, cancellationToken);
-        var targetSchema = await loader.LoadAsync(targetSource, targetPassword, cancellationToken);
+        // 先讀 YAML 來源，種類不同時不必連線資料庫就能擋下
+        if (baseSource is DatabaseSource b && targetSource is DatabaseSource t)
+        {
+            EnsureComparable(b.Connection.Kind, t.Connection.Kind, hasDatabase: true);
+        }
+
+        DatabaseSchema? baseSchema = null;
+        DatabaseSchema? targetSchema = null;
+        if (baseSource is not DatabaseSource)
+        {
+            baseSchema = await loader.LoadAsync(baseSource, basePassword, cancellationToken);
+        }
+
+        if (targetSource is not DatabaseSource)
+        {
+            targetSchema = await loader.LoadAsync(targetSource, targetPassword, cancellationToken);
+        }
+
+        var hasDatabase = baseSource is DatabaseSource || targetSource is DatabaseSource;
+        if (baseSource is DatabaseSource bd && targetSchema is not null)
+        {
+            EnsureComparable(bd.Connection.Kind, targetSchema.Kind, hasDatabase);
+        }
+
+        if (targetSource is DatabaseSource td && baseSchema is not null)
+        {
+            EnsureComparable(baseSchema.Kind, td.Connection.Kind, hasDatabase);
+        }
+
+        if (baseSource is DatabaseSource)
+        {
+            baseSchema = await loader.LoadAsync(baseSource, basePassword, cancellationToken);
+        }
+
+        if (targetSource is DatabaseSource)
+        {
+            targetSchema = await loader.LoadAsync(targetSource, targetPassword, cancellationToken);
+        }
+
         if (baseSchema is null && targetSchema is null)
         {
             throw new InvalidOperationException("兩邊都沒有 schema 可以比對");
@@ -42,6 +84,14 @@ public sealed class CompareService(SchemaSourceLoader loader)
 
         return new CompareResult(
             SchemaComparer.Compare(baseSchema, targetSchema), targetIsEmpty, baseSchema.Kind, targetSchema.Kind);
+    }
+
+    private static void EnsureComparable(DatabaseKind baseKind, DatabaseKind targetKind, bool hasDatabase)
+    {
+        if (hasDatabase && baseKind != targetKind)
+        {
+            throw new CrossDatabaseCompareException(baseKind, targetKind);
+        }
     }
 
     private static bool IsEmpty(DatabaseSchema schema) =>
