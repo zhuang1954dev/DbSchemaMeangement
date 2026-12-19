@@ -121,7 +121,12 @@
       <TextBlock Text="DbSchemaManager" Classes="muted" FontSize="11" VerticalAlignment="Center" />
     </Border>
 
-    <ScrollViewer>
+    <ScrollViewer Classes.fill="{Binding CurrentPage.FillsHeight}">
+      <ScrollViewer.Styles>
+        <Style Selector="ScrollViewer.fill">
+          <Setter Property="VerticalScrollBarVisibility" Value="Disabled" />
+        </Style>
+      </ScrollViewer.Styles>
       <ContentControl Content="{Binding CurrentPage}" MaxWidth="1080" Margin="48,32" />
     </ScrollViewer>
   </DockPanel>

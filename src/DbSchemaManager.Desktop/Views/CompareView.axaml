@@ -24,18 +24,18 @@
     </Style>
   </UserControl.Styles>
 
-  <StackPanel>
-    <TextBlock Classes="heading" Text="比對並更新" />
-    <TextBlock Classes="description" Text="把「基準」的結構套用到「目標」。" Margin="0,0,0,16" />
+  <DockPanel>
+    <TextBlock DockPanel.Dock="Top" Classes="heading" Text="比對並更新" />
+    <TextBlock DockPanel.Dock="Top" Classes="description" Text="把「基準」的結構套用到「目標」。" Margin="0,0,0,16" />
 
-    <StackPanel Orientation="Horizontal" Spacing="18" Margin="0,0,0,20">
+    <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="18" Margin="0,0,0,20">
       <TextBlock Text="① 選基準與目標" FontWeight="SemiBold" Classes.muted="{Binding !IsStep1}" />
       <TextBlock Text="② 檢視差異並勾選" FontWeight="SemiBold" Classes.muted="{Binding !IsStep2}" />
       <TextBlock Text="③ 收集清單與執行" Classes="muted" />
     </StackPanel>
 
     <!-- 第一步 -->
-    <StackPanel IsVisible="{Binding IsStep1}">
+    <StackPanel DockPanel.Dock="Top" IsVisible="{Binding IsStep1}">
       <Border Classes="panel">
         <Grid ColumnDefinitions="*,Auto,*" Margin="22">
           <ContentControl Content="{Binding BaseSide}" />
@@ -58,8 +58,9 @@
     <ContentControl IsVisible="{Binding IsStep2}" Content="{Binding Diff}">
      <ContentControl.ContentTemplate>
       <DataTemplate x:DataType="vm:DiffViewModel">
-    <StackPanel>
-      <Border Background="{StaticResource AccentLightBrush}" CornerRadius="8" Padding="14,10" Margin="0,0,0,16"
+    <!-- 第二步填滿視窗高度，差異清單自己捲動並虛擬化 -->
+    <DockPanel>
+      <Border DockPanel.Dock="Top" Background="{StaticResource AccentLightBrush}" CornerRadius="8" Padding="14,10" Margin="0,0,0,16"
               IsVisible="{Binding TargetIsEmpty}">
         <DockPanel>
           <Button DockPanel.Dock="Right" Content="全選" Command="{Binding SelectVisibleCommand}" />
@@ -68,7 +69,7 @@
         </DockPanel>
       </Border>
 
-      <UniformGrid Rows="1" Margin="0,0,0,16">
+      <UniformGrid DockPanel.Dock="Top" Rows="1" Margin="0,0,0,16">
         <Border Classes="panel" Margin="0,0,10,0" Padding="16,12">
           <StackPanel>
             <TextBlock Text="{Binding AddedCount}" FontSize="24" Foreground="#2f7a4b" />
@@ -95,16 +96,26 @@
         </Border>
       </UniformGrid>
 
+      <DockPanel DockPanel.Dock="Bottom">
+        <Button DockPanel.Dock="Left" Content="← 重新選擇來源"
+                Command="{Binding $parent[UserControl].((vm:CompareViewModel)DataContext).BackToSourcesCommand}" />
+        <StackPanel DockPanel.Dock="Right" HorizontalAlignment="Right" Orientation="Horizontal" Spacing="4">
+          <TextBlock Text="已收集" Classes="muted" VerticalAlignment="Center" />
+          <TextBlock Text="{Binding CollectedCount}" FontWeight="SemiBold" VerticalAlignment="Center" />
+          <TextBlock Text="個項目" Classes="muted" VerticalAlignment="Center" />
+        </StackPanel>
+      </DockPanel>
+
       <Border Classes="panel">
-        <StackPanel>
-          <Border Classes="panel-header">
+        <DockPanel>
+          <Border DockPanel.Dock="Top" Classes="panel-header">
             <DockPanel>
               <TextBlock DockPanel.Dock="Right" Text="{Binding PairLabel}" Classes="muted" FontSize="11" VerticalAlignment="Center" />
               <TextBlock Text="差異項目" FontWeight="SemiBold" />
             </DockPanel>
           </Border>
-          <StackPanel Margin="19">
-            <Grid ColumnDefinitions="*,10,150,10,150,10,Auto,6,Auto" Margin="0,0,0,12">
+          <DockPanel Margin="19">
+            <Grid DockPanel.Dock="Top" ColumnDefinitions="*,10,150,10,150,10,Auto,6,Auto" Margin="0,0,0,12">
               <TextBox Text="{Binding Search}" PlaceholderText="搜尋物件..." />
               <ComboBox Grid.Column="2" ItemsSource="{Binding KindFilters}" SelectedItem="{Binding SelectedKind}" HorizontalAlignment="Stretch">
                 <ComboBox.ItemTemplate>
@@ -120,9 +131,12 @@
               <Button Grid.Column="8" Content="取消" Command="{Binding ClearVisibleCommand}" />
             </Grid>
 
+            <TextBlock DockPanel.Dock="Bottom" Classes="muted" Margin="0,12,0,0" TextWrapping="Wrap"
+                       Text="勾選的項目會依勾選順序加入收集清單；按「明細 ▾」可在列下方展開差異明細。需手動處理與不支援 DROP 的項目無法勾選。" />
+            <TextBlock DockPanel.Dock="Bottom" Classes="muted" Text="沒有符合條件的差異" IsVisible="{Binding HasNoRows}" Margin="0,10,0,0" />
             <Border BorderBrush="{StaticResource GridLineBrush}" BorderThickness="1,1,0,0">
-            <StackPanel>
-            <Grid ColumnDefinitions="44,130,2*,3*,3*,86,80" Background="#f7f6f2">
+            <DockPanel>
+            <Grid DockPanel.Dock="Top" ColumnDefinitions="44,130,2*,3*,3*,86,80" Background="#f7f6f2">
               <Border Classes="cell"><TextBlock Classes="muted" Text="勾選" /></Border>
               <Border Classes="cell" Grid.Column="1"><TextBlock Classes="muted" Text="類型" /></Border>
               <Border Classes="cell" Grid.Column="2"><TextBlock Classes="muted" Text="名稱" /></Border>
@@ -133,6 +147,18 @@
             </Grid>
 
             <ItemsControl ItemsSource="{Binding Rows}">
+              <ItemsControl.Template>
+                <ControlTemplate>
+                  <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+                    <ItemsPresenter Name="PART_ItemsPresenter" ItemsPanel="{TemplateBinding ItemsPanel}" />
+                  </ScrollViewer>
+                </ControlTemplate>
+              </ItemsControl.Template>
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                  <VirtualizingStackPanel />
+                </ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
               <ItemsControl.DataTemplates>
                 <DataTemplate DataType="vm:GroupRow">
                   <Grid ColumnDefinitions="44,130,2*,3*,3*,86,80" Background="#f3f1ec">
@@ -316,27 +342,14 @@
                 </DataTemplate>
               </ItemsControl.DataTemplates>
             </ItemsControl>
-            </StackPanel>
+            </DockPanel>
             </Border>
-            <TextBlock Classes="muted" Text="沒有符合條件的差異" IsVisible="{Binding HasNoRows}" Margin="0,10,0,0" />
-            <TextBlock Classes="muted" Margin="0,12,0,0" TextWrapping="Wrap"
-                       Text="勾選的項目會依勾選順序加入收集清單；按「明細 ▾」可在列下方展開差異明細。需手動處理與不支援 DROP 的項目無法勾選。" />
-          </StackPanel>
-        </StackPanel>
+          </DockPanel>
+        </DockPanel>
       </Border>
-
-      <DockPanel>
-        <Button DockPanel.Dock="Left" Content="← 重新選擇來源"
-                Command="{Binding $parent[UserControl].((vm:CompareViewModel)DataContext).BackToSourcesCommand}" />
-        <StackPanel DockPanel.Dock="Right" HorizontalAlignment="Right" Orientation="Horizontal" Spacing="4">
-          <TextBlock Text="已收集" Classes="muted" VerticalAlignment="Center" />
-          <TextBlock Text="{Binding CollectedCount}" FontWeight="SemiBold" VerticalAlignment="Center" />
-          <TextBlock Text="個項目" Classes="muted" VerticalAlignment="Center" />
-        </StackPanel>
-      </DockPanel>
-    </StackPanel>
+    </DockPanel>
       </DataTemplate>
      </ContentControl.ContentTemplate>
     </ContentControl>
-  </StackPanel>
+  </DockPanel>
 </UserControl>

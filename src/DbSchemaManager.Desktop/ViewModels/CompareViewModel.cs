@@ -30,7 +30,7 @@ public sealed partial class CompareViewModel : PageViewModel
     [ObservableProperty] private SourceEditorViewModel _targetSide;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsStep1), nameof(IsStep2))]
+    [NotifyPropertyChangedFor(nameof(IsStep1), nameof(IsStep2), nameof(FillsHeight))]
     private int _step = 1;
 
     [ObservableProperty] private DiffViewModel? _diff;
@@ -39,6 +39,8 @@ public sealed partial class CompareViewModel : PageViewModel
 
     public bool IsStep1 => Step == 1;
     public bool IsStep2 => Step == 2;
+
+    public override bool FillsHeight => IsStep2;
 
     [RelayCommand]
     private void Swap()
