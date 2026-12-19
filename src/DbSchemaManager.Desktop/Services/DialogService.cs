@@ -11,6 +11,8 @@ public sealed class DialogService(Func<Window> owner) : IDialogService
     public Task<bool> ConfirmAsync(string title, string message) =>
         new ConfirmDialog(title, message).ShowDialog<bool>(owner());
 
-    public Task<NewProjectInput?> AskNewProjectAsync() =>
-        new NewProjectDialog().ShowDialog<NewProjectInput?>(owner());
+    public Task<bool> AskNewProjectAsync(Func<NewProjectInput, string?> create) =>
+        new NewProjectDialog(create).ShowDialog<bool>(owner());
+
+    public Task<string?> PickFolderAsync() => FolderPicker.PickAsync(owner());
 }

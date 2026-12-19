@@ -20,7 +20,7 @@ public partial class App : Avalonia.Application
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
             var window = new MainWindow();
-            var projects = new ProjectService(new JsonSettingsStore(JsonSettingsStore.DefaultPath()));
+            var projects = new ProjectService(new JsonSettingsStore(JsonSettingsStore.DefaultPath()), new FolderCreator());
             var tester = new ConnectionTestService(
                 [new SqlServerConnectionTester(), new OracleConnectionTester()], new PasswordCache());
             window.DataContext = new MainWindowViewModel(projects, tester, new DialogService(() => window));

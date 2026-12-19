@@ -89,14 +89,26 @@ public sealed partial class MainWindowViewModel : ObservableObject
     private async Task NewProjectAsync()
     {
         await Task.Yield();
-        if (await _dialogs.AskNewProjectAsync() is not { } input)
+        if (!await _dialogs.AskNewProjectAsync(TryCreateProject))
         {
             return;
         }
 
-        _projects.CreateProject(input.Name, input.YamlFolder);
         RefreshProjects();
         Navigate(Page.Home);
+    }
+
+    private string? TryCreateProject(NewProjectInput input)
+    {
+        try
+        {
+            _projects.CreateProject(input.Name, input.YamlFolder);
+            return null;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+        {
+            return $"無法建立 YAML 資料夾：{ex.Message}";
+        }
     }
 
     private void OnProjectDeleted()

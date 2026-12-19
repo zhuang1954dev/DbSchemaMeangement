@@ -5,11 +5,13 @@ namespace DbSchemaManager.Application.Projects;
 public sealed class ProjectService
 {
     private readonly ISettingsStore _store;
+    private readonly IFolderCreator _folders;
     private readonly AppSettings _settings;
 
-    public ProjectService(ISettingsStore store)
+    public ProjectService(ISettingsStore store, IFolderCreator folders)
     {
         _store = store;
+        _folders = folders;
         _settings = store.Load();
     }
 
@@ -22,7 +24,7 @@ public sealed class ProjectService
 
     public ProjectSettings CreateProject(string name, string yamlFolder)
     {
-        var project = new ProjectSettings { Name = RequireName(name), YamlFolder = yamlFolder.Trim() };
+        var project = new ProjectSettings { Name = RequireName(name), YamlFolder = PrepareFolder(yamlFolder) };
         _settings.Projects.Add(project);
         _settings.CurrentProjectId = project.Id;
         Save();
@@ -32,8 +34,9 @@ public sealed class ProjectService
     public void UpdateProject(Guid projectId, string name, string yamlFolder)
     {
         var project = GetProject(projectId);
-        project.Name = RequireName(name);
-        project.YamlFolder = yamlFolder.Trim();
+        var newName = RequireName(name);
+        project.YamlFolder = PrepareFolder(yamlFolder);
+        project.Name = newName;
         Save();
     }
 
@@ -89,6 +92,18 @@ public sealed class ProjectService
 
     private static string RequireName(string name) =>
         string.IsNullOrWhiteSpace(name) ? throw new ArgumentException("名稱不可空白", nameof(name)) : name.Trim();
+
+    /// <summary>有填路徑時，資料夾不存在就建立；留白則不建立。</summary>
+    private string PrepareFolder(string yamlFolder)
+    {
+        var path = yamlFolder.Trim();
+        if (path.Length > 0)
+        {
+            _folders.EnsureExists(path);
+        }
+
+        return path;
+    }
 
     private void Save() => _store.Save(_settings);
 }

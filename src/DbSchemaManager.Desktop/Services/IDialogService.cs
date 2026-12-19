@@ -9,6 +9,10 @@ public interface IDialogService
 
     Task<bool> ConfirmAsync(string title, string message);
 
+    /// <param name="create">建立專案；失敗時回傳錯誤訊息，視窗保持開啟。</param>
+    /// <returns>使用者取消時為 false。</returns>
+    Task<bool> AskNewProjectAsync(Func<NewProjectInput, string?> create);
+
     /// <returns>使用者取消時為 null。</returns>
-    Task<NewProjectInput?> AskNewProjectAsync();
+    Task<string?> PickFolderAsync();
 }
