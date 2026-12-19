@@ -24,14 +24,14 @@ public sealed class SqlServerSchemaReader : ISchemaReader
         var rows = new SchemaRows
         {
             Columns = await QueryAsync(sql, ColumnsSql, r => new ColumnRow(
-                r.GetString(0), r.GetString(1), r.GetInt32(2), r.GetString(3),
+                r.GetString(0), r.GetString(1), Int32(r, 2), r.GetString(3),
                 Int(r, 4), Int(r, 5), Int(r, 6), r.GetBoolean(7)), cancellationToken),
             PrimaryKeys = await QueryAsync(sql, PrimaryKeysSql, KeyColumn, cancellationToken),
             UniqueConstraints = await QueryAsync(sql, UniqueConstraintsSql, KeyColumn, cancellationToken),
             Indexes = await QueryAsync(sql, IndexesSql, r => new IndexColumnRow(
-                r.GetString(0), r.GetString(1), r.GetBoolean(2), r.GetInt32(3), r.GetString(4)), cancellationToken),
+                r.GetString(0), r.GetString(1), r.GetBoolean(2), Int32(r, 3), r.GetString(4)), cancellationToken),
             ForeignKeys = await QueryAsync(sql, ForeignKeysSql, r => new ForeignKeyColumnRow(
-                r.GetString(0), r.GetString(1), r.GetInt32(2), r.GetString(3), r.GetString(4), r.GetString(5)), cancellationToken),
+                r.GetString(0), r.GetString(1), Int32(r, 2), r.GetString(3), r.GetString(4), r.GetString(5)), cancellationToken),
             ExpressionConstraints = (await QueryAsync(sql, CheckConstraintsSql, r => new ExpressionConstraintRow(
                     r.GetString(0), r.GetString(1), ConstraintKind.Check, null, r.GetString(2)), cancellationToken))
                 .Concat(await QueryAsync(sql, DefaultConstraintsSql, r => new ExpressionConstraintRow(
@@ -54,7 +54,10 @@ public sealed class SqlServerSchemaReader : ISchemaReader
     private static DefinitionRow Definition(DbDataReader r) => new(r.GetString(0), r.GetString(1));
 
     private static KeyColumnRow KeyColumn(DbDataReader r) =>
-        new(r.GetString(0), r.GetString(1), r.GetInt32(2), r.GetString(3));
+        new(r.GetString(0), r.GetString(1), Int32(r, 2), r.GetString(3));
+
+    // sys 檢視的數字欄位有 tinyint、smallint、int，統一轉成 int
+    private static int Int32(DbDataReader r, int i) => Convert.ToInt32(r.GetValue(i));
 
     private static int? Int(DbDataReader r, int i) => r.IsDBNull(i) ? null : Convert.ToInt32(r.GetValue(i));
 
