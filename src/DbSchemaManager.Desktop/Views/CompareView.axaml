@@ -40,8 +40,8 @@
   </UserControl.Styles>
 
   <DockPanel>
-    <TextBlock DockPanel.Dock="Top" Classes="heading" Text="比對並更新" />
-    <TextBlock DockPanel.Dock="Top" Classes="description" Text="把「基準」的結構套用到「目標」。" Margin="0,0,0,16" />
+    <TextBlock DockPanel.Dock="Top" Classes="heading" Text="比對並更新" IsVisible="{Binding IsStep1}" />
+    <TextBlock DockPanel.Dock="Top" Classes="description" Text="把「基準」的結構套用到「目標」。" Margin="0,0,0,16" IsVisible="{Binding IsStep1}" />
 
     <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="18" Margin="0,0,0,20">
       <TextBlock Text="① 選基準與目標" FontWeight="SemiBold" Classes.muted="{Binding !IsStep1}" />
@@ -128,7 +128,10 @@
                 <Button Content="展開" Command="{Binding ExpandAllCommand}" ToolTip.Tip="展開全部" />
                 <Button Content="收合" Command="{Binding CollapseAllCommand}" ToolTip.Tip="收合全部" />
               </StackPanel>
-              <TextBox Text="{Binding Search}" PlaceholderText="搜尋名稱或差異說明..." />
+              <TextBox DockPanel.Dock="Right" Width="220" Margin="8,0,0,0" Text="{Binding Search}" PlaceholderText="搜尋名稱或差異說明..." />
+              <TextBlock Classes="muted" FontSize="11" VerticalAlignment="Center" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"
+                         Text="新增＝基準有、目標沒有　刪除＝目標有、基準沒有　修改＝兩邊不同"
+                         ToolTip.Tip="新增＝基準有、目標沒有　刪除＝目標有、基準沒有　修改＝兩邊不同" />
             </DockPanel>
           </Border>
 
@@ -140,8 +143,6 @@
             </Grid.ColumnDefinitions>
             <!-- 左：差異樹 -->
             <DockPanel>
-              <TextBlock DockPanel.Dock="Top" Classes="muted" FontSize="11" Margin="10,6" TextWrapping="Wrap"
-                         Text="新增＝基準有、目標沒有　刪除＝目標有、基準沒有　修改＝兩邊不同" />
               <TextBlock DockPanel.Dock="Top" Classes="muted" Text="沒有符合條件的差異" IsVisible="{Binding HasNoRows}" Margin="10" />
               <ItemsControl ItemsSource="{Binding Rows}">
                 <ItemsControl.Template>
