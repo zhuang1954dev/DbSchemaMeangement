@@ -5,11 +5,17 @@ using DbSchemaManager.Domain.Schema;
 namespace DbSchemaManager.Application.Compare;
 
 /// <param name="TargetIsEmpty">目標是沒有任何物件的 YAML 資料夾：所有物件都是新增。</param>
+/// <param name="BaseSchema">基準讀到的 schema，供明細取出物件的完整內容；沒有 schema 時為空的 schema。</param>
 public sealed record CompareResult(
     IReadOnlyList<SchemaDifference> Differences,
     bool TargetIsEmpty,
     DatabaseKind BaseKind,
-    DatabaseKind TargetKind);
+    DatabaseKind TargetKind,
+    DatabaseSchema? BaseSchema = null,
+    DatabaseSchema? TargetSchema = null)
+{
+    public DiffDetails Details => new(BaseSchema ?? new DatabaseSchema(BaseKind), TargetSchema ?? new DatabaseSchema(TargetKind));
+}
 
 /// <summary>資料庫種類不同時，基準與目標都必須是 YAML 來源（YAML 資料夾或匯出檔）。</summary>
 public sealed class CrossDatabaseCompareException(DatabaseKind baseKind, DatabaseKind targetKind)
@@ -83,7 +89,8 @@ public sealed class CompareService(SchemaSourceLoader loader)
         targetSchema ??= new DatabaseSchema(baseSchema.Kind);
 
         return new CompareResult(
-            SchemaComparer.Compare(baseSchema, targetSchema), targetIsEmpty, baseSchema.Kind, targetSchema.Kind);
+            SchemaComparer.Compare(baseSchema, targetSchema), targetIsEmpty, baseSchema.Kind, targetSchema.Kind,
+            baseSchema, targetSchema);
     }
 
     private static void EnsureComparable(DatabaseKind baseKind, DatabaseKind targetKind, bool hasDatabase)

@@ -1,0 +1,96 @@
+using DbSchemaManager.Application.Compare;
+using DbSchemaManager.Domain;
+using DbSchemaManager.Domain.Compare;
+using DbSchemaManager.Domain.Schema;
+
+namespace DbSchemaManager.Application.Tests;
+
+public class DiffDetailsTests
+{
+    private static Column Col(string name, string dbType, GenericType type, int? length = null, bool nullable = true) =>
+        new(name, new ColumnType(dbType, type, length), nullable);
+
+    private static (DiffDetails Details, IReadOnlyList<SchemaDifference> Differences) Compare(DatabaseSchema b, DatabaseSchema t) =>
+        (new DiffDetails(b, t), SchemaComparer.Compare(b, t));
+
+    [Fact]
+    public void Modified_column_lists_every_property_and_marks_the_different_ones()
+    {
+        var b = new DatabaseSchema(DatabaseKind.SqlServer, [new Table("dbo.T", [Col("V", "nvarchar", GenericType.String, 200, false)])]);
+        var t = new DatabaseSchema(DatabaseKind.SqlServer, [new Table("dbo.T", [Col("V", "nvarchar", GenericType.String, 100)])]);
+        var (details, diffs) = Compare(b, t);
+        var column = diffs.Single(d => d.ChildKind == SchemaChildKind.Column);
+
+        var rows = Assert.IsType<PropertyDetail>(details.Of(column)).Rows;
+
+        Assert.Equal(["dbType", "type", "Length", "Precision", "Scale", "Unicode", "Nullable"], rows.Select(r => r.Name));
+        Assert.Equal(["Length", "Nullable"], rows.Where(r => r.IsDifferent).Select(r => r.Name));
+        Assert.Equal("Length：100 → 200；Nullable：NULL → NOT NULL", details.Hint(column));
+    }
+
+    [Fact]
+    public void Added_child_shows_missing_on_the_target_side_and_hints_its_summary()
+    {
+        var b = new DatabaseSchema(DatabaseKind.SqlServer, [new Table("dbo.T", [Col("A", "int", GenericType.Int)], Indexes: [new TableIndex("IX_A", ["A"], true)])]);
+        var t = new DatabaseSchema(DatabaseKind.SqlServer, [new Table("dbo.T", [Col("A", "int", GenericType.Int)])]);
+        var (details, diffs) = Compare(b, t);
+        var index = diffs.Single(d => d.ChildKind == SchemaChildKind.Index);
+
+        var rows = Assert.IsType<PropertyDetail>(details.Of(index)).Rows;
+
+        Assert.All(rows, r => Assert.Equal(DiffDetails.Missing, r.Target));
+        Assert.All(rows, r => Assert.False(r.IsDifferent));
+        Assert.Equal(["(A)", "是"], rows.Select(r => r.Base));
+        Assert.Equal(index.BaseText, details.Hint(index));
+    }
+
+    [Fact]
+    public void Whole_new_table_outlines_its_columns_and_keys()
+    {
+        var b = new DatabaseSchema(DatabaseKind.SqlServer,
+            [new Table("dbo.LOG", [Col("ID", "bigint", GenericType.BigInt, nullable: false), Col("NO", "varchar", GenericType.String, 20)], new PrimaryKey("PK_LOG", ["ID"]))]);
+        var (details, diffs) = Compare(b, new DatabaseSchema(DatabaseKind.SqlServer));
+        var table = Assert.Single(diffs);
+
+        var outline = Assert.IsType<TableOutlineDetail>(details.Of(table));
+
+        Assert.Equal([("ID", "bigint NOT NULL"), ("NO", "varchar(20) NULL")], outline.Columns.Select(c => (c.Name, c.Base)));
+        Assert.Equal(["Primary Key：PK_LOG (ID)"], outline.Others);
+        Assert.Equal("整個 table（2 個欄位）", details.Hint(table));
+    }
+
+    [Fact]
+    public void Cross_database_does_not_mark_dbtype_as_different()
+    {
+        var b = new DatabaseSchema(DatabaseKind.SqlServer, [new Table("dbo.T", [Col("V", "nvarchar", GenericType.String, 200)])]);
+        var t = new DatabaseSchema(DatabaseKind.PostgreSql, [new Table("public.t", [Col("v", "varchar", GenericType.String, 100)])]);
+        var (details, diffs) = Compare(b, t);
+        var column = diffs.Single(d => d.ChildKind == SchemaChildKind.Column);
+
+        var rows = Assert.IsType<PropertyDetail>(details.Of(column)).Rows;
+
+        Assert.Equal(["Length"], rows.Where(r => r.IsDifferent).Select(r => r.Name));
+        Assert.Equal(("nvarchar", "varchar"), (rows[0].Base, rows[0].Target));
+    }
+
+    [Fact]
+    public void Program_object_detail_is_both_definitions()
+    {
+        var b = new DatabaseSchema(DatabaseKind.SqlServer, Views: [new View("dbo.V", "SELECT 1")]);
+        var t = new DatabaseSchema(DatabaseKind.SqlServer, Views: [new View("dbo.V", "SELECT 2")]);
+        var (details, diffs) = Compare(b, t);
+
+        Assert.Equal(new DefinitionDetail("SELECT 1", "SELECT 2"), details.Of(Assert.Single(diffs)));
+    }
+
+    [Fact]
+    public void Hint_is_searchable()
+    {
+        var b = new DatabaseSchema(DatabaseKind.SqlServer, [new Table("dbo.T", [Col("V", "nvarchar", GenericType.String, 200)])]);
+        var t = new DatabaseSchema(DatabaseKind.SqlServer, [new Table("dbo.T", [Col("V", "nvarchar", GenericType.String, 100)])]);
+        var (details, diffs) = Compare(b, t);
+        var selection = new DiffSelection(diffs, details.Hint);
+
+        Assert.Single(selection.Items, new DiffFilter("100 → 200").Matches);
+    }
+}

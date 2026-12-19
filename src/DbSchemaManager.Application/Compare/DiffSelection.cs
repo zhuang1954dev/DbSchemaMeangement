@@ -19,6 +19,9 @@ public sealed class DiffItem
 
     public bool IsSelected { get; internal set; }
 
+    /// <summary>差異說明，例如 <c>Length：100 → 200</c>；搜尋時也會比對。</summary>
+    public string Hint { get; internal set; } = "";
+
     /// <summary>需手動處理，或刪除 table、column（不支援 DROP）：不能勾選。</summary>
     public bool IsBlocked => BlockedTag is not null;
 
@@ -57,7 +60,7 @@ public sealed record DiffFilter(string Search = "", DifferenceKind? Kind = null,
         return (Kind is null || d.Kind == Kind)
                && (ObjectKind is null || d.ObjectKind == ObjectKind)
                && (string.IsNullOrWhiteSpace(Search)
-                   || string.Join('\n', d.ObjectName, item.Label, d.BaseText, d.TargetText)
+                   || string.Join('\n', d.ObjectName, item.Label, item.Hint, d.BaseText, d.TargetText)
                        .Contains(Search.Trim(), StringComparison.OrdinalIgnoreCase));
     }
 }
@@ -67,7 +70,8 @@ public sealed class DiffSelection
 {
     private readonly List<DiffItem> _selected = [];
 
-    public DiffSelection(IReadOnlyList<SchemaDifference> differences)
+    /// <param name="hint">產生每一項的差異說明；null 時不產生。</param>
+    public DiffSelection(IReadOnlyList<SchemaDifference> differences, Func<SchemaDifference, string>? hint = null)
     {
         var id = 0;
         var items = new List<DiffItem>();
@@ -81,7 +85,7 @@ public sealed class DiffSelection
                 continue;
             }
 
-            items.Add(new DiffItem(id++, d));
+            items.Add(new DiffItem(id++, d) { Hint = hint?.Invoke(d) ?? "" });
             objectKinds.TryAdd((d.ObjectKind, d.ObjectName), d.Kind);
         }
 
