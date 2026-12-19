@@ -19,6 +19,7 @@
   <Application.DataTemplates>
     <DataTemplate DataType="vm:HomeViewModel"><views:HomeView /></DataTemplate>
     <DataTemplate DataType="vm:CompareViewModel"><views:CompareView /></DataTemplate>
+    <DataTemplate DataType="vm:BrowseViewModel"><views:BrowseView /></DataTemplate>
     <DataTemplate DataType="vm:SourceEditorViewModel"><views:SourceEditorView /></DataTemplate>
     <DataTemplate DataType="vm:ConnectionsViewModel"><views:ConnectionsView /></DataTemplate>
     <DataTemplate DataType="vm:GitSettingsViewModel"><views:GitSettingsView /></DataTemplate>

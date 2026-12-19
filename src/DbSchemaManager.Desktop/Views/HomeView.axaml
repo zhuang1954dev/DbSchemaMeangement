@@ -24,7 +24,8 @@
         </StackPanel>
       </Border>
       </Button>
-      <Border Grid.Column="2" Classes="task">
+      <Button Grid.Column="2" Classes="card" Command="{Binding StartBrowseCommand}">
+      <Border Classes="task">
         <StackPanel Spacing="8">
           <Border Width="38" Height="38" CornerRadius="10" Background="{StaticResource AccentLightBrush}"
                   HorizontalAlignment="Left" Margin="0,0,0,6">
@@ -38,6 +39,7 @@
           </Border>
         </StackPanel>
       </Border>
+      </Button>
     </Grid>
 
     <Border Classes="panel" Margin="0,24,0,0">

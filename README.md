@@ -26,6 +26,10 @@
 - 暫存收集清單：在第三步輸入名稱（留白時為「基準 → 目標」）後按「暫存清單」，保存來源、勾選、順序與隱藏狀態；暫存檔存在使用者電腦的專案設定資料夾（Windows 為 `%APPDATA%\DbSchemaManager\projects\`），不寫進 YAML 資料夾。首頁「暫存的收集清單」可按「載入」重新比對並回到第三步，或按「刪除」。
 - 讀取資料庫目前只支援 SQL Server 與 Oracle。
 
+### 瀏覽 Schema
+
+- 首頁按「瀏覽 Schema」：左側依物件類型列出專案 YAML 資料夾的物件與數量，按類型名稱展開或收合；選取 table 時右側顯示欄位的 Column、Type、Nullable、Key（PK、FK）。
+
 ### 畫面
 
 - 首頁顯示「比對並更新」「瀏覽 Schema」兩張任務卡與暫存的收集清單。
@@ -34,7 +38,7 @@
 ## 目前限制
 
 - 測試連線只支援 SQL Server 與 Oracle，MySQL/MariaDB、PostgreSQL 尚未支援。
-- 第三步只有收集清單與暫存；尚未提供：警告區塊、產生 SQL 與執行更新、套用到 YAML、Commit、瀏覽 Schema、匯出（匯出檔目前只能作為比對來源讀取）。「瀏覽 Schema」任務卡目前沒有作用，Git 設定頁只有說明文字。
+- 第三步只有收集清單與暫存；尚未提供：警告區塊、產生 SQL 與執行更新、套用到 YAML、Commit、匯出（匯出檔目前只能作為比對來源讀取）。Git 設定頁只有說明文字。
 - 讀取 MySQL/MariaDB、PostgreSQL 的 schema 尚未支援。
 
 ## 開發

@@ -32,7 +32,7 @@ public partial class App : Avalonia.Application
                 folders, new SchemaExportStore(), passwords);
             var compare = new CompareDependencies(
                 new CompareService(loader), loader, new JsonCollectionStore(JsonCollectionStore.DefaultRoot()));
-            window.DataContext = new MainWindowViewModel(projects, tester, compare, new DialogService(() => window));
+            window.DataContext = new MainWindowViewModel(projects, tester, compare, folders, new DialogService(() => window));
             desktop.MainWindow = window;
         }
 
