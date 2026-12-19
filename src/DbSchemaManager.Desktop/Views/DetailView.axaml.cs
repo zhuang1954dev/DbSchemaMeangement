@@ -10,11 +10,28 @@ public partial class DetailView : UserControl
     public static readonly StyledProperty<object?> HeaderContentProperty =
         AvaloniaProperty.Register<DetailView, object?>(nameof(HeaderContent));
 
-    public DetailView() => InitializeComponent();
+    private bool _syncing;
+
+    public DetailView()
+    {
+        InitializeComponent();
+        BaseScroll.ScrollChanged += (_, _) => Sync(BaseScroll, TargetScroll);
+        TargetScroll.ScrollChanged += (_, _) => Sync(TargetScroll, BaseScroll);
+    }
 
     public object? HeaderContent
     {
         get => GetValue(HeaderContentProperty);
         set => SetValue(HeaderContentProperty, value);
+    }
+
+    // 原始 SQL 的兩窗像 WinMerge 一樣同步捲動：兩邊的行已對齊，捲到相同位置即顯示對應的行
+    private void Sync(ScrollViewer from, ScrollViewer to)
+    {
+        if (_syncing || to.Offset == from.Offset)
+            return;
+        _syncing = true;
+        to.Offset = from.Offset;
+        _syncing = false;
     }
 }
