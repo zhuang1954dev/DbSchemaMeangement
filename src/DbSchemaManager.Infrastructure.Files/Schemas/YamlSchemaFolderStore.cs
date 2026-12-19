@@ -2,11 +2,6 @@ using System.Text;
 using DbSchemaManager.Application.Schemas;
 using DbSchemaManager.Domain;
 using DbSchemaManager.Domain.Schema;
-using YamlDotNet.Core;
-using YamlDotNet.Core.Events;
-using YamlDotNet.Serialization;
-using YamlDotNet.Serialization.EventEmitters;
-using YamlDotNet.Serialization.NamingConventions;
 
 namespace DbSchemaManager.Infrastructure.Files.Schemas;
 
@@ -20,27 +15,17 @@ public sealed class YamlSchemaFolderStore : ISchemaFolderStore
     private const string TriggersDir = "triggers";
     private const string TypesDir = "types";
 
-    private static readonly ISerializer Serializer = new SerializerBuilder()
-        .WithNamingConvention(CamelCaseNamingConvention.Instance)
-        .ConfigureDefaultValuesHandling(DefaultValuesHandling.OmitNull | DefaultValuesHandling.OmitEmptyCollections)
-        .WithEventEmitter(next => new MultilineLiteralEmitter(next))
-        .Build();
-
-    private static readonly IDeserializer Deserializer = new DeserializerBuilder()
-        .WithNamingConvention(CamelCaseNamingConvention.Instance)
-        .Build();
-
     public void Write(string folder, DatabaseSchema schema)
     {
         Directory.CreateDirectory(folder);
-        File.WriteAllText(Path.Combine(folder, DatabaseFile), Serializer.Serialize(new DatabaseDto { DbKind = CamelCase(schema.Kind) }));
+        File.WriteAllText(Path.Combine(folder, DatabaseFile), SchemaYaml.Serializer.Serialize(new DatabaseDto { DbKind = SchemaYaml.CamelCase(schema.Kind) }));
 
-        WriteObjects(folder, TablesDir, schema.Tables.Select(t => (t.Name, (object)ToDto(t))));
-        WriteObjects(folder, ViewsDir, schema.Views.Select(o => (o.Name, (object)ToDto(o.Name, o.Definition))));
-        WriteObjects(folder, ProceduresDir, schema.Procedures.Select(o => (o.Name, (object)ToDto(o.Name, o.Definition))));
-        WriteObjects(folder, FunctionsDir, schema.Functions.Select(o => (o.Name, (object)ToDto(o.Name, o.Definition))));
-        WriteObjects(folder, TriggersDir, schema.Triggers.Select(o => (o.Name, (object)ToDto(o.Name, o.Definition))));
-        WriteObjects(folder, TypesDir, schema.Types.Select(o => (o.Name, (object)ToDto(o.Name, o.Definition))));
+        WriteObjects(folder, TablesDir, schema.Tables.Select(t => (t.Name, (object)SchemaYaml.ToDto(t))));
+        WriteObjects(folder, ViewsDir, schema.Views.Select(o => (o.Name, (object)SchemaYaml.ToDto(o.Name, o.Definition))));
+        WriteObjects(folder, ProceduresDir, schema.Procedures.Select(o => (o.Name, (object)SchemaYaml.ToDto(o.Name, o.Definition))));
+        WriteObjects(folder, FunctionsDir, schema.Functions.Select(o => (o.Name, (object)SchemaYaml.ToDto(o.Name, o.Definition))));
+        WriteObjects(folder, TriggersDir, schema.Triggers.Select(o => (o.Name, (object)SchemaYaml.ToDto(o.Name, o.Definition))));
+        WriteObjects(folder, TypesDir, schema.Types.Select(o => (o.Name, (object)SchemaYaml.ToDto(o.Name, o.Definition))));
     }
 
     public DatabaseSchema? Read(string folder)
@@ -51,12 +36,12 @@ public sealed class YamlSchemaFolderStore : ISchemaFolderStore
             return null;
         }
 
-        var database = Deserializer.Deserialize<DatabaseDto>(File.ReadAllText(databaseFile));
+        var database = SchemaYaml.Deserializer.Deserialize<DatabaseDto>(File.ReadAllText(databaseFile));
         var kind = Enum.Parse<DatabaseKind>(database.DbKind, ignoreCase: true);
 
         return new DatabaseSchema(
             kind,
-            Tables: ReadObjects<TableDto>(folder, TablesDir).Select(FromDto).ToList(),
+            Tables: ReadObjects<TableDto>(folder, TablesDir).Select(SchemaYaml.FromDto).ToList(),
             Views: ReadObjects<DefinitionDto>(folder, ViewsDir).Select(d => new View(d.Name, d.Definition)).ToList(),
             Procedures: ReadObjects<DefinitionDto>(folder, ProceduresDir).Select(d => new StoredProcedure(d.Name, d.Definition)).ToList(),
             Functions: ReadObjects<DefinitionDto>(folder, FunctionsDir).Select(d => new Function(d.Name, d.Definition)).ToList(),
@@ -97,7 +82,7 @@ public sealed class YamlSchemaFolderStore : ISchemaFolderStore
         Directory.CreateDirectory(dir);
         foreach (var (fileName, dto) in wanted)
         {
-            File.WriteAllText(Path.Combine(dir, fileName), Serializer.Serialize(dto));
+            File.WriteAllText(Path.Combine(dir, fileName), SchemaYaml.Serializer.Serialize(dto));
         }
     }
 
@@ -111,7 +96,7 @@ public sealed class YamlSchemaFolderStore : ISchemaFolderStore
 
         return Directory.EnumerateFiles(dir, "*.yaml")
             .OrderBy(f => f, StringComparer.Ordinal)
-            .Select(f => Deserializer.Deserialize<T>(File.ReadAllText(f)))
+            .Select(f => SchemaYaml.Deserializer.Deserialize<T>(File.ReadAllText(f)))
             .ToList();
     }
 
@@ -133,93 +118,5 @@ public sealed class YamlSchemaFolderStore : ISchemaFolderStore
         }
 
         return sb.ToString();
-    }
-
-    private static string CamelCase<T>(T value) where T : struct, Enum
-    {
-        var text = value.ToString();
-        return char.ToLowerInvariant(text[0]) + text[1..];
-    }
-
-    private static TableDto ToDto(Table table) => new()
-    {
-        Name = table.Name,
-        Columns = table.Columns.Select(c => new ColumnDto
-        {
-            Name = c.Name,
-            DbType = c.DataType.DbType,
-            Type = CamelCase(c.DataType.Type),
-            Length = c.DataType.Length,
-            Precision = c.DataType.Precision,
-            Scale = c.DataType.Scale,
-            Unicode = c.DataType.Unicode,
-            Nullable = c.IsNullable,
-        }).ToList(),
-        PrimaryKey = table.PrimaryKey is null
-            ? null
-            : new PrimaryKeyDto { Name = table.PrimaryKey.Name, Columns = [.. table.PrimaryKey.Columns] },
-        Indexes = table.Indexes.Select(i => new IndexDto { Name = i.Name, Columns = [.. i.Columns], Unique = i.IsUnique }).ToList(),
-        ForeignKeys = table.ForeignKeys.Select(f => new ForeignKeyDto
-        {
-            Name = f.Name,
-            Columns = [.. f.Columns],
-            ReferencedTable = f.ReferencedTable,
-            ReferencedColumns = [.. f.ReferencedColumns],
-        }).ToList(),
-        Constraints = table.Constraints.Select(c => new ConstraintDto
-        {
-            Name = c.Name,
-            Kind = CamelCase(c.Kind),
-            Columns = [.. c.Columns],
-            Expression = c.Expression,
-        }).ToList(),
-    };
-
-    private static Table FromDto(TableDto dto) => new(
-        dto.Name,
-        dto.Columns.Select(c => new Column(
-            c.Name,
-            new ColumnType(
-                c.DbType,
-                Enum.Parse<GenericType>(c.Type, ignoreCase: true),
-                c.Length,
-                c.Precision,
-                c.Scale,
-                c.Unicode),
-            c.Nullable)).ToList(),
-        dto.PrimaryKey is null ? null : new PrimaryKey(dto.PrimaryKey.Name, dto.PrimaryKey.Columns),
-        dto.Indexes.Select(i => new TableIndex(i.Name, i.Columns, i.Unique)).ToList(),
-        dto.ForeignKeys.Select(f => new ForeignKey(f.Name, f.Columns, f.ReferencedTable, f.ReferencedColumns)).ToList(),
-        dto.Constraints.Select(c => new TableConstraint(
-            c.Name,
-            Enum.Parse<ConstraintKind>(c.Kind, ignoreCase: true),
-            c.Columns,
-            c.Expression)).ToList());
-
-    private static DefinitionDto ToDto(string name, string definition) => new() { Name = name, Definition = definition };
-
-    /// <summary>多行文字用 literal block（|）輸出，讓定義語法在檔案裡保持原本的換行與縮排。</summary>
-    private sealed class MultilineLiteralEmitter(IEventEmitter next) : ChainedEventEmitter(next)
-    {
-        public override void Emit(ScalarEventInfo eventInfo, IEmitter emitter)
-        {
-            if (eventInfo.Source.Value is string text)
-            {
-                if (CanUseLiteral(text))
-                {
-                    eventInfo.Style = ScalarStyle.Literal;
-                }
-                else if (text.Contains('\r'))
-                {
-                    eventInfo.Style = ScalarStyle.DoubleQuoted;
-                }
-            }
-
-            base.Emit(eventInfo, emitter);
-        }
-
-        // 含 \r 或行尾空白的文字用 literal block 無法原樣還原，\r 改用雙引號格式（以跳脫字元保存），行尾空白交給預設格式處理
-        private static bool CanUseLiteral(string text) =>
-            text.Contains('\n') && !text.Contains('\r') && text.Split('\n').All(l => l.Length == 0 || (l[^1] != ' ' && l[^1] != '\t'));
     }
 }

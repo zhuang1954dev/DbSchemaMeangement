@@ -61,3 +61,15 @@ internal sealed class DefinitionDto
     public string Name { get; set; } = "";
     public string Definition { get; set; } = "";
 }
+
+/// <summary>匯出檔的內容：<c>database.yaml</c> 與各物件檔合併成一個檔案。</summary>
+internal sealed class ExportDto
+{
+    public string DbKind { get; set; } = "";
+    public List<TableDto> Tables { get; set; } = [];
+    public List<DefinitionDto> Views { get; set; } = [];
+    public List<DefinitionDto> Procedures { get; set; } = [];
+    public List<DefinitionDto> Functions { get; set; } = [];
+    public List<DefinitionDto> Triggers { get; set; } = [];
+    public List<DefinitionDto> Types { get; set; } = [];
+}
