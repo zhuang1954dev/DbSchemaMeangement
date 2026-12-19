@@ -30,7 +30,7 @@
         </Grid>
       </Border>
       <Border Background="#f6e1de" CornerRadius="8" Padding="14,10" Margin="0,0,0,14" IsVisible="{Binding Error.Length}">
-        <TextBlock Text="{Binding Error}" Foreground="#a8453d" TextWrapping="Wrap" />
+        <SelectableTextBlock Text="{Binding Error}" Foreground="#a8453d" TextWrapping="Wrap" />
       </Border>
       <DockPanel>
         <Button DockPanel.Dock="Left" Content="← 返回首頁" Command="{Binding GoHomeCommand}" />
