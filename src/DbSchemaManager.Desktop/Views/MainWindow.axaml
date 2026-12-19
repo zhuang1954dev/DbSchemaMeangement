@@ -127,7 +127,17 @@
           <Setter Property="VerticalScrollBarVisibility" Value="Disabled" />
         </Style>
       </ScrollViewer.Styles>
-      <ContentControl Content="{Binding CurrentPage}" MaxWidth="1080" Margin="48,32" />
+      <ContentControl Classes="page" Content="{Binding CurrentPage}" Margin="48,32"
+                      Classes.fill="{Binding CurrentPage.FillsHeight}">
+        <ContentControl.Styles>
+          <Style Selector="ContentControl.page">
+            <Setter Property="MaxWidth" Value="1080" />
+          </Style>
+          <Style Selector="ContentControl.page.fill">
+            <Setter Property="MaxWidth" Value="Infinity" />
+          </Style>
+        </ContentControl.Styles>
+      </ContentControl>
     </ScrollViewer>
   </DockPanel>
 </Window>

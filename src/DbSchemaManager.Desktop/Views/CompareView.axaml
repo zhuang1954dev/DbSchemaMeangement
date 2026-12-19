@@ -132,7 +132,12 @@
             </DockPanel>
           </Border>
 
-          <Grid ColumnDefinitions="400,Auto,*">
+          <Grid>
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="480" MinWidth="280" />
+              <ColumnDefinition Width="Auto" />
+              <ColumnDefinition Width="*" MinWidth="360" />
+            </Grid.ColumnDefinitions>
             <!-- 左：差異樹 -->
             <DockPanel>
               <TextBlock DockPanel.Dock="Top" Classes="muted" FontSize="11" Margin="10,6" TextWrapping="Wrap"
@@ -212,7 +217,8 @@
               </ItemsControl>
             </DockPanel>
 
-            <Border Grid.Column="1" Width="1" Background="{StaticResource BorderBrush}" />
+            <GridSplitter Grid.Column="1" Width="5" ResizeDirection="Columns"
+                          Background="{StaticResource BorderBrush}" />
 
             <!-- 右：選取項目的明細 -->
             <Panel Grid.Column="2">
