@@ -1,0 +1,141 @@
+using DbSchemaManager.Domain;
+using DbSchemaManager.Domain.Compare;
+
+namespace DbSchemaManager.Application.Compare;
+
+/// <summary>差異清單中可勾選的一項。</summary>
+public sealed class DiffItem
+{
+    internal DiffItem(int id, SchemaDifference difference)
+    {
+        Id = id;
+        Difference = difference;
+        (BlockedTag, BlockedReason) = Block(difference);
+    }
+
+    public int Id { get; }
+
+    public SchemaDifference Difference { get; }
+
+    public bool IsSelected { get; internal set; }
+
+    /// <summary>需手動處理，或刪除 table、column（不支援 DROP）：不能勾選。</summary>
+    public bool IsBlocked => BlockedTag is not null;
+
+    /// <summary>名稱後顯示的標籤：「需手動處理」或「不支援 DROP」。</summary>
+    public string? BlockedTag { get; }
+
+    public string? BlockedReason { get; }
+
+    /// <summary>「子項類型 · 名稱」，例如 <c>Column · Email</c>。</summary>
+    public string Label => Difference.ChildKind switch
+    {
+        null => "整個 Table",
+        SchemaChildKind.Definition => "定義",
+        SchemaChildKind.Column => $"Column · {Difference.ChildName}",
+        SchemaChildKind.Index => $"Index · {Difference.ChildName}",
+        SchemaChildKind.PrimaryKey => $"Primary Key · {Difference.ChildName}",
+        SchemaChildKind.ForeignKey => $"Foreign Key · {Difference.ChildName}",
+        _ => $"Constraint ({Difference.ConstraintType}) · {Difference.ChildName}",
+    };
+
+    private static (string?, string?) Block(SchemaDifference d) => d.Restriction switch
+    {
+        DifferenceRestriction.ManualHandling => ("需手動處理", "型別無法換算成目標資料庫的型別（通用型別為 other），請手動處理"),
+        DifferenceRestriction.UnsupportedDrop when d.ChildKind is null => ("不支援 DROP", "目標有、基準沒有的 table：不支援 DROP TABLE，不會產生 SQL"),
+        DifferenceRestriction.UnsupportedDrop => ("不支援 DROP", "目標有、基準沒有的 column：不支援 DROP COLUMN，不會產生 SQL"),
+        _ => (null, null),
+    };
+}
+
+/// <param name="Search">比對物件名稱、子項與兩邊的內容，不分大小寫；空白時不篩選。</param>
+public sealed record DiffFilter(string Search = "", DifferenceKind? Kind = null, SchemaObjectKind? ObjectKind = null)
+{
+    public bool Matches(DiffItem item)
+    {
+        var d = item.Difference;
+        return (Kind is null || d.Kind == Kind)
+               && (ObjectKind is null || d.ObjectKind == ObjectKind)
+               && (string.IsNullOrWhiteSpace(Search)
+                   || string.Join('\n', d.ObjectName, item.Label, d.BaseText, d.TargetText)
+                       .Contains(Search.Trim(), StringComparison.OrdinalIgnoreCase));
+    }
+}
+
+/// <summary>差異項目與勾選狀態；勾選的項目依勾選順序排列，就是收集清單的順序。</summary>
+public sealed class DiffSelection
+{
+    private readonly List<DiffItem> _selected = [];
+
+    public DiffSelection(IReadOnlyList<SchemaDifference> differences)
+    {
+        var id = 0;
+        var items = new List<DiffItem>();
+        var objectKinds = new Dictionary<(SchemaObjectKind, string), DifferenceKind>();
+        foreach (var d in differences)
+        {
+            // 有子項差異的 table 以一列「修改」表示，本身不能勾選
+            if (d is { ObjectKind: SchemaObjectKind.Table, ChildKind: null, Kind: DifferenceKind.Modified })
+            {
+                objectKinds[(d.ObjectKind, d.ObjectName)] = DifferenceKind.Modified;
+                continue;
+            }
+
+            items.Add(new DiffItem(id++, d));
+            objectKinds.TryAdd((d.ObjectKind, d.ObjectName), d.Kind);
+        }
+
+        Items = items;
+        ObjectKinds = objectKinds;
+    }
+
+    public IReadOnlyList<DiffItem> Items { get; }
+
+    /// <summary>物件層級的差異類型：有子項差異的 table 為修改；其他為該物件唯一一項的差異類型。</summary>
+    public IReadOnlyDictionary<(SchemaObjectKind Kind, string Name), DifferenceKind> ObjectKinds { get; }
+
+    /// <summary>已勾選的項目，依勾選順序。</summary>
+    public IReadOnlyList<DiffItem> Selected => _selected;
+
+    public int Count(DifferenceKind kind) => Items.Count(i => i.Difference.Kind == kind);
+
+    public int BlockedCount => Items.Count(i => i.IsBlocked);
+
+    /// <summary>勾選或取消；不能勾選的項目會被忽略。取消後再勾選會排到清單最後。</summary>
+    public void Set(DiffItem item, bool selected)
+    {
+        if (item.IsBlocked || item.IsSelected == selected)
+        {
+            return;
+        }
+
+        item.IsSelected = selected;
+        if (selected)
+        {
+            _selected.Add(item);
+        }
+        else
+        {
+            _selected.Remove(item);
+        }
+    }
+
+    public void SetRange(IEnumerable<DiffItem> items, bool selected)
+    {
+        foreach (var item in items.ToList())
+        {
+            Set(item, selected);
+        }
+    }
+
+    /// <summary>
+    /// 一組項目的勾選狀態：全部可勾選的都勾了為 true、都沒勾為 false、部分勾選為 null；
+    /// 沒有任何可勾選的項目時為 false。
+    /// </summary>
+    public static bool? StateOf(IEnumerable<DiffItem> items)
+    {
+        var pickable = items.Where(i => !i.IsBlocked).ToList();
+        var on = pickable.Count(i => i.IsSelected);
+        return on == 0 ? false : on == pickable.Count ? true : null;
+    }
+}

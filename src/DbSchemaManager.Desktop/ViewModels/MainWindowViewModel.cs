@@ -15,6 +15,7 @@ public enum Page
 {
     Home,
     Connections,
+    Compare,
     GitSettings,
     ProjectSettings,
 }
@@ -24,14 +25,17 @@ public sealed partial class MainWindowViewModel : ObservableObject
     private readonly ProjectService _projects;
     private readonly ConnectionTestService _tester;
     private readonly IDialogService _dialogs;
+    private readonly CompareDependencies _compare;
 
-    public MainWindowViewModel(ProjectService projects, ConnectionTestService tester, IDialogService dialogs)
+    public MainWindowViewModel(
+        ProjectService projects, ConnectionTestService tester, CompareDependencies compare, IDialogService dialogs)
     {
         _projects = projects;
         _tester = tester;
+        _compare = compare;
         _dialogs = dialogs;
         _sidebarCollapsed = projects.SidebarCollapsed;
-        _currentPage = new HomeViewModel();
+        _currentPage = new HomeViewModel(() => Navigate(Page.Compare));
         RefreshProjects();
     }
 
@@ -67,10 +71,12 @@ public sealed partial class MainWindowViewModel : ObservableObject
         CurrentPage = (page, projectId) switch
         {
             (Page.Connections, { } id) => new ConnectionsViewModel(_projects, _tester, _dialogs, id),
+            (Page.Compare, _) => new CompareViewModel(
+                _projects.CurrentProject, _compare, _dialogs, () => Navigate(Page.Home)),
             (Page.GitSettings, not null) => new GitSettingsViewModel(),
             (Page.ProjectSettings, { } id) => new ProjectSettingsViewModel(
                 _projects, _dialogs, id, RefreshProjects, OnProjectDeleted),
-            _ => new HomeViewModel(),
+            _ => new HomeViewModel(() => Navigate(Page.Compare)),
         };
         Page = CurrentPage is HomeViewModel ? Page.Home : page;
     }

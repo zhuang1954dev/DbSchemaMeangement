@@ -1,0 +1,258 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:DbSchemaManager.Desktop.ViewModels"
+             xmlns:ctl="using:DbSchemaManager.Desktop.Controls"
+             x:Class="DbSchemaManager.Desktop.Views.CompareView"
+             x:DataType="vm:CompareViewModel">
+  <UserControl.Resources>
+    <SolidColorBrush x:Key="BaseHighlightBrush" Color="#b9dcc6" />
+    <SolidColorBrush x:Key="TargetHighlightBrush" Color="#ecc0ba" />
+  </UserControl.Resources>
+
+  <StackPanel>
+    <TextBlock Classes="heading" Text="比對並更新" />
+    <TextBlock Classes="description" Text="把「基準」的結構套用到「目標」。" Margin="0,0,0,16" />
+
+    <StackPanel Orientation="Horizontal" Spacing="18" Margin="0,0,0,20">
+      <TextBlock Text="① 選基準與目標" FontWeight="SemiBold" Classes.muted="{Binding !IsStep1}" />
+      <TextBlock Text="② 檢視差異並勾選" FontWeight="SemiBold" Classes.muted="{Binding !IsStep2}" />
+      <TextBlock Text="③ 收集清單與執行" Classes="muted" />
+    </StackPanel>
+
+    <!-- 第一步 -->
+    <StackPanel IsVisible="{Binding IsStep1}">
+      <Border Classes="panel">
+        <Grid ColumnDefinitions="*,Auto,*" Margin="22">
+          <ContentControl Content="{Binding BaseSide}" />
+          <Button Grid.Column="1" Content="⇄" Margin="14,70,14,0" VerticalAlignment="Top" FontSize="16"
+                  ToolTip.Tip="對調基準與目標" Command="{Binding SwapCommand}" />
+          <ContentControl Grid.Column="2" Content="{Binding TargetSide}" />
+        </Grid>
+      </Border>
+      <Border Background="#f6e1de" CornerRadius="8" Padding="14,10" Margin="0,0,0,14" IsVisible="{Binding Error.Length}">
+        <TextBlock Text="{Binding Error}" Foreground="#a8453d" TextWrapping="Wrap" />
+      </Border>
+      <DockPanel>
+        <Button DockPanel.Dock="Left" Content="← 返回首頁" Command="{Binding GoHomeCommand}" />
+        <Button DockPanel.Dock="Right" Classes="primary" HorizontalAlignment="Right" Content="開始比對 →"
+                Command="{Binding StartCommand}" IsEnabled="{Binding !IsBusy}" />
+      </DockPanel>
+    </StackPanel>
+
+    <!-- 第二步 -->
+    <ContentControl IsVisible="{Binding IsStep2}" Content="{Binding Diff}">
+     <ContentControl.ContentTemplate>
+      <DataTemplate x:DataType="vm:DiffViewModel">
+    <StackPanel>
+      <Border Background="{StaticResource AccentLightBrush}" CornerRadius="8" Padding="14,10" Margin="0,0,0,16"
+              IsVisible="{Binding TargetIsEmpty}">
+        <DockPanel>
+          <Button DockPanel.Dock="Right" Content="全選" Command="{Binding SelectVisibleCommand}" />
+          <TextBlock Text="目標 YAML 資料夾為空，所有物件皆為新增。可按「全選」後加入收集清單，再執行「套用到 YAML」或「Commit」完成初次保存。"
+                     TextWrapping="Wrap" Margin="0,0,14,0" VerticalAlignment="Center" />
+        </DockPanel>
+      </Border>
+
+      <UniformGrid Rows="1" Margin="0,0,0,16">
+        <Border Classes="panel" Margin="0,0,10,0" Padding="16,12">
+          <StackPanel>
+            <TextBlock Text="{Binding AddedCount}" FontSize="24" Foreground="#2f7a4b" />
+            <TextBlock Text="新增" Classes="muted" />
+          </StackPanel>
+        </Border>
+        <Border Classes="panel" Margin="0,0,10,0" Padding="16,12">
+          <StackPanel>
+            <TextBlock Text="{Binding RemovedCount}" FontSize="24" Foreground="#a8453d" />
+            <TextBlock Text="刪除" Classes="muted" />
+          </StackPanel>
+        </Border>
+        <Border Classes="panel" Margin="0,0,10,0" Padding="16,12">
+          <StackPanel>
+            <TextBlock Text="{Binding ModifiedCount}" FontSize="24" Foreground="#8a6414" />
+            <TextBlock Text="修改" Classes="muted" />
+          </StackPanel>
+        </Border>
+        <Border Classes="panel" Padding="16,12">
+          <StackPanel>
+            <TextBlock Text="{Binding BlockedCount}" FontSize="24" />
+            <TextBlock Text="需手動處理／不支援" Classes="muted" />
+          </StackPanel>
+        </Border>
+      </UniformGrid>
+
+      <Border Classes="panel">
+        <StackPanel>
+          <Border Classes="panel-header">
+            <DockPanel>
+              <TextBlock DockPanel.Dock="Right" Text="{Binding PairLabel}" Classes="muted" FontSize="11" VerticalAlignment="Center" />
+              <TextBlock Text="差異項目" FontWeight="SemiBold" />
+            </DockPanel>
+          </Border>
+          <StackPanel Margin="19">
+            <Grid ColumnDefinitions="*,10,150,10,150,10,Auto,6,Auto" Margin="0,0,0,12">
+              <TextBox Text="{Binding Search}" PlaceholderText="搜尋物件..." />
+              <ComboBox Grid.Column="2" ItemsSource="{Binding KindFilters}" SelectedItem="{Binding SelectedKind}" HorizontalAlignment="Stretch">
+                <ComboBox.ItemTemplate>
+                  <DataTemplate x:DataType="vm:KindFilterOption"><TextBlock Text="{Binding Label}" /></DataTemplate>
+                </ComboBox.ItemTemplate>
+              </ComboBox>
+              <ComboBox Grid.Column="4" ItemsSource="{Binding ObjectFilters}" SelectedItem="{Binding SelectedObject}" HorizontalAlignment="Stretch">
+                <ComboBox.ItemTemplate>
+                  <DataTemplate x:DataType="vm:ObjectFilterOption"><TextBlock Text="{Binding Label}" /></DataTemplate>
+                </ComboBox.ItemTemplate>
+              </ComboBox>
+              <Button Grid.Column="6" Content="全選" Command="{Binding SelectVisibleCommand}" />
+              <Button Grid.Column="8" Content="取消" Command="{Binding ClearVisibleCommand}" />
+            </Grid>
+
+            <Grid ColumnDefinitions="34,2*,3*,3*,86,80" Margin="0,0,0,4">
+              <TextBlock Grid.Column="1" Classes="muted" Text="物件" />
+              <TextBlock Grid.Column="2" Classes="muted" Text="基準" />
+              <TextBlock Grid.Column="3" Classes="muted" Text="目標" />
+              <TextBlock Grid.Column="4" Classes="muted" Text="差異內容" />
+            </Grid>
+
+            <ItemsControl ItemsSource="{Binding Rows}">
+              <ItemsControl.DataTemplates>
+                <DataTemplate DataType="vm:GroupRow">
+                  <Border Background="#f3f1ec" Padding="0,5" Margin="0,6,0,0" CornerRadius="6">
+                    <Grid ColumnDefinitions="34,*">
+                      <CheckBox IsThreeState="True" IsChecked="{Binding CheckState}" IsEnabled="{Binding IsPickable}" Margin="8,0,0,0" />
+                      <Button Grid.Column="1" Classes="flat" Command="{Binding ToggleCommand}">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                          <TextBlock Text="{Binding Caret}" />
+                          <TextBlock Text="{Binding Title}" FontWeight="SemiBold" />
+                          <TextBlock Text="{Binding SelectedText}" Classes="muted" VerticalAlignment="Center" />
+                        </StackPanel>
+                      </Button>
+                    </Grid>
+                  </Border>
+                </DataTemplate>
+
+                <DataTemplate DataType="vm:ObjectRow">
+                  <Grid ColumnDefinitions="34,2*,3*,3*,86,80" Margin="12,2,0,0">
+                    <CheckBox IsThreeState="True" IsChecked="{Binding CheckState}" IsEnabled="{Binding IsPickable}" />
+                    <Button Grid.Column="1" Grid.ColumnSpan="3" Classes="flat" Command="{Binding ToggleCommand}">
+                      <StackPanel Orientation="Horizontal" Spacing="6">
+                        <TextBlock Text="{Binding Caret}" />
+                        <TextBlock Text="{Binding SchemaPrefix}" Classes="muted" FontSize="14" />
+                        <TextBlock Text="{Binding ShortName}" FontWeight="SemiBold" />
+                        <TextBlock Text="{Binding CountText}" Classes="muted" VerticalAlignment="Center" Margin="8,0,0,0" />
+                      </StackPanel>
+                    </Button>
+                    <Border Grid.Column="4" Background="{Binding Kind.Background}" CornerRadius="10" Padding="8,2"
+                            HorizontalAlignment="Left" VerticalAlignment="Center">
+                      <TextBlock Text="{Binding Kind.Text}" Foreground="{Binding Kind.Foreground}" FontSize="11" />
+                    </Border>
+                  </Grid>
+                </DataTemplate>
+
+                <DataTemplate DataType="vm:ItemRow">
+                  <Grid ColumnDefinitions="34,2*,3*,3*,86,80" Margin="28,2,0,2" Opacity="1">
+                    <CheckBox IsChecked="{Binding IsChecked}" IsEnabled="{Binding IsEnabled}" />
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center"
+                                ToolTip.Tip="{Binding BlockedReason}">
+                      <TextBlock Text="{Binding Label}" TextWrapping="Wrap" Classes.muted="{Binding IsBlocked}" />
+                      <Border Background="#f6e1de" CornerRadius="10" Padding="7,1" IsVisible="{Binding IsBlocked}">
+                        <TextBlock Text="{Binding BlockedTag}" Foreground="#a8453d" FontSize="11" />
+                      </Border>
+                    </StackPanel>
+                    <TextBlock Grid.Column="2" Text="{Binding BaseCell}" FontFamily="Cascadia Mono, Consolas, Menlo, DejaVu Sans Mono, monospace"
+                               FontSize="12" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,10,0" />
+                    <TextBlock Grid.Column="3" Text="{Binding TargetCell}" FontFamily="Cascadia Mono, Consolas, Menlo, DejaVu Sans Mono, monospace"
+                               FontSize="12" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,10,0" />
+                    <Border Grid.Column="4" Background="{Binding Kind.Background}" CornerRadius="10" Padding="8,2"
+                            HorizontalAlignment="Left" VerticalAlignment="Center">
+                      <TextBlock Text="{Binding Kind.Text}" Foreground="{Binding Kind.Foreground}" FontSize="11" />
+                    </Border>
+                    <Button Grid.Column="5" Content="{Binding DetailButtonText}" Command="{Binding ToggleDetailCommand}" />
+                  </Grid>
+                </DataTemplate>
+
+                <DataTemplate DataType="vm:DetailRow">
+                  <Border Margin="62,0,0,8" Padding="12" Background="#faf9f6" BorderBrush="{StaticResource BorderBrush}"
+                          BorderThickness="1" CornerRadius="8">
+                    <StackPanel Spacing="8">
+                      <ScrollViewer IsVisible="{Binding HasLines}" MaxHeight="420"
+                                    HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
+                        <StackPanel Grid.IsSharedSizeScope="True">
+                          <Grid>
+                            <Grid.ColumnDefinitions>
+                              <ColumnDefinition Width="Auto" SharedSizeGroup="bn" />
+                              <ColumnDefinition Width="Auto" MinWidth="300" SharedSizeGroup="bt" />
+                              <ColumnDefinition Width="Auto" SharedSizeGroup="tn" />
+                              <ColumnDefinition Width="Auto" MinWidth="300" SharedSizeGroup="tt" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="1" Text="基準" Classes="muted" Margin="4,0,0,4" />
+                            <TextBlock Grid.Column="3" Text="目標" Classes="muted" Margin="4,0,0,4" />
+                          </Grid>
+                          <ItemsControl ItemsSource="{Binding Lines}">
+                            <ItemsControl.ItemTemplate>
+                              <DataTemplate x:DataType="vm:DiffLineViewModel">
+                                <Grid>
+                                  <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" SharedSizeGroup="bn" />
+                                    <ColumnDefinition Width="Auto" MinWidth="300" SharedSizeGroup="bt" />
+                                    <ColumnDefinition Width="Auto" SharedSizeGroup="tn" />
+                                    <ColumnDefinition Width="Auto" MinWidth="300" SharedSizeGroup="tt" />
+                                  </Grid.ColumnDefinitions>
+                                  <Border Background="{Binding BaseBackground}" Padding="6,0">
+                                    <TextBlock Text="{Binding BaseNumber}" Classes="muted" TextAlignment="Right" MinWidth="26" />
+                                  </Border>
+                                  <Border Grid.Column="1" Background="{Binding BaseBackground}" Padding="4,0">
+                                    <ctl:SegmentedText Segments="{Binding BaseSegments}" HighlightBrush="{StaticResource BaseHighlightBrush}" />
+                                  </Border>
+                                  <Border Grid.Column="2" Background="{Binding TargetBackground}" Padding="6,0">
+                                    <TextBlock Text="{Binding TargetNumber}" Classes="muted" TextAlignment="Right" MinWidth="26" />
+                                  </Border>
+                                  <Border Grid.Column="3" Background="{Binding TargetBackground}" Padding="4,0">
+                                    <ctl:SegmentedText Segments="{Binding TargetSegments}" HighlightBrush="{StaticResource TargetHighlightBrush}" />
+                                  </Border>
+                                </Grid>
+                              </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                          </ItemsControl>
+                        </StackPanel>
+                      </ScrollViewer>
+                      <Grid ColumnDefinitions="*,12,*" IsVisible="{Binding HasNoLines}">
+                        <StackPanel>
+                          <TextBlock Text="基準" Classes="muted" />
+                          <TextBlock Text="{Binding BaseText}" TextWrapping="Wrap" FontSize="12"
+                                     FontFamily="Cascadia Mono, Consolas, Menlo, DejaVu Sans Mono, monospace" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="2">
+                          <TextBlock Text="目標" Classes="muted" />
+                          <TextBlock Text="{Binding TargetText}" TextWrapping="Wrap" FontSize="12"
+                                     FontFamily="Cascadia Mono, Consolas, Menlo, DejaVu Sans Mono, monospace" />
+                        </StackPanel>
+                      </Grid>
+                      <Border Background="#f1efe9" CornerRadius="6" Padding="10,7" Classes.warn="{Binding NoteIsWarning}">
+                        <TextBlock Text="{Binding Note}" TextWrapping="Wrap" FontSize="12" />
+                      </Border>
+                    </StackPanel>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.DataTemplates>
+            </ItemsControl>
+            <TextBlock Classes="muted" Text="沒有符合條件的差異" IsVisible="{Binding HasNoRows}" Margin="0,10,0,0" />
+            <TextBlock Classes="muted" Margin="0,12,0,0" TextWrapping="Wrap"
+                       Text="勾選的項目會依勾選順序加入收集清單；按「明細 ▾」可在列下方展開差異明細。需手動處理與不支援 DROP 的項目無法勾選。" />
+          </StackPanel>
+        </StackPanel>
+      </Border>
+
+      <DockPanel>
+        <Button DockPanel.Dock="Left" Content="← 重新選擇來源"
+                Command="{Binding $parent[UserControl].((vm:CompareViewModel)DataContext).BackToSourcesCommand}" />
+        <StackPanel DockPanel.Dock="Right" HorizontalAlignment="Right" Orientation="Horizontal" Spacing="4">
+          <TextBlock Text="已收集" Classes="muted" VerticalAlignment="Center" />
+          <TextBlock Text="{Binding CollectedCount}" FontWeight="SemiBold" VerticalAlignment="Center" />
+          <TextBlock Text="個項目" Classes="muted" VerticalAlignment="Center" />
+        </StackPanel>
+      </DockPanel>
+    </StackPanel>
+      </DataTemplate>
+     </ContentControl.ContentTemplate>
+    </ContentControl>
+  </StackPanel>
+</UserControl>

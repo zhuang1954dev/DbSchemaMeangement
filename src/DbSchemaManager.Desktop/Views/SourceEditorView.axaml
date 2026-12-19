@@ -1,0 +1,125 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:DbSchemaManager.Desktop.ViewModels"
+             xmlns:s="using:DbSchemaManager.Application.Settings"
+             x:Class="DbSchemaManager.Desktop.Views.SourceEditorView"
+             x:DataType="vm:SourceEditorViewModel">
+  <StackPanel>
+    <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,0,0,6">
+      <Border Background="{StaticResource AccentLightBrush}" CornerRadius="5" Padding="9,2">
+        <TextBlock Text="{Binding Tag}" Foreground="{StaticResource AccentBrush}" FontWeight="SemiBold" FontSize="12" />
+      </Border>
+      <TextBlock Text="{Binding Description}" Classes="muted" VerticalAlignment="Center" />
+    </StackPanel>
+
+    <TextBlock Classes="label" Text="來源類型" />
+    <ComboBox ItemsSource="{Binding Types}" SelectedItem="{Binding SelectedType}" HorizontalAlignment="Stretch">
+      <ComboBox.ItemTemplate>
+        <DataTemplate x:DataType="vm:SourceTypeOption">
+          <TextBlock Text="{Binding Label}" />
+        </DataTemplate>
+      </ComboBox.ItemTemplate>
+    </ComboBox>
+
+    <!-- 專案的連線 -->
+    <StackPanel IsVisible="{Binding IsProjectConnection}">
+      <TextBlock Classes="label" Text="選擇連線" />
+      <ComboBox ItemsSource="{Binding Connections}" SelectedItem="{Binding SelectedConnection}" HorizontalAlignment="Stretch">
+        <ComboBox.ItemTemplate>
+          <DataTemplate x:DataType="s:ConnectionSettings">
+            <TextBlock Text="{Binding Name}" />
+          </DataTemplate>
+        </ComboBox.ItemTemplate>
+      </ComboBox>
+      <TextBlock Classes="muted" Margin="0,6,0,0" Text="專案還沒有連線，請先到「資料庫連線」新增。"
+                 IsVisible="{Binding !Connections.Count}" />
+    </StackPanel>
+
+    <!-- 臨時連線 -->
+    <StackPanel IsVisible="{Binding IsTempConnection}">
+      <TextBlock Classes="label" Text="資料庫類型" />
+      <ComboBox ItemsSource="{Binding Kinds}" SelectedItem="{Binding TempKind}" HorizontalAlignment="Stretch">
+        <ComboBox.ItemTemplate>
+          <DataTemplate x:DataType="vm:DatabaseKindOption">
+            <TextBlock Text="{Binding Label}" />
+          </DataTemplate>
+        </ComboBox.ItemTemplate>
+      </ComboBox>
+      <StackPanel IsVisible="{Binding IsTempOracle}">
+        <TextBlock Classes="label" Text="連線方式" />
+        <ComboBox ItemsSource="{Binding OracleConnectByOptions}" SelectedItem="{Binding TempOracleConnectBy}" HorizontalAlignment="Stretch">
+          <ComboBox.ItemTemplate>
+            <DataTemplate x:DataType="vm:OracleConnectByOption">
+              <TextBlock Text="{Binding Label}" />
+            </DataTemplate>
+          </ComboBox.ItemTemplate>
+        </ComboBox>
+      </StackPanel>
+      <Grid ColumnDefinitions="*,10,100">
+        <StackPanel>
+          <TextBlock Classes="label" Text="{Binding TempHostLabel}" />
+          <TextBox Text="{Binding TempHost}" PlaceholderText="localhost" />
+        </StackPanel>
+        <StackPanel Grid.Column="2">
+          <TextBlock Classes="label" Text="Port" />
+          <TextBox Text="{Binding TempPort}" PlaceholderText="預設" />
+        </StackPanel>
+      </Grid>
+      <TextBlock Classes="label" Text="{Binding TempDatabaseLabel}" />
+      <TextBox Text="{Binding TempDatabase}" />
+      <TextBlock Classes="label" Text="{Binding TempUsernameLabel}" />
+      <TextBox Text="{Binding TempUsername}" />
+      <CheckBox Margin="0,8,0,0" IsChecked="{Binding TempTrustServerCertificate}" IsVisible="{Binding IsTempSqlServer}"
+                Content="信任伺服器憑證" />
+      <TextBlock Classes="muted" Margin="0,6,0,0" Text="臨時連線不會存進任何專案，關閉工具後就清除。" />
+    </StackPanel>
+
+    <!-- 專案的 YAML 資料夾 -->
+    <StackPanel IsVisible="{Binding IsProjectFolder}">
+      <TextBlock Classes="label" Text="YAML 資料夾" />
+      <TextBlock Text="{Binding ProjectFolder}" TextWrapping="Wrap" />
+    </StackPanel>
+
+    <!-- 其他 YAML 資料夾 -->
+    <StackPanel IsVisible="{Binding IsOtherFolder}">
+      <TextBlock Classes="label" Text="YAML 資料夾" />
+      <Grid ColumnDefinitions="*,8,Auto">
+        <TextBox Text="{Binding FolderPath}" PlaceholderText="資料夾路徑" />
+        <Button Grid.Column="2" Content="瀏覽…" Command="{Binding BrowseFolderCommand}" />
+      </Grid>
+    </StackPanel>
+
+    <!-- git 版本 -->
+    <StackPanel IsVisible="{Binding IsGitVersion}">
+      <TextBlock Classes="label" Text="選擇版本" />
+      <ComboBox ItemsSource="{Binding Commits}" SelectedItem="{Binding SelectedCommit}" HorizontalAlignment="Stretch">
+        <ComboBox.ItemTemplate>
+          <DataTemplate x:DataType="vm:CommitOption">
+            <TextBlock Text="{Binding Label}" />
+          </DataTemplate>
+        </ComboBox.ItemTemplate>
+      </ComboBox>
+      <TextBlock Classes="muted" Margin="0,6,0,0" Text="{Binding GitHint}" />
+    </StackPanel>
+
+    <!-- 匯出檔 -->
+    <StackPanel IsVisible="{Binding IsExportFile}">
+      <TextBlock Classes="label" Text="匯出檔" />
+      <Grid ColumnDefinitions="*,8,Auto">
+        <TextBox Text="{Binding ExportPath}" PlaceholderText="匯出檔路徑" />
+        <Button Grid.Column="2" Content="選擇檔案…" Command="{Binding BrowseExportCommand}" />
+      </Grid>
+    </StackPanel>
+
+    <!-- 密碼 -->
+    <StackPanel IsVisible="{Binding ShowPasswordBox}">
+      <TextBlock Classes="label" Text="{Binding PasswordLabel}" />
+      <TextBox Text="{Binding Password}" PasswordChar="●" PlaceholderText="第一次使用需要輸入" />
+      <TextBlock Classes="muted" Margin="0,6,0,0" Text="密碼不會儲存，工具開著期間記住。" />
+    </StackPanel>
+    <StackPanel IsVisible="{Binding PasswordRemembered}" Orientation="Horizontal" Spacing="10" Margin="0,10,0,0">
+      <TextBlock Text="✓ 密碼已輸入" Foreground="#2f7a4b" VerticalAlignment="Center" />
+      <Button Content="重新輸入" Command="{Binding ReenterPasswordCommand}" />
+    </StackPanel>
+  </StackPanel>
+</UserControl>
