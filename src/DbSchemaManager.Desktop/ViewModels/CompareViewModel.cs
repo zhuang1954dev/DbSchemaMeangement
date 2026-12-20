@@ -38,7 +38,8 @@ public sealed partial class CompareViewModel : PageViewModel
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsStep1), nameof(IsStep2), nameof(IsStep3), nameof(FillsHeight),
-        nameof(IsStep1Done), nameof(IsStep2Done), nameof(StepMark1), nameof(StepMark2))]
+        nameof(IsStep1Done), nameof(IsStep2Done), nameof(IsStep3Done), nameof(StepMark1), nameof(StepMark2),
+        nameof(StepMark3))]
     private int _step = 1;
 
     [ObservableProperty] private DiffViewModel? _diff;
@@ -51,11 +52,34 @@ public sealed partial class CompareViewModel : PageViewModel
     public bool IsStep2 => Step == 2;
     public bool IsStep3 => Step == 3;
 
-    // 步驟列：目前步驟之前的步驟顯示 ✓
-    public bool IsStep1Done => Step > 1;
-    public bool IsStep2Done => Step > 2;
+    // 步驟列：到過、但不是目前的步驟顯示 ✓，可以點選回到該步
+    private int _reached = 1;
+
+    public bool IsStep1Done => Step != 1;
+    public bool IsStep2Done => Step != 2 && _reached >= 2 && Diff is not null;
+    public bool IsStep3Done => Step != 3 && _reached >= 3 && Diff is { HasCollected: true };
     public string StepMark1 => IsStep1Done ? "✓" : "1";
     public string StepMark2 => IsStep2Done ? "✓" : "2";
+    public string StepMark3 => IsStep3Done ? "✓" : "3";
+
+    partial void OnStepChanging(int value) => _reached = Math.Max(_reached, value);
+
+    [RelayCommand]
+    private void GoToStep(string step)
+    {
+        switch (step)
+        {
+            case "1":
+                BackToSources();
+                break;
+            case "2" when IsStep2Done:
+                BackToDiff();
+                break;
+            case "3" when IsStep3Done:
+                GoToCollection();
+                break;
+        }
+    }
 
     public override bool FillsHeight => IsStep2;
 

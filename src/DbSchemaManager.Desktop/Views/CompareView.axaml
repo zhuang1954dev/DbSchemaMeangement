@@ -70,6 +70,19 @@
     <Style Selector="Border.step-n.done TextBlock">
       <Setter Property="Foreground" Value="#47876b" />
     </Style>
+    <!-- 已完成的步驟可以點選回到該步 -->
+    <Style Selector="Button.step-btn">
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="Button.step-btn:enabled">
+      <Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <Style Selector="Button.step-btn /template/ ContentPresenter">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+    </Style>
     <Style Selector="TextBlock.step">
       <Setter Property="FontSize" Value="13" />
       <Setter Property="VerticalAlignment" Value="Center" />
@@ -83,7 +96,7 @@
       <Setter Property="FontWeight" Value="SemiBold" />
     </Style>
     <Style Selector="TextBlock.save-state">
-      <Setter Property="Foreground" Value="#a8453d" />
+      <Setter Property="Foreground" Value="#a7833e" />
     </Style>
     <Style Selector="TextBlock.save-state.saved">
       <Setter Property="Foreground" Value="#2f7a4b" />
@@ -105,26 +118,32 @@
     <Border DockPanel.Dock="Top" Background="White" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1"
             CornerRadius="11" Padding="18,14" Margin="0,0,0,22">
       <Grid ColumnDefinitions="Auto,*,Auto,*,Auto">
-        <StackPanel Orientation="Horizontal" Spacing="9">
-          <Border Classes="step-n" Classes.current="{Binding IsStep1}" Classes.done="{Binding IsStep1Done}">
-            <TextBlock Text="{Binding StepMark1}" />
-          </Border>
-          <TextBlock Text="選基準與目標" Classes="step" Classes.current="{Binding IsStep1}" Classes.done="{Binding IsStep1Done}" />
-        </StackPanel>
+        <Button Classes="step-btn" Command="{Binding GoToStepCommand}" CommandParameter="1" IsEnabled="{Binding IsStep1Done}">
+          <StackPanel Orientation="Horizontal" Spacing="9">
+            <Border Classes="step-n" Classes.current="{Binding IsStep1}" Classes.done="{Binding IsStep1Done}">
+              <TextBlock Text="{Binding StepMark1}" />
+            </Border>
+            <TextBlock Text="選基準與目標" Classes="step" Classes.current="{Binding IsStep1}" Classes.done="{Binding IsStep1Done}" />
+          </StackPanel>
+        </Button>
         <Border Grid.Column="1" Height="1" Background="{StaticResource BorderBrush}" Margin="10,0" VerticalAlignment="Center" />
-        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="9">
-          <Border Classes="step-n" Classes.current="{Binding IsStep2}" Classes.done="{Binding IsStep2Done}">
-            <TextBlock Text="{Binding StepMark2}" />
-          </Border>
-          <TextBlock Text="檢視差異並勾選" Classes="step" Classes.current="{Binding IsStep2}" Classes.done="{Binding IsStep2Done}" />
-        </StackPanel>
+        <Button Grid.Column="2" Classes="step-btn" Command="{Binding GoToStepCommand}" CommandParameter="2" IsEnabled="{Binding IsStep2Done}">
+          <StackPanel Orientation="Horizontal" Spacing="9">
+            <Border Classes="step-n" Classes.current="{Binding IsStep2}" Classes.done="{Binding IsStep2Done}">
+              <TextBlock Text="{Binding StepMark2}" />
+            </Border>
+            <TextBlock Text="檢視差異並勾選" Classes="step" Classes.current="{Binding IsStep2}" Classes.done="{Binding IsStep2Done}" />
+          </StackPanel>
+        </Button>
         <Border Grid.Column="3" Height="1" Background="{StaticResource BorderBrush}" Margin="10,0" VerticalAlignment="Center" />
-        <StackPanel Grid.Column="4" Orientation="Horizontal" Spacing="9">
-          <Border Classes="step-n" Classes.current="{Binding IsStep3}">
-            <TextBlock Text="3" />
-          </Border>
-          <TextBlock Text="收集清單與執行" Classes="step" Classes.current="{Binding IsStep3}" />
-        </StackPanel>
+        <Button Grid.Column="4" Classes="step-btn" Command="{Binding GoToStepCommand}" CommandParameter="3" IsEnabled="{Binding IsStep3Done}">
+          <StackPanel Orientation="Horizontal" Spacing="9">
+            <Border Classes="step-n" Classes.current="{Binding IsStep3}" Classes.done="{Binding IsStep3Done}">
+              <TextBlock Text="{Binding StepMark3}" />
+            </Border>
+            <TextBlock Text="收集清單與執行" Classes="step" Classes.current="{Binding IsStep3}" Classes.done="{Binding IsStep3Done}" />
+          </StackPanel>
+        </Button>
       </Grid>
     </Border>
 
