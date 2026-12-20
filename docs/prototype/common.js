@@ -1,0 +1,70 @@
+/* 共用：側邊欄、頂部列、頁尾、提示訊息、確認視窗、密碼視窗 */
+const PAGES={home:['首頁','home.html'],compare:['比對並更新','compare.html'],browser:['瀏覽 Schema','browse.html'],connections:['資料庫連線','connections.html'],gitset:['Git 設定','git-settings.html'],settings:['專案設定','project-settings.html']};
+function go(id){location.href=PAGES[id][1];}
+function renderShell(){
+  const page=document.body.dataset.page,nav=(id,icon)=>`<div title="${PAGES[id][0]}" class="nav ${id===page?'active':''}" data-page="${id}" onclick="go('${id}')"><span class="nav-icon">${icon}</span><span class="label">${PAGES[id][0]}</span></div>`;
+  document.getElementById('sidebar').innerHTML=`
+  <div class="brand"><div class="brand-icon">⌘</div><span class="label">DbSchemaManager</span></div>
+  <div class="pc-mini nav" title="ERP 系統專案（點選切換專案）" onclick="toast('切換專案')"><span class="nav-icon">▰</span></div>
+  <div class="project-card">
+    <strong>▰ ERP 系統專案</strong>
+    <p>D:\\Projects\\ERP\\Schema</p>
+    <button class="btn" style="width:100%" onclick="toast('切換專案')">切換專案 ⌄</button>
+  </div>
+  ${nav('home','⌂')}
+  <div class="nav-title">PROJECT</div>
+  ${nav('connections','◉')}${nav('gitset','⑂')}${nav('settings','⚙')}
+  <div class="nav collapse-btn" onclick="toggleSidebar()" title="收合／展開側邊欄"><span class="nav-icon" id="sbIcon">«</span><span class="label">收合側邊欄</span></div>`;
+  document.getElementById('topbar').innerHTML=`<span class="crumb" onclick="go('home')">ERP 系統專案</span><span class="muted">/</span><strong id="crumb">${PAGES[page][0]}</strong>`;
+  document.getElementById('footer').innerHTML='<span>DbSchemaManager</span><span>Local Workspace · Prototype v2（草稿）</span>';
+  document.body.insertAdjacentHTML('beforeend',`
+<div class="modal-bg" id="cfBg">
+  <div class="modal" style="width:min(400px,90vw)">
+    <h3 id="cfTitle"></h3><div id="cfMsg" style="font-size:13px;line-height:1.7"></div>
+    <div class="modal-actions"><button class="btn" onclick="closeConfirm(false)">取消</button><button class="btn btn-danger" id="cfOk" onclick="closeConfirm(true)"></button></div>
+  </div>
+</div>
+<div class="modal-bg" id="pwBg">
+  <div class="modal" style="width:min(380px,90vw)">
+    <h3 id="pwTitle"></h3><div class="hint" style="margin-top:0">密碼不會儲存，工具開著期間記住。</div>
+    <div class="field"><input type="password" id="pwIn"></div>
+    <div class="modal-actions"><button class="btn" onclick="closePw(false)">取消</button><button class="btn btn-primary" onclick="closePw(true)">連線</button></div>
+  </div>
+</div>
+<div id="toast"></div>`);
+}
+let toastTimer;
+function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),1800);}
+const esc=t=>t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+let confirmCb=null;
+function askConfirm(title,msg,go,cb){confirmCb=cb;document.getElementById('cfTitle').textContent=title;document.getElementById('cfMsg').textContent=msg;
+  document.getElementById('cfOk').textContent=go;document.getElementById('cfBg').classList.add('show');}
+function closeConfirm(ok){document.getElementById('cfBg').classList.remove('show');if(ok&&confirmCb)confirmCb();confirmCb=null;}
+function toggleSidebar(){
+  const c=document.querySelector('.app').classList.toggle('sb-collapsed');
+  document.getElementById('sbIcon').textContent=c?'»':'«';localStorage.setItem('dsm.sb',c?'1':'0');
+}
+/* 密碼：不存檔，第一次連線時輸入，工具開著期間記住（跨頁面以 sessionStorage 保存） */
+const PW=(()=>{const k='dsm.pw',get=()=>JSON.parse(sessionStorage.getItem(k)||'[]'),put=a=>sessionStorage.setItem(k,JSON.stringify(a));
+  return {has:n=>get().includes(n),add:n=>{const a=get();if(!a.includes(n))put([...a,n]);},delete:n=>put(get().filter(x=>x!==n))};})();
+let pwCb=null,pwConn='';
+function askPw(conn,cb){pwConn=conn;pwCb=cb;document.getElementById('pwTitle').textContent=conn+' 的密碼';document.getElementById('pwIn').value='';document.getElementById('pwBg').classList.add('show');}
+function closePw(ok){if(ok){if(!document.getElementById('pwIn').value){toast('請輸入密碼');return;}PW.add(pwConn);}
+  document.getElementById('pwBg').classList.remove('show');if(ok&&pwCb)pwCb();pwCb=null;}
+const connName=v=>v.split(' · ')[0];
+function pwField(conn,id){
+  if(PW.has(conn))return `<div class="hint saved">✓ 已輸入 ${conn} 的密碼（工具開著期間記住）　<a href="#" onclick="PW.delete('${conn}');${id.startsWith('pw')?`renderPw('${id.slice(-1)}')`:'actChanged()'};return false" style="color:var(--accent)">重新輸入</a></div>`;
+  return `<label>${conn} 的密碼</label><input type="password" id="${id}In" placeholder="第一次連線需要輸入" ${id==='actPw'?'oninput="checkConfirm()"':''}>`;
+}
+function renderPw(side){
+  const s=srcOf(side),el=document.getElementById('pw'+side);if(!el)return;
+  el.innerHTML=s.info[1]==='db'?pwField(connName(s.val),'pw'+side):'';
+}
+function takePw(conn,id){
+  if(PW.has(conn))return true;
+  const v=document.getElementById(id+'In')?.value;if(!v)return false;PW.add(conn);return true;
+}
+const loadStore=()=>{try{return JSON.parse(localStorage.getItem('dsm.saved')||'[]');}catch(e){return [];}};
+const putStore=v=>localStorage.setItem('dsm.saved',JSON.stringify(v));
+renderShell();
+if(localStorage.getItem('dsm.sb')==='1'){document.querySelector('.app').classList.add('sb-collapsed');document.getElementById('sbIcon').textContent='»';}

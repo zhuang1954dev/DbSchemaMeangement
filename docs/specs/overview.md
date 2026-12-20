@@ -1,6 +1,7 @@
 # 總覽
 
 - 涉及模組：App
+- 原型：[home.html](../prototype/home.html)（側邊欄、首頁）
 
 ## 規格
 

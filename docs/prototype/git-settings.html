@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DbSchemaManager · Git 設定 · 草稿 v2</title>
+<link rel="stylesheet" href="common.css">
+</head>
+<body data-page="gitset">
+<div class="app">
+<aside class="sidebar" id="sidebar"></aside>
+
+<main class="main">
+  <header class="topbar" id="topbar"></header>
+
+  <div class="content">
+
+  <!-- ===== Git 設定 ===== -->
+  <section class="page active" id="gitset">
+    <h1 class="heading">Git 設定</h1>
+    <div class="description">指定專案 YAML 資料夾所在的 Git repository。Commit 只能在「比對並更新」第 ③ 步，對收集清單執行。</div>
+    <div class="panel"><div class="panel-body">
+      <div class="field"><label>Git Repository</label><input type="text" value="D:\Projects\ERP"></div>
+      <div class="field"><label>YAML 路徑</label><input type="text" value="D:\Projects\ERP\Schema"></div><br>
+      <button class="btn" onclick="toast('已重新掃描')">重新掃描</button>
+    </div></div>
+  </section>
+
+  </div>
+  <footer class="footer" id="footer"></footer>
+</main>
+</div>
+
+<script src="common.js"></script>
+
+</body>
+</html>

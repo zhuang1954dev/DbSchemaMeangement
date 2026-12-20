@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DbSchemaManager · 比對並更新 · 草稿 v2</title>
+<link rel="stylesheet" href="common.css">
+</head>
+<body data-page="compare">
+<div class="app">
+<aside class="sidebar" id="sidebar"></aside>
+
+<main class="main">
+  <header class="topbar" id="topbar"></header>
+
+  <div class="content">
+
+  <!-- ===== 比對並更新 ===== -->
+  <section class="page active" id="compare">
+    <h1 class="heading">比對並更新</h1>
+    <div class="description">把「基準」的結構套用到「目標」。</div>
+    <div class="stepper" id="cStepper"></div>
+
+    <!-- step 1 -->
+    <div class="stepview" id="c1">
+      <div class="panel"><div class="panel-body">
+        <div class="sources">
+          <div class="source">
+            <div class="source-top"><span class="tag">基準</span>要套用的結構</div>
+            <label>來源類型</label>
+            <select id="typeA" onchange="fillSource('A')"></select>
+            <label>選擇來源</label>
+            <select id="valueA" onchange="hintSource('A')"></select>
+            <div class="hint" id="hintA"></div><div id="pwA"></div>
+          </div>
+          <div class="swap"><button title="對調基準與目標" onclick="swapSources()">⇄</button></div>
+          <div class="source">
+            <div class="source-top"><span class="tag">目標</span>要被更新的一方</div>
+            <label>來源類型</label>
+            <select id="typeB" onchange="fillSource('B')"></select>
+            <label>選擇來源</label>
+            <select id="valueB" onchange="hintSource('B')"></select>
+            <div class="hint" id="hintB"></div><div id="pwB"></div>
+          </div>
+        </div>
+      </div></div>
+      <div class="step-actions">
+        <button class="btn" onclick="go('home')">← 返回首頁</button>
+        <button class="btn btn-primary" onclick="runCompare()">開始比對 →</button>
+      </div>
+    </div>
+
+    <!-- step 2 -->
+    <div class="stepview" id="c2">
+      <div class="notice" id="emptyHint" style="display:none;margin:0 0 16px;display:none;align-items:center;gap:12px">
+        <span style="flex:1">目標 YAML 資料夾為空，所有物件皆為新增。可按「全選」後加入收集清單，再執行「套用到 YAML」或「Commit」完成初次保存。</span>
+        <button class="btn btn-sm" onclick="toggleVisible(true)">全選</button>
+      </div>
+      <div class="dpanel">
+        <div class="dbar">
+          <span id="stats"></span>
+          <span class="lg" title="新增＝基準有、目標沒有　刪除＝目標有、基準沒有　修改＝兩邊不同">新增＝基準有、目標沒有　刪除＝目標有、基準沒有　修改＝兩邊不同</span>
+          <input type="text" id="q" placeholder="搜尋名稱或差異說明..." oninput="renderDiff()">
+          <select id="fKind" onchange="renderDiff()">
+            <option value="">全部差異</option><option>新增</option><option>刪除</option><option>修改</option>
+          </select>
+          <select id="fObj" onchange="renderDiff()">
+            <option value="">全部物件</option><option>Table</option><option>View</option><option>Procedure</option>
+            <option>Function</option><option>Trigger</option><option>Type</option>
+          </select>
+          <button class="btn btn-sm" onclick="toggleVisible(true)">全選</button>
+          <button class="btn btn-sm" onclick="toggleVisible(false)">取消</button>
+          <button class="btn btn-sm" onclick="expandAll(true)">展開</button>
+          <button class="btn btn-sm" onclick="expandAll(false)">收合</button>
+        </div>
+        <div class="dmain">
+          <div class="dtree" id="dtree"></div>
+          <div class="dsplit" id="dsplit" title="拖曳調整左右寬度"></div>
+          <div class="ddet" id="ddet"></div>
+        </div>
+      </div>
+      <div class="dwin" id="dwin">
+        <div class="wbar" id="dwinBar"><span id="dwinTitle">明細</span><span onclick="closeDetailWin()">✕</span></div>
+        <div class="ddet" id="dwinBody" style="min-width:0"></div>
+      </div>
+      <div class="step-actions">
+        <button class="btn" onclick="setStep('c',1)">← 重新選擇來源</button>
+        <span>
+          <span class="muted" style="font-size:12px;margin-right:10px">已收集 <strong id="count">0</strong> 個項目</span>
+          <button class="btn btn-primary" id="toSql" onclick="toSql()">下一步：收集清單與執行 →</button>
+        </span>
+      </div>
+    </div>
+
+    <!-- step 3 -->
+    <div class="stepview" id="c3">
+      <div class="panel">
+        <div class="panel-header"><strong>收集清單（<span id="colCount">0</span> 項）</strong>
+          <span style="display:flex;align-items:center;gap:10px"><span id="saveState" style="font-size:12px;white-space:nowrap"></span><input type="text" id="listName" placeholder="清單名稱" style="width:240px" oninput="renderOutput()"><button class="btn btn-primary" id="saveBtn" onclick="saveList()">暫存清單</button></span></div>
+        <div class="muted" style="font-size:11px;padding:10px 19px 0">拖曳 ⠿ 或按 ↑ ↓ 調整順序；所有功能都依此順序處理。清單變更後需重新暫存才能執行。</div>
+        <div class="panel-body"><table class="order"><thead><tr><th width="30"></th><th width="40">#</th><th>差異類型</th><th>物件</th><th>名稱</th><th width="130">操作</th></tr></thead><tbody id="orderBody"></tbody></table></div>
+      </div>
+      <div class="panel" id="warnPanel">
+        <div class="panel-header"><strong>警告</strong><span class="muted" style="font-size:11px" id="warnCount"></span></div>
+        <div class="panel-body" id="warnBody" style="padding-top:5px"></div>
+      </div>
+      <div class="panel">
+        <div class="panel-header"><strong>對收集清單執行</strong><span class="muted" style="font-size:11px">每個功能執行時各自選擇目標，可重複執行</span></div>
+        <div class="panel-body"><div class="notice" id="needSave" style="margin:0 0 14px">收集清單尚未暫存，請先按「暫存清單」。</div><div class="actions">
+          <button class="action act" onclick="openAction('sql')"><i>⤓</i><b>產生 SQL 檔案</b><span>選擇資料庫類型，輸出成單一檔案或每個項目一個檔案</span></button>
+          <button class="action act" onclick="openAction('exec')"><i>▶</i><b>執行更新</b><span>選擇資料庫連線，依清單順序執行；失敗時可還原到執行前狀態</span></button>
+          <button class="action act" onclick="openAction('apply')"><i>✎</i><b>套用到 YAML</b><span>選擇 YAML 資料夾，寫入清單中的物件定義</span></button>
+          <button class="action act" onclick="openAction('commit')"><i>⑂</i><b>Commit</b><span>套用到專案 YAML 並 commit 到 Git</span></button>
+        </div></div>
+      </div>
+      <div class="panel" id="resultPanel" style="display:none">
+        <div class="panel-header"><strong id="resultTitle">執行結果</strong><span id="resultSummary" style="font-size:12px"></span></div>
+        <div class="panel-body" id="resultBody"></div>
+      </div>
+      <div class="panel">
+        <div class="panel-header">
+          <strong>SQL 預覽</strong>
+          <button class="btn" onclick="toast('已複製 SQL')">複製</button>
+        </div>
+        <div class="panel-body">
+          <pre class="code" id="sqlText"></pre>
+        </div>
+      </div>
+      <div class="panel" id="skipPanel">
+        <div class="panel-header"><strong>未收集的項目</strong></div>
+        <div class="panel-body"><table><thead><tr><th>物件</th><th>名稱</th><th>原因</th></tr></thead><tbody id="skipBody"></tbody></table></div>
+      </div>
+      <div class="step-actions">
+        <button class="btn" onclick="setStep('c',2)">← 回到差異</button>
+<span></span>
+      </div>
+    </div>
+  </section>
+
+  </div>
+  <footer class="footer" id="footer"></footer>
+</main>
+</div>
+
+<!-- 功能執行視窗 -->
+<div class="modal-bg" id="actBg">
+  <div class="modal">
+    <h3 id="actTitle"></h3>
+    <div class="muted" style="font-size:12px" id="actDesc"></div>
+    <div class="field"><label id="actTargetLabel"></label><select id="actTarget" onchange="actChanged()"></select></div>
+    <div id="actExtra"></div>
+    <div class="modal-actions">
+      <button class="btn" onclick="closeAction()">取消</button>
+      <button class="btn btn-primary" id="actGo" onclick="runAction()"></button>
+    </div>
+  </div>
+</div>
+<script src="common.js"></script>
+<script src="compare-source.js"></script>
+<script src="compare-diff.js"></script>
+<script src="collection.js"></script>
+<script src="collection-actions.js"></script>
+<script>
+const loadId=+new URLSearchParams(location.search).get('load');
+if(loadId)loadSaved(loadId);else setStep('c',1);
+</script>
+</body>
+</html>

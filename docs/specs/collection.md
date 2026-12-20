@@ -1,6 +1,7 @@
 # 收集清單
 
 - 涉及模組：Application, Infrastructure.Files, App
+- 原型：[compare.html](../prototype/compare.html) 第三步（`collection.js`、`collection-actions.js`）、[home.html](../prototype/home.html) 暫存的收集清單
 
 ## 規格
 
