@@ -16,19 +16,10 @@
 - table 檔包含 columns、primaryKey、indexes、foreignKeys、constraints（`kind` 為 `check`、`default`、`unique`）。
 - view、stored procedure、function、trigger、type 的檔案只有 `name` 與 `definition`；`definition` 保存原始定義語法，多行時以 `|` 區塊原樣保存。
 
-- 匯出檔是單一 YAML 檔，內容與 YAML 資料夾相同：`database.yaml` 的欄位與各物件檔合併成一個檔案（`dbKind`、`tables`、`views`、`procedures`、`functions`、`triggers`、`types`）。
-- 匯出時可選擇加密；加密時整個檔案加密（AES-256-GCM，金鑰由密碼經 PBKDF2-SHA256 產生，[ADR 0006](../adr/0006-export-file-encryption-aes-gcm.md)），沒有加密時是純文字 YAML。
-- 忘記密碼就無法解密匯出檔。
-
 #### 情境：存檔時 schema 已沒有的物件
 - 前提：資料夾內已有 `tables/dbo.Customer.yaml`。
 - 操作：以不含 `dbo.Customer` 的 schema 存檔。
 - 結果：`tables/dbo.Customer.yaml` 被刪除；該類型已沒有任何物件時，資料夾一併移除。
-
-#### 情境：讀取加密的匯出檔
-- 前提：匯出檔已加密。
-- 操作：未提供密碼，或提供錯誤的密碼讀取。
-- 結果：未提供密碼時要求輸入密碼；密碼錯誤（或檔案已損毀）時回報「密碼錯誤」，不會得到部分結果。
 
 #### 情境：讀取沒有 database.yaml 的資料夾
 - 前提：資料夾不存在或是空的。

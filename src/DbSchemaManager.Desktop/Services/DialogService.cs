@@ -15,11 +15,4 @@ public sealed class DialogService(Func<Window> owner) : IDialogService
         new NewProjectDialog(create).ShowDialog<bool>(owner());
 
     public Task<string?> PickFolderAsync(string? currentPath) => FolderPicker.PickAsync(owner(), currentPath);
-
-    public Task<string?> PickFileAsync(string? currentPath) => FilePicker.PickAsync(owner(), currentPath);
-
-    public Task<ExportOptions?> AskExportOptionsAsync(string sourceName) =>
-        new ExportDialog(sourceName).ShowDialog<ExportOptions?>(owner());
-
-    public Task<string?> PickSaveFileAsync(string suggestedName) => FilePicker.PickSaveAsync(owner(), suggestedName);
 }

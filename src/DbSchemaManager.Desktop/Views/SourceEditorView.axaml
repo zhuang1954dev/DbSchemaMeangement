@@ -4,14 +4,6 @@
              xmlns:s="using:DbSchemaManager.Application.Settings"
              x:Class="DbSchemaManager.Desktop.Views.SourceEditorView"
              x:DataType="vm:SourceEditorViewModel">
-  <UserControl.Styles>
-    <Style Selector="SelectableTextBlock.export-status">
-      <Setter Property="Foreground" Value="#2f7a4b" />
-    </Style>
-    <Style Selector="SelectableTextBlock.export-status.failed">
-      <Setter Property="Foreground" Value="#a8453d" />
-    </Style>
-  </UserControl.Styles>
   <StackPanel>
     <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,0,0,6">
       <Border Background="{StaticResource AccentLightBrush}" CornerRadius="5" Padding="9,2">
@@ -97,18 +89,9 @@
       </Grid>
     </StackPanel>
 
-    <!-- 匯出檔 -->
-    <StackPanel IsVisible="{Binding IsExportFile}">
-      <TextBlock Classes="label" Text="匯出檔" />
-      <Grid ColumnDefinitions="*,8,Auto">
-        <TextBox Text="{Binding ExportPath}" PlaceholderText="匯出檔路徑" />
-        <Button Grid.Column="2" Content="選擇檔案…" Command="{Binding BrowseExportCommand}" />
-      </Grid>
-    </StackPanel>
-
     <!-- 密碼 -->
     <StackPanel IsVisible="{Binding ShowPasswordBox}">
-      <TextBlock Classes="label" Text="{Binding PasswordLabel}" />
+      <TextBlock Classes="label" Text="連線的密碼" />
       <TextBox Text="{Binding Password}" PasswordChar="●" PlaceholderText="第一次使用需要輸入" />
       <TextBlock Classes="muted" Margin="0,6,0,0" Text="密碼不會儲存，工具開著期間記住。" />
     </StackPanel>
@@ -116,14 +99,5 @@
       <TextBlock Text="✓ 密碼已輸入" Foreground="#2f7a4b" VerticalAlignment="Center" />
       <Button Content="重新輸入" Command="{Binding ReenterPasswordCommand}" />
     </StackPanel>
-
-    <!-- 匯出此來源 -->
-    <StackPanel Orientation="Horizontal" Spacing="10" Margin="0,14,0,0">
-      <Button Content="匯出此來源" Command="{Binding ExportCommand}" IsEnabled="{Binding !IsExporting}"
-              ToolTip.Tip="把目前所選來源的完整 schema 匯出成單一 YAML 檔，可選擇加密" />
-      <TextBlock Classes="muted" Text="匯出中…" VerticalAlignment="Center" IsVisible="{Binding IsExporting}" />
-    </StackPanel>
-    <SelectableTextBlock Margin="0,6,0,0" Text="{Binding ExportStatus}" TextWrapping="Wrap" FontSize="12"
-                         Classes="export-status" Classes.failed="{Binding ExportFailed}" IsVisible="{Binding ExportStatus.Length}" />
   </StackPanel>
 </UserControl>

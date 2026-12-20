@@ -9,7 +9,7 @@ using DbSchemaManager.Desktop.Services;
 namespace DbSchemaManager.Desktop.ViewModels;
 
 public sealed record CompareDependencies(
-    CompareService Compare, SchemaSourceLoader Loader, ExportService Export, ICollectionStore Collections);
+    CompareService Compare, SchemaSourceLoader Loader, ICollectionStore Collections);
 
 /// <summary>「比對並更新」：第一步選基準與目標、第二步檢視差異並勾選、第三步收集清單。</summary>
 public sealed partial class CompareViewModel : PageViewModel
@@ -27,8 +27,8 @@ public sealed partial class CompareViewModel : PageViewModel
         _deps = deps;
         _goHome = goHome;
         _projectId = project?.Id;
-        _baseSide = new SourceEditorViewModel("基準", "要套用的結構", project, deps.Loader, deps.Export, dialogs);
-        _targetSide = new SourceEditorViewModel("目標", "要被更新的一方", project, deps.Loader, deps.Export, dialogs);
+        _baseSide = new SourceEditorViewModel("基準", "要套用的結構", project, deps.Loader, dialogs);
+        _targetSide = new SourceEditorViewModel("目標", "要被更新的一方", project, deps.Loader, dialogs);
     }
 
     public override string Title => "比對並更新";
@@ -181,10 +181,6 @@ public sealed partial class CompareViewModel : PageViewModel
             Collection = new CollectionViewModel(
                 diff, _deps.Collections, _projectId, BaseSide.ToSaved()!, TargetSide.ToSaved()!, _identity, restored);
             Step = restored || Notice.Length > 0 ? 3 : 2;
-        }
-        catch (WrongPasswordException)
-        {
-            Error = "匯出檔密碼錯誤，不能比對";
         }
         catch (PasswordRequiredException)
         {

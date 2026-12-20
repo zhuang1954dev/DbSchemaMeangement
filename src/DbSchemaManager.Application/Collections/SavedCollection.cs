@@ -9,7 +9,6 @@ public enum SourceType
     TempConnection,
     ProjectFolder,
     OtherFolder,
-    ExportFile,
 }
 
 /// <summary>暫存清單記錄的比對來源；不含密碼。</summary>
@@ -23,7 +22,7 @@ public sealed record SavedSource
     /// <summary>臨時指定的連線：記錄完整的連線設定。</summary>
     public ConnectionSettings? Connection { get; init; }
 
-    /// <summary>其他 YAML 資料夾或匯出檔的路徑。</summary>
+    /// <summary>其他 YAML 資料夾的路徑。</summary>
     public string Path { get; init; } = "";
 
     /// <summary>首頁「基準 → 目標」欄顯示的名稱。</summary>

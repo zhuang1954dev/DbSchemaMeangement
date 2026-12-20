@@ -28,34 +28,11 @@ public class CompareServiceTests
         public DatabaseSchema? Read(string folder) => schemas.GetValueOrDefault(folder);
     }
 
-    private sealed class FakeExports(Dictionary<string, (DatabaseSchema Schema, string? Password)> files) : ISchemaExportStore
-    {
-        public void Write(string path, DatabaseSchema schema, string? password) => files[path] = (schema, password);
-        public bool IsEncrypted(string path) => files[path].Password is not null;
-
-        public DatabaseSchema Read(string path, string? password)
-        {
-            var (schema, expected) = files[path];
-            if (expected is null)
-            {
-                return schema;
-            }
-
-            if (string.IsNullOrEmpty(password))
-            {
-                throw new PasswordRequiredException();
-            }
-
-            return password == expected ? schema : throw new WrongPasswordException();
-        }
-    }
-
     private static DatabaseSchema WithTable(DatabaseKind kind, params string[] columns) => new(
         kind,
         Tables: [new Table("dbo.T", columns.Select(c => new Column(c, new ColumnType("int", GenericType.Int), false)).ToList())]);
 
     private readonly Dictionary<string, DatabaseSchema> _folders = [];
-    private readonly Dictionary<string, (DatabaseSchema, string?)> _exports = [];
     private readonly PasswordCache _passwords = new();
     private readonly ConnectionSettings _connection = new() { Name = "ERP", Kind = DatabaseKind.SqlServer };
 
@@ -63,7 +40,7 @@ public class CompareServiceTests
     {
         var reader = new FakeReader(DatabaseKind.SqlServer, read ?? ((_, _) => WithTable(DatabaseKind.SqlServer, "A", "B")));
         var folders = new FakeFolders(_folders);
-        return (new SchemaSourceLoader([reader], folders, new FakeExports(_exports), _passwords), reader);
+        return (new SchemaSourceLoader([reader], folders, _passwords), reader);
     }
 
     [Fact]
@@ -188,42 +165,15 @@ public class CompareServiceTests
     }
 
     [Fact]
-    public async Task Encrypted_export_needs_password_and_wrong_password_gives_no_result()
-    {
-        _exports["/a.yaml"] = (WithTable(DatabaseKind.SqlServer, "A"), "right");
-        var (loader, _) = Create();
-        var source = new ExportFileSource("/a.yaml");
-
-        Assert.True(loader.NeedsPassword(source));
-        await Assert.ThrowsAsync<PasswordRequiredException>(() => loader.LoadAsync(source, null));
-        await Assert.ThrowsAsync<WrongPasswordException>(() => loader.LoadAsync(source, "wrong"));
-        Assert.True(loader.NeedsPassword(source));
-
-        Assert.NotNull(await loader.LoadAsync(source, "right"));
-        Assert.False(loader.NeedsPassword(source));
-        Assert.NotNull(await loader.LoadAsync(source, null));
-    }
-
-    [Fact]
-    public async Task Unencrypted_export_never_asks_for_a_password()
-    {
-        _exports["/a.yaml"] = (WithTable(DatabaseKind.SqlServer, "A"), null);
-        var (loader, _) = Create();
-
-        Assert.False(loader.NeedsPassword(new ExportFileSource("/a.yaml")));
-        Assert.NotNull(await loader.LoadAsync(new ExportFileSource("/a.yaml"), null));
-    }
-
-    [Fact]
     public async Task Any_two_source_types_can_be_compared()
     {
         _folders["/yaml"] = WithTable(DatabaseKind.SqlServer, "A");
-        _exports["/a.yaml"] = (WithTable(DatabaseKind.SqlServer, "A", "B"), null);
+        _folders["/b"] = WithTable(DatabaseKind.SqlServer, "A", "B");
         var (loader, _) = Create();
         var service = new CompareService(loader);
 
-        var result = await service.CompareAsync(new ExportFileSource("/a.yaml"), new FolderSource("/yaml"), null, null);
-        var reverse = await service.CompareAsync(new FolderSource("/yaml"), new ExportFileSource("/a.yaml"), null, null);
+        var result = await service.CompareAsync(new FolderSource("/b"), new FolderSource("/yaml"), null, null);
+        var reverse = await service.CompareAsync(new FolderSource("/yaml"), new FolderSource("/b"), null, null);
 
         Assert.Equal(DifferenceKind.Added, result.Differences[1].Kind);
         Assert.Equal(DifferenceKind.Removed, reverse.Differences[1].Kind);
@@ -233,11 +183,11 @@ public class CompareServiceTests
     public async Task Different_kinds_compare_when_both_sides_are_yaml()
     {
         _folders["/yaml"] = WithTable(DatabaseKind.SqlServer, "A");
-        _exports["/a.yaml"] = (WithTable(DatabaseKind.Oracle, "A"), null);
+        _folders["/b"] = WithTable(DatabaseKind.Oracle, "A");
         var (loader, _) = Create();
 
         var result = await new CompareService(loader).CompareAsync(
-            new FolderSource("/yaml"), new ExportFileSource("/a.yaml"), null, null);
+            new FolderSource("/yaml"), new FolderSource("/b"), null, null);
 
         Assert.Equal((DatabaseKind.SqlServer, DatabaseKind.Oracle), (result.BaseKind, result.TargetKind));
     }
