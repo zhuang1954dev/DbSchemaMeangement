@@ -58,7 +58,7 @@
             <TextBlock Grid.Column="2" Classes="muted" Text="項目數" />
             <TextBlock Grid.Column="3" Classes="muted" Text="暫存時間" />
           </Grid>
-          <TextBlock Classes="muted" Margin="0,8,0,0" Text="尚無暫存的收集清單" IsVisible="{Binding HasNoSaved}" />
+          <TextBlock Classes="muted" Margin="0,8,0,0" Text="尚無暫存清單。在「比對並更新」第 ③ 步按「暫存清單」即可保存。" IsVisible="{Binding HasNoSaved}" />
           <ItemsControl ItemsSource="{Binding SavedCollections}">
             <ItemsControl.ItemTemplate>
               <DataTemplate x:DataType="vm:SavedCollectionRow">

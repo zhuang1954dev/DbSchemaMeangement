@@ -151,6 +151,13 @@ public sealed partial class SourceEditorViewModel : ObservableObject
     [ObservableProperty] private bool _showPasswordBox;
     [ObservableProperty] private bool _passwordRemembered;
 
+    /// <summary>密碼欄的連線名稱：專案的連線為連線名稱，手動輸入為「臨時連線」。</summary>
+    private string PasswordConnectionName => IsProjectConnection ? SelectedConnection?.Name ?? "" : "臨時連線";
+
+    public string PasswordLabel => $"{PasswordConnectionName} 的密碼";
+
+    public string PasswordRememberedText => $"✓ 已輸入 {PasswordConnectionName} 的密碼（工具開著期間記住）";
+
     partial void OnSelectedTypeChanged(SourceType value)
     {
         Password = "";
@@ -166,6 +173,8 @@ public sealed partial class SourceEditorViewModel : ObservableObject
         var isDatabase = SelectedType is SourceType.ProjectConnection or SourceType.TempConnection;
         ShowPasswordBox = source is null ? isDatabase : _loader.NeedsPassword(source);
         PasswordRemembered = source is not null && _loader.HasPassword(source);
+        OnPropertyChanged(nameof(PasswordLabel));
+        OnPropertyChanged(nameof(PasswordRememberedText));
     }
 
     [RelayCommand]

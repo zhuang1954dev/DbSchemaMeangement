@@ -37,7 +37,8 @@ public sealed partial class CompareViewModel : PageViewModel
     [ObservableProperty] private SourceEditorViewModel _targetSide;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsStep1), nameof(IsStep2), nameof(IsStep3), nameof(FillsHeight))]
+    [NotifyPropertyChangedFor(nameof(IsStep1), nameof(IsStep2), nameof(IsStep3), nameof(FillsHeight),
+        nameof(IsStep1Done), nameof(IsStep2Done), nameof(StepMark1), nameof(StepMark2))]
     private int _step = 1;
 
     [ObservableProperty] private DiffViewModel? _diff;
@@ -49,6 +50,12 @@ public sealed partial class CompareViewModel : PageViewModel
     public bool IsStep1 => Step == 1;
     public bool IsStep2 => Step == 2;
     public bool IsStep3 => Step == 3;
+
+    // 步驟列：目前步驟之前的步驟顯示 ✓
+    public bool IsStep1Done => Step > 1;
+    public bool IsStep2Done => Step > 2;
+    public string StepMark1 => IsStep1Done ? "✓" : "1";
+    public string StepMark2 => IsStep2Done ? "✓" : "2";
 
     public override bool FillsHeight => IsStep2;
 
