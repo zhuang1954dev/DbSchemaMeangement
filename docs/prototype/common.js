@@ -52,13 +52,15 @@ function askPw(conn,cb){pwConn=conn;pwCb=cb;document.getElementById('pwTitle').t
 function closePw(ok){if(ok){if(!document.getElementById('pwIn').value){toast('請輸入密碼');return;}PW.add(pwConn);}
   document.getElementById('pwBg').classList.remove('show');if(ok&&pwCb)pwCb();pwCb=null;}
 const connName=v=>v.split(' · ')[0];
+const isDbSrc=s=>s.info[1]==='db'||s.info[1]==='manual';
+const srcConn=s=>s.info[1]==='manual'?'臨時連線':connName(s.val);
 function pwField(conn,id){
   if(PW.has(conn))return `<div class="hint saved">✓ 已輸入 ${conn} 的密碼（工具開著期間記住）　<a href="#" onclick="PW.delete('${conn}');${id.startsWith('pw')?`renderPw('${id.slice(-1)}')`:'actChanged()'};return false" style="color:var(--accent)">重新輸入</a></div>`;
   return `<label>${conn} 的密碼</label><input type="password" id="${id}In" placeholder="第一次連線需要輸入" ${id==='actPw'?'oninput="checkConfirm()"':''}>`;
 }
 function renderPw(side){
   const s=srcOf(side),el=document.getElementById('pw'+side);if(!el)return;
-  el.innerHTML=s.info[1]==='db'?pwField(connName(s.val),'pw'+side):'';
+  el.innerHTML=isDbSrc(s)?pwField(srcConn(s),'pw'+side):'';
 }
 function takePw(conn,id){
   if(PW.has(conn))return true;

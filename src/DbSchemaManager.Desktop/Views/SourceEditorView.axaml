@@ -1,7 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:DbSchemaManager.Desktop.ViewModels"
-             xmlns:s="using:DbSchemaManager.Application.Settings"
              x:Class="DbSchemaManager.Desktop.Views.SourceEditorView"
              x:DataType="vm:SourceEditorViewModel">
   <StackPanel>
@@ -13,27 +12,23 @@
     </StackPanel>
 
     <TextBlock Classes="label" Text="來源類型" />
-    <ComboBox ItemsSource="{Binding Types}" SelectedItem="{Binding SelectedType}" HorizontalAlignment="Stretch">
+    <ComboBox ItemsSource="{Binding Categories}" SelectedItem="{Binding SelectedCategory}" HorizontalAlignment="Stretch">
       <ComboBox.ItemTemplate>
-        <DataTemplate x:DataType="vm:SourceTypeOption">
+        <DataTemplate x:DataType="vm:SourceCategoryOption">
           <TextBlock Text="{Binding Label}" />
         </DataTemplate>
       </ComboBox.ItemTemplate>
     </ComboBox>
 
-    <!-- 專案的連線 -->
-    <StackPanel IsVisible="{Binding IsProjectConnection}">
-      <TextBlock Classes="label" Text="選擇連線" />
-      <ComboBox ItemsSource="{Binding Connections}" SelectedItem="{Binding SelectedConnection}" HorizontalAlignment="Stretch">
-        <ComboBox.ItemTemplate>
-          <DataTemplate x:DataType="s:ConnectionSettings">
-            <TextBlock Text="{Binding Name}" />
-          </DataTemplate>
-        </ComboBox.ItemTemplate>
-      </ComboBox>
-      <TextBlock Classes="muted" Margin="0,6,0,0" Text="專案還沒有連線，請先到「資料庫連線」新增。"
-                 IsVisible="{Binding !Connections.Count}" />
-    </StackPanel>
+    <TextBlock Classes="label" Text="選擇來源" />
+    <ComboBox ItemsSource="{Binding Choices}" SelectedItem="{Binding SelectedChoice}" HorizontalAlignment="Stretch">
+      <ComboBox.ItemTemplate>
+        <DataTemplate x:DataType="vm:SourceChoice">
+          <TextBlock Text="{Binding Label}" />
+        </DataTemplate>
+      </ComboBox.ItemTemplate>
+    </ComboBox>
+    <TextBlock Classes="muted" Margin="0,8,0,0" Text="{Binding Hint}" TextWrapping="Wrap" IsVisible="{Binding HasHint}" />
 
     <!-- 臨時連線 -->
     <StackPanel IsVisible="{Binding IsTempConnection}">
@@ -72,12 +67,6 @@
       <CheckBox Margin="0,8,0,0" IsChecked="{Binding TempTrustServerCertificate}" IsVisible="{Binding IsTempSqlServer}"
                 Content="信任伺服器憑證" />
       <TextBlock Classes="muted" Margin="0,6,0,0" Text="臨時連線不會存進任何專案，關閉工具後就清除。" />
-    </StackPanel>
-
-    <!-- 專案的 YAML 資料夾 -->
-    <StackPanel IsVisible="{Binding IsProjectFolder}">
-      <TextBlock Classes="label" Text="YAML 資料夾" />
-      <TextBlock Text="{Binding ProjectFolder}" TextWrapping="Wrap" />
     </StackPanel>
 
     <!-- 其他 YAML 資料夾 -->

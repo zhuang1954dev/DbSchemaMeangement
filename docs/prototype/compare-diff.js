@@ -156,7 +156,7 @@ function runCompare(keepSel){
   const a=srcOf('A'),b=srcOf('B');
   if(a.val===b.val){toast('基準與目標不能相同');return;}
   for(const [side,src] of [['A',a],['B',b]]){
-    if(src.info[1]==='db'&&!takePw(connName(src.val),'pw'+side)){if(!keepSel){toast('請輸入 '+connName(src.val)+' 的密碼');return;}}
+    if(isDbSrc(src)&&!takePw(srcConn(src),'pw'+side)){if(!keepSel){toast('請輸入 '+srcConn(src)+' 的密碼');return;}}
   }
   renderPw('A');renderPw('B');
   if(useDataset()&&!keepSel){order=[];DIFF.forEach(d=>d.on=false);}

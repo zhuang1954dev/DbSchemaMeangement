@@ -9,7 +9,11 @@ using DbSchemaManager.Domain;
 
 namespace DbSchemaManager.Desktop.ViewModels;
 
-public sealed record SourceTypeOption(SourceType Type, string Label);
+/// <summary>第一層「來源類型」：實際資料庫或 YAML 資料夾。</summary>
+public sealed record SourceCategoryOption(bool IsDatabase, string Label);
+
+/// <summary>第二層「選擇來源」：專案的連線、手動輸入、目前專案 YAML 或指定其他資料夾。</summary>
+public sealed record SourceChoice(string Label, SourceType Type, ConnectionSettings? Connection = null);
 
 /// <summary>比對第一步其中一側（基準或目標）的來源選擇。</summary>
 public sealed partial class SourceEditorViewModel : ObservableObject
@@ -29,23 +33,22 @@ public sealed partial class SourceEditorViewModel : ObservableObject
         _tag = tag;
         Description = description;
 
-        var types = new List<SourceTypeOption>();
-        if (project is not null)
-        {
-            types.Add(new(SourceType.ProjectConnection, "專案的資料庫連線"));
-        }
-
-        types.Add(new(SourceType.TempConnection, "臨時指定的資料庫連線"));
-        if (project is not null)
-        {
-            types.Add(new(SourceType.ProjectFolder, "專案的 YAML 資料夾"));
-        }
-
-        types.Add(new(SourceType.OtherFolder, "其他 YAML 資料夾"));
-        Types = types;
-        _selectedType = types[0];
         Connections = project?.Connections ?? [];
-        _selectedConnection = Connections.FirstOrDefault();
+        var db = Connections.Select(c => new SourceChoice(c.Name, SourceType.ProjectConnection, c)).ToList();
+        db.Add(new("手動輸入...", SourceType.TempConnection));
+        var yaml = new List<SourceChoice>();
+        if (project is not null)
+        {
+            yaml.Add(new("目前專案 YAML", SourceType.ProjectFolder));
+        }
+
+        yaml.Add(new("指定其他資料夾...", SourceType.OtherFolder));
+        _databaseChoices = db;
+        _yamlChoices = yaml;
+        _selectedCategory = Categories[0];
+        _selectedChoice = db[0];
+        _selectedType = db[0].Type;
+        _selectedConnection = db[0].Connection;
         RefreshPassword();
     }
 
@@ -53,23 +56,64 @@ public sealed partial class SourceEditorViewModel : ObservableObject
 
     [ObservableProperty] private string _tag;
 
-    public IReadOnlyList<SourceTypeOption> Types { get; }
+    public IReadOnlyList<SourceCategoryOption> Categories { get; } =
+        [new(true, "實際資料庫"), new(false, "YAML 資料夾")];
+
+    private readonly IReadOnlyList<SourceChoice> _databaseChoices;
+    private readonly IReadOnlyList<SourceChoice> _yamlChoices;
 
     public IReadOnlyList<ConnectionSettings> Connections { get; }
 
+    [ObservableProperty] private SourceCategoryOption _selectedCategory;
+
+    public IReadOnlyList<SourceChoice> Choices => SelectedCategory.IsDatabase ? _databaseChoices : _yamlChoices;
+
+    [ObservableProperty] private SourceChoice? _selectedChoice;
+
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsProjectConnection), nameof(IsTempConnection), nameof(IsProjectFolder),
-        nameof(IsOtherFolder))]
-    private SourceTypeOption _selectedType;
+        nameof(IsOtherFolder), nameof(Hint), nameof(HasHint))]
+    private SourceType _selectedType;
 
-    public bool IsProjectConnection => SelectedType.Type == SourceType.ProjectConnection;
-    public bool IsTempConnection => SelectedType.Type == SourceType.TempConnection;
-    public bool IsProjectFolder => SelectedType.Type == SourceType.ProjectFolder;
-    public bool IsOtherFolder => SelectedType.Type == SourceType.OtherFolder;
+    public bool IsProjectConnection => SelectedType == SourceType.ProjectConnection;
+    public bool IsTempConnection => SelectedType == SourceType.TempConnection;
+    public bool IsProjectFolder => SelectedType == SourceType.ProjectFolder;
+    public bool IsOtherFolder => SelectedType == SourceType.OtherFolder;
+
+    /// <summary>「選擇來源」下方的說明：專案連線的資料庫種類，或專案 YAML 資料夾的位置。</summary>
+    public string Hint => SelectedType switch
+    {
+        SourceType.ProjectConnection when SelectedConnection is { } c =>
+            "資料庫：" + (Kinds.FirstOrDefault(k => k.Kind == c.Kind)?.Label ?? c.Kind.ToString()),
+        SourceType.ProjectFolder => "位置：" + ProjectFolder,
+        _ => "",
+    };
+
+    public bool HasHint => Hint.Length > 0;
+
+    partial void OnSelectedCategoryChanged(SourceCategoryOption value)
+    {
+        // 先換清單再選第一項：ComboBox 換清單時會清除選取
+        OnPropertyChanged(nameof(Choices));
+        SelectedChoice = Choices[0];
+    }
+
+    partial void OnSelectedChoiceChanged(SourceChoice? value)
+    {
+        if (value is null)
+        {
+            return;
+        }
+
+        SelectedConnection = value.Connection;
+        SelectedType = value.Type;
+    }
 
     public string ProjectFolder => _project?.YamlFolder ?? "";
 
-    [ObservableProperty] private ConnectionSettings? _selectedConnection;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Hint), nameof(HasHint))]
+    private ConnectionSettings? _selectedConnection;
     [ObservableProperty] private string _folderPath = "";
 
     // 臨時連線
@@ -107,7 +151,7 @@ public sealed partial class SourceEditorViewModel : ObservableObject
     [ObservableProperty] private bool _showPasswordBox;
     [ObservableProperty] private bool _passwordRemembered;
 
-    partial void OnSelectedTypeChanged(SourceTypeOption value)
+    partial void OnSelectedTypeChanged(SourceType value)
     {
         Password = "";
         RefreshPassword();
@@ -119,7 +163,7 @@ public sealed partial class SourceEditorViewModel : ObservableObject
     public void RefreshPassword()
     {
         var source = TryBuildSource(out _);
-        var isDatabase = SelectedType.Type is SourceType.ProjectConnection or SourceType.TempConnection;
+        var isDatabase = SelectedType is SourceType.ProjectConnection or SourceType.TempConnection;
         ShowPasswordBox = source is null ? isDatabase : _loader.NeedsPassword(source);
         PasswordRemembered = source is not null && _loader.HasPassword(source);
     }
@@ -149,7 +193,7 @@ public sealed partial class SourceEditorViewModel : ObservableObject
     public SchemaSource? TryBuildSource(out string error)
     {
         error = "";
-        switch (SelectedType.Type)
+        switch (SelectedType)
         {
             case SourceType.ProjectConnection:
                 if (SelectedConnection is null)
@@ -216,7 +260,7 @@ public sealed partial class SourceEditorViewModel : ObservableObject
 
         return new SavedSource
         {
-            Type = SelectedType.Type,
+            Type = SelectedType,
             ConnectionId = IsProjectConnection ? SelectedConnection?.Id : null,
             Connection = IsTempConnection ? ((DatabaseSource)source).Connection : null,
             Path = source is FolderSource f && IsOtherFolder ? f.Path : "",
@@ -227,24 +271,22 @@ public sealed partial class SourceEditorViewModel : ObservableObject
     /// <summary>還原暫存清單記錄的來源；無法還原時（例如專案已沒有該連線）回傳原因。</summary>
     public string? Apply(SavedSource saved)
     {
-        var type = Types.FirstOrDefault(t => t.Type == saved.Type);
-        if (type is null)
+        if (_project is null && saved.Type is SourceType.ProjectConnection or SourceType.ProjectFolder)
         {
             return "目前沒有選擇專案，不能使用專案的連線或 YAML 資料夾";
         }
 
-        SelectedType = type;
+        var choice = _databaseChoices.Concat(_yamlChoices).FirstOrDefault(c => c.Type == saved.Type
+            && (saved.Type != SourceType.ProjectConnection || c.Connection?.Id == saved.ConnectionId));
+        if (choice is null)
+        {
+            return $"專案已沒有連線「{saved.DisplayName}」";
+        }
+
+        SelectedCategory = Categories[_databaseChoices.Contains(choice) ? 0 : 1];
+        SelectedChoice = choice;
         switch (saved.Type)
         {
-            case SourceType.ProjectConnection:
-                SelectedConnection = Connections.FirstOrDefault(c => c.Id == saved.ConnectionId);
-                if (SelectedConnection is null)
-                {
-                    return $"專案已沒有連線「{saved.DisplayName}」";
-                }
-
-                break;
-
             case SourceType.TempConnection when saved.Connection is { } c:
                 _tempConnectionId = c.Id;
                 TempKind = Kinds.FirstOrDefault(k => k.Kind == c.Kind) ?? Kinds[0];
@@ -266,7 +308,7 @@ public sealed partial class SourceEditorViewModel : ObservableObject
     }
 
     /// <summary>顯示在比對結果上方與錯誤訊息中的來源名稱。</summary>
-    public string DisplayName => SelectedType.Type switch
+    public string DisplayName => SelectedType switch
     {
         SourceType.ProjectConnection => $"連線 {SelectedConnection?.Name}",
         SourceType.TempConnection => $"臨時連線 {TempHost}/{TempDatabase}",
