@@ -28,7 +28,6 @@ repo：DbSchemaMeangement
 - 依賴方向：App、Infrastructure → Application → Domain；Domain 不引用外部套件。
 - 每個資料庫的 Infrastructure 專案只引用該資料庫的 driver。例如 `Infrastructure.PostgreSql` 只引用 PostgreSQL 的 driver，不引用 SQL Server 的 driver。（[ADR 0003](docs/adr/0003-dotnet-avalonia-clean-architecture.md)）
 - schema YAML 不得寫入連線資訊（主機、帳號、密碼）。
-- 第一版發布前，不處理、也不詢問舊資料與相容性問題。
 
 ## Issue 設定
 
