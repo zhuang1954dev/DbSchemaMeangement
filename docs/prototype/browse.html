@@ -61,6 +61,8 @@
     <div class="field"><label>資料庫連線</label><select id="baseConn" onchange="renderBasePw()">
       <option>ERP Production · SQL Server</option><option>ERP Development · PostgreSQL</option><option>CRM · MySQL</option></select></div>
     <div class="field" id="basePw"></div>
+    <!-- 失敗時視窗不關閉，顯示錯誤訊息；YAML 資料夾不寫入任何檔案 -->
+    <div class="notice red" id="baseErr" style="display:none"></div>
     <div class="modal-actions">
       <button class="btn" onclick="document.getElementById('baseBg').classList.remove('show')">取消</button>
       <button class="btn btn-primary" onclick="createBase()">建立</button>
@@ -75,10 +77,12 @@ function renderBrowse(){
   document.getElementById('browseLayout').style.display=isEmpty()?'none':'';
 }
 function renderBasePw(){document.getElementById('basePw').innerHTML=pwField(connName(document.getElementById('baseConn').value),'basePw');}
-function openBase(){renderBasePw();document.getElementById('baseBg').classList.add('show');}
+function openBase(){renderBasePw();document.getElementById('baseErr').style.display='none';document.getElementById('baseBg').classList.add('show');}
 function createBase(){
-  const conn=connName(document.getElementById('baseConn').value);
+  const v=document.getElementById('baseConn').value,conn=connName(v),err=document.getElementById('baseErr');
   if(!takePw(conn,'basePw')){toast('請輸入 '+conn+' 的密碼');return;}
+  // 連線失敗、密碼錯誤或還不能讀取的資料庫：以 PostgreSQL、MySQL 示範
+  if(/PostgreSQL|MySQL/.test(v)){err.textContent='尚未支援讀取這種資料庫的 schema';err.style.display='';return;}
   document.getElementById('baseBg').classList.remove('show');
   history.replaceState(null,'',location.pathname);renderBrowse();
   toast('已從 '+conn+' 建立基準版 YAML（24 個 table、8 個 view…）');

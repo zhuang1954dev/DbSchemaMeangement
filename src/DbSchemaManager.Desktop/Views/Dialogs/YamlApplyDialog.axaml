@@ -11,7 +11,7 @@
     </Style>
   </Window.Styles>
   <StackPanel Margin="22">
-    <TextBlock Text="{Binding Title}" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,14" />
+    <TextBlock Text="{Binding Title}" FontSize="{DynamicResource Fs16}" FontWeight="SemiBold" Margin="0,0,0,14" />
     <TextBlock Classes="muted" Text="{Binding Description}" TextWrapping="Wrap" />
     <TextBlock Classes="label" Text="{Binding FolderLabel}" />
     <ComboBox ItemsSource="{Binding Folders}" SelectedItem="{Binding SelectedFolder}" HorizontalAlignment="Stretch">
@@ -31,8 +31,8 @@
       <StackPanel>
         <Border Background="#faf9f7" BorderBrush="#f0eee9" BorderThickness="0,0,0,1" Padding="12,8">
           <Grid ColumnDefinitions="*,90">
-            <TextBlock Grid.Column="0" Classes="muted" FontSize="12" Text="檔案" />
-            <TextBlock Grid.Column="1" Classes="muted" FontSize="12" Text="狀態" />
+            <TextBlock Grid.Column="0" Classes="muted" FontSize="{DynamicResource Fs12}" Text="檔案" />
+            <TextBlock Grid.Column="1" Classes="muted" FontSize="{DynamicResource Fs12}" Text="狀態" />
           </Grid>
         </Border>
         <ScrollViewer MaxHeight="200">
@@ -41,8 +41,8 @@
               <DataTemplate x:DataType="vm:FileChangeRow">
                 <Border BorderBrush="#f0eee9" BorderThickness="0,1,0,0" Padding="12,7">
                   <Grid ColumnDefinitions="*,90">
-                    <TextBlock Grid.Column="0" Text="{Binding Path}" FontSize="13" TextTrimming="CharacterEllipsis" />
-                    <TextBlock Grid.Column="1" Text="{Binding Status}" FontSize="13"
+                    <TextBlock Grid.Column="0" Text="{Binding Path}" FontSize="{DynamicResource Fs13}" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Grid.Column="1" Text="{Binding Status}" FontSize="{DynamicResource Fs13}"
                                Classes.ok="{Binding IsOk}" Classes.ng="{Binding IsNg}" Classes.warn="{Binding IsWarn}" />
                   </Grid>
                 </Border>

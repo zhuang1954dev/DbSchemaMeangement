@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.Input;
 using DbSchemaManager.Application.Browse;
 using DbSchemaManager.Application.Schemas;
 using DbSchemaManager.Application.Settings;
+using DbSchemaManager.Desktop.Services;
 using DbSchemaManager.Domain.Schema;
 
 namespace DbSchemaManager.Desktop.ViewModels;
@@ -37,11 +38,20 @@ public sealed partial class BrowseObjectRow(string kind, string fullName, Table?
 public sealed partial class BrowseViewModel : PageViewModel
 {
     private readonly HashSet<string> _expanded = ["Tables"];
+    private readonly ProjectSettings? _project;
+    private readonly ISchemaFolderStore _folders;
+    private readonly BaselineYamlService _baseline;
+    private readonly IDialogService _dialogs;
     private DatabaseSchema? _schema;
     private BrowseObjectRow? _selected;
 
-    public BrowseViewModel(ProjectSettings? project, ISchemaFolderStore folders)
+    public BrowseViewModel(
+        ProjectSettings? project, ISchemaFolderStore folders, BaselineYamlService baseline, IDialogService dialogs)
     {
+        _project = project;
+        _folders = folders;
+        _baseline = baseline;
+        _dialogs = dialogs;
         if (project is null)
         {
             Message = "尚未選擇專案";
@@ -54,17 +64,25 @@ public sealed partial class BrowseViewModel : PageViewModel
             return;
         }
 
-        _ = LoadAsync(project.YamlFolder, folders);
+        _ = LoadAsync();
     }
 
     public override string Title => "瀏覽 Schema";
 
-    [ObservableProperty] private string _message = "讀取中…";
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasPlainMessage))]
+    private string _message = "讀取中…";
+
+    /// <summary>YAML 資料夾還沒有 schema：可以從資料庫建立基準版 YAML。</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasPlainMessage))]
+    private bool _isEmptySchema;
     [ObservableProperty] private ObservableCollection<BrowseRow> _rows = [];
     [ObservableProperty] private string _selectedTitle = "";
     [ObservableProperty] private IReadOnlyList<BrowseColumn>? _columns;
 
     public bool HasMessage => Message.Length > 0;
+    public bool HasPlainMessage => HasMessage && !IsEmptySchema;
     public bool HasSelection => SelectedTitle.Length > 0;
     public bool HasColumns => Columns is not null;
     public bool IsNotTable => HasSelection && !HasColumns;
@@ -83,11 +101,13 @@ public sealed partial class BrowseViewModel : PageViewModel
         OnPropertyChanged(nameof(IsNotTable));
     }
 
-    private async Task LoadAsync(string folder, ISchemaFolderStore folders)
+    private async Task LoadAsync()
     {
+        IsEmptySchema = false;
         try
         {
-            _schema = await Task.Run(() => folders.Read(folder));
+            var folder = _project!.YamlFolder;
+            _schema = await Task.Run(() => _folders.Read(folder));
         }
         catch (Exception ex)
         {
@@ -98,6 +118,7 @@ public sealed partial class BrowseViewModel : PageViewModel
         if (_schema is null)
         {
             Message = "YAML 資料夾還沒有 schema。請以資料庫為基準、專案 YAML 為目標進行比對，把結構存進 YAML。";
+            IsEmptySchema = true;
             return;
         }
 
@@ -106,6 +127,20 @@ public sealed partial class BrowseViewModel : PageViewModel
         if (Rows.OfType<BrowseObjectRow>().FirstOrDefault() is { } first)
         {
             Select(first);
+        }
+    }
+
+    [RelayCommand]
+    private async Task CreateBaselineAsync()
+    {
+        if (!IsEmptySchema || _project is null)
+        {
+            return;
+        }
+
+        if (await _dialogs.ShowBaselineYamlAsync(new BaselineYamlDialogViewModel(_baseline, _project)))
+        {
+            await LoadAsync();
         }
     }
 

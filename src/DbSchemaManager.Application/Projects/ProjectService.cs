@@ -22,6 +22,11 @@ public sealed class ProjectService
 
     public bool SidebarCollapsed => _settings.SidebarCollapsed;
 
+    public const int MinTextSize = 10;
+    public const int MaxTextSize = 100;
+
+    public int TextSize => Math.Clamp(_settings.TextSize, MinTextSize, MaxTextSize);
+
     public ProjectSettings CreateProject(string name, string yamlFolder)
     {
         var project = new ProjectSettings { Name = RequireName(name), YamlFolder = PrepareFolder(yamlFolder) };
@@ -83,6 +88,12 @@ public sealed class ProjectService
     public void SetSidebarCollapsed(bool collapsed)
     {
         _settings.SidebarCollapsed = collapsed;
+        Save();
+    }
+
+    public void SetTextSize(int percent)
+    {
+        _settings.TextSize = Math.Clamp(percent, MinTextSize, MaxTextSize);
         Save();
     }
 

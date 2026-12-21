@@ -13,13 +13,13 @@
         <StackPanel Spacing="8">
           <Border Width="38" Height="38" CornerRadius="10" Background="{StaticResource AccentLightBrush}"
                   HorizontalAlignment="Left" Margin="0,0,0,6">
-            <TextBlock Text="⇄" FontSize="19" Foreground="{StaticResource AccentBrush}"
+            <TextBlock Text="⇄" FontSize="{DynamicResource Fs19}" Foreground="{StaticResource AccentBrush}"
                        HorizontalAlignment="Center" VerticalAlignment="Center" />
           </Border>
-          <TextBlock Text="比對並更新" FontSize="16" FontWeight="SemiBold" />
+          <TextBlock Text="比對並更新" FontSize="{DynamicResource Fs16}" FontWeight="SemiBold" />
           <TextBlock Classes="muted" Text="比較兩個來源的結構，人工檢視並勾選差異，再產生 SQL、執行更新、套用到 YAML 或 Commit。" />
           <Border Background="#f6f4ef" CornerRadius="6" Padding="9,7">
-            <TextBlock Text="選基準與目標 → 檢視差異並勾選 → 收集清單與執行" FontSize="11" Foreground="#6f6c65" />
+            <TextBlock Text="選基準與目標 → 檢視差異並勾選 → 收集清單與執行" FontSize="{DynamicResource Fs11}" Foreground="#6f6c65" />
           </Border>
         </StackPanel>
       </Border>
@@ -29,13 +29,13 @@
         <StackPanel Spacing="8">
           <Border Width="38" Height="38" CornerRadius="10" Background="{StaticResource AccentLightBrush}"
                   HorizontalAlignment="Left" Margin="0,0,0,6">
-            <TextBlock Text="▤" FontSize="19" Foreground="{StaticResource AccentBrush}"
+            <TextBlock Text="▤" FontSize="{DynamicResource Fs19}" Foreground="{StaticResource AccentBrush}"
                        HorizontalAlignment="Center" VerticalAlignment="Center" />
           </Border>
-          <TextBlock Text="瀏覽 Schema" FontSize="16" FontWeight="SemiBold" />
+          <TextBlock Text="瀏覽 Schema" FontSize="{DynamicResource Fs16}" FontWeight="SemiBold" />
           <TextBlock Classes="muted" Text="瀏覽專案 YAML 保存的資料表、View、Procedure 等物件。" />
           <Border Background="#f6f4ef" CornerRadius="6" Padding="9,7">
-            <TextBlock Text="單一頁面" FontSize="11" Foreground="#6f6c65" />
+            <TextBlock Text="單一頁面" FontSize="{DynamicResource Fs11}" Foreground="#6f6c65" />
           </Border>
         </StackPanel>
       </Border>
@@ -46,7 +46,7 @@
       <StackPanel>
         <Border Classes="panel-header">
           <DockPanel>
-            <TextBlock DockPanel.Dock="Right" Classes="muted" FontSize="11" VerticalAlignment="Center"
+            <TextBlock DockPanel.Dock="Right" Classes="muted" FontSize="{DynamicResource Fs11}" VerticalAlignment="Center"
                        Text="載入後直接回到「收集清單與執行」" />
             <TextBlock Text="暫存的收集清單" FontWeight="SemiBold" />
           </DockPanel>
@@ -54,10 +54,10 @@
         <StackPanel Margin="19">
           <Border Background="#faf9f7" BorderBrush="#f0eee9" BorderThickness="0,0,0,1" Padding="12">
             <Grid ColumnDefinitions="*,*,70,130,130">
-              <TextBlock Grid.Column="0" Classes="muted" FontSize="12" Text="名稱" />
-              <TextBlock Grid.Column="1" Classes="muted" FontSize="12" Text="基準 → 目標" />
-              <TextBlock Grid.Column="2" Classes="muted" FontSize="12" Text="項目數" />
-              <TextBlock Grid.Column="3" Classes="muted" FontSize="12" Text="暫存時間" />
+              <TextBlock Grid.Column="0" Classes="muted" FontSize="{DynamicResource Fs12}" Text="名稱" />
+              <TextBlock Grid.Column="1" Classes="muted" FontSize="{DynamicResource Fs12}" Text="基準 → 目標" />
+              <TextBlock Grid.Column="2" Classes="muted" FontSize="{DynamicResource Fs12}" Text="項目數" />
+              <TextBlock Grid.Column="3" Classes="muted" FontSize="{DynamicResource Fs12}" Text="暫存時間" />
             </Grid>
           </Border>
           <TextBlock Classes="muted" Margin="12" Text="尚無暫存清單。在「比對並更新」第 ③ 步按「暫存清單」即可保存。" IsVisible="{Binding HasNoSaved}" />

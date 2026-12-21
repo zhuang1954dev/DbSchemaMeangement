@@ -1,3 +1,4 @@
+using DbSchemaManager.Application.Browse;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
 using DbSchemaManager.Desktop.Services;
@@ -24,8 +25,9 @@ public partial class App : Avalonia.Application
     {
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
-            var window = new MainWindow();
             var projects = new ProjectService(new JsonSettingsStore(JsonSettingsStore.DefaultPath()), new FolderCreator());
+            TextScale.Apply(Resources, projects.TextSize);
+            var window = new MainWindow();
             var passwords = new PasswordCache();
             var tester = new ConnectionTestService(
                 [new SqlServerConnectionTester(), new OracleConnectionTester()], passwords);
@@ -41,7 +43,16 @@ public partial class App : Avalonia.Application
                     [new SqlServerSqlExecutor()], [new OracleSqlExecutor()], new SqlFileWriter()),
                 passwords,
                 new YamlApplyService(folders, new GitService()));
-            window.DataContext = new MainWindowViewModel(projects, tester, compare, folders, new DialogService(() => window));
+            var main = new MainWindowViewModel(
+                projects, tester, compare, folders, new BaselineYamlService(loader, folders), new DialogService(() => window));
+            main.PropertyChanged += (_, e) =>
+            {
+                if (e.PropertyName == nameof(MainWindowViewModel.TextSize))
+                {
+                    TextScale.Apply(Resources, main.TextSize);
+                }
+            };
+            window.DataContext = main;
             desktop.MainWindow = window;
         }
 

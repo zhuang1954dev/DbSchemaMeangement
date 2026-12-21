@@ -22,7 +22,7 @@
       <Setter Property="BorderBrush" Value="#d9d6ce" />
     </Style>
     <Style Selector="Border.step-n TextBlock">
-      <Setter Property="FontSize" Value="12" />
+      <Setter Property="FontSize" Value="{DynamicResource Fs12}" />
       <Setter Property="HorizontalAlignment" Value="Center" />
       <Setter Property="VerticalAlignment" Value="Center" />
       <Setter Property="Foreground" Value="{StaticResource MutedBrush}" />
@@ -55,7 +55,7 @@
       <Setter Property="BorderBrush" Value="Transparent" />
     </Style>
     <Style Selector="TextBlock.step">
-      <Setter Property="FontSize" Value="13" />
+      <Setter Property="FontSize" Value="{DynamicResource Fs13}" />
       <Setter Property="VerticalAlignment" Value="Center" />
       <Setter Property="Foreground" Value="{StaticResource MutedBrush}" />
     </Style>
@@ -95,16 +95,16 @@
     </Style>
     <Style Selector="Button.action TextBlock.glyph">
       <Setter Property="Foreground" Value="{StaticResource AccentBrush}" />
-      <Setter Property="FontSize" Value="18" />
+      <Setter Property="FontSize" Value="{DynamicResource Fs18}" />
     </Style>
     <Style Selector="Button.action TextBlock.title">
-      <Setter Property="FontSize" Value="13" />
+      <Setter Property="FontSize" Value="{DynamicResource Fs13}" />
       <Setter Property="FontWeight" Value="Bold" />
       <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
       <Setter Property="Margin" Value="0,8,0,6" />
     </Style>
     <Style Selector="Button.action TextBlock.desc">
-      <Setter Property="FontSize" Value="11" />
+      <Setter Property="FontSize" Value="{DynamicResource Fs11}" />
       <Setter Property="Foreground" Value="{StaticResource MutedBrush}" />
       <Setter Property="LineHeight" Value="18" />
       <Setter Property="TextWrapping" Value="Wrap" />
@@ -176,7 +176,7 @@
       <Border Classes="panel">
         <Grid ColumnDefinitions="*,Auto,*" Margin="22">
           <ContentControl Content="{Binding BaseSide}" />
-          <Button Grid.Column="1" Content="⇄" Margin="14,70,14,0" VerticalAlignment="Top" FontSize="16"
+          <Button Grid.Column="1" Content="⇄" Margin="14,70,14,0" VerticalAlignment="Top" FontSize="{DynamicResource Fs16}"
                   ToolTip.Tip="對調基準與目標" Command="{Binding SwapCommand}" />
           <ContentControl Grid.Column="2" Content="{Binding TargetSide}" />
         </Grid>
@@ -256,7 +256,7 @@
                 <Button Content="收合" Command="{Binding CollapseAllCommand}" ToolTip.Tip="全部收合" />
               </StackPanel>
               <TextBox DockPanel.Dock="Right" Width="220" Margin="8,0,0,0" Text="{Binding Search}" PlaceholderText="搜尋名稱或差異說明..." />
-              <TextBlock Classes="muted" FontSize="11" VerticalAlignment="Center" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"
+              <TextBlock Classes="muted" FontSize="{DynamicResource Fs11}" VerticalAlignment="Center" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"
                          Text="新增＝基準有、目標沒有　刪除＝目標有、基準沒有　修改＝兩邊不同"
                          ToolTip.Tip="新增＝基準有、目標沒有　刪除＝目標有、基準沒有　修改＝兩邊不同" />
             </DockPanel>
@@ -293,7 +293,7 @@
                         <Button Classes="flat" Command="{Binding ToggleCommand}" Padding="2,0">
                           <StackPanel Orientation="Horizontal" Spacing="6">
                             <TextBlock Text="{Binding Title}" FontWeight="SemiBold" Classes.muted="{Binding !IsTop}" VerticalAlignment="Center" />
-                            <TextBlock Text="{Binding Count}" Classes="muted" FontSize="11" VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding Count}" Classes="muted" FontSize="{DynamicResource Fs11}" VerticalAlignment="Center" />
                           </StackPanel>
                         </Button>
                       </StackPanel>
@@ -308,15 +308,15 @@
                         <Button Classes="flat" Command="{Binding SelectCommand}" Padding="2,0">
                           <StackPanel Orientation="Horizontal" Spacing="6">
                             <TextBlock Text="{Binding Name}" FontWeight="SemiBold" Classes.muted="{Binding IsBlocked}" VerticalAlignment="Center" />
-                            <TextBlock Text="{Binding Count}" Classes="muted" FontSize="11" VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding Count}" Classes="muted" FontSize="{DynamicResource Fs11}" VerticalAlignment="Center" />
                             <Border Background="{Binding Kind.Background}" CornerRadius="9" Padding="6,0" VerticalAlignment="Center">
-                              <TextBlock Text="{Binding Kind.Text}" Foreground="{Binding Kind.Foreground}" FontSize="11" />
+                              <TextBlock Text="{Binding Kind.Text}" Foreground="{Binding Kind.Foreground}" FontSize="{DynamicResource Fs11}" />
                             </Border>
                             <Border BorderBrush="#e6b8b2" BorderThickness="1" CornerRadius="9" Padding="6,0" VerticalAlignment="Center"
                                     IsVisible="{Binding IsBlocked}" ToolTip.Tip="{Binding BlockedReason}">
-                              <TextBlock Text="{Binding BlockedTag}" Foreground="#a8453d" FontSize="11" />
+                              <TextBlock Text="{Binding BlockedTag}" Foreground="#a8453d" FontSize="{DynamicResource Fs11}" />
                             </Border>
-                            <TextBlock Text="{Binding Hint}" Classes="muted" FontSize="11" VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding Hint}" Classes="muted" FontSize="{DynamicResource Fs11}" VerticalAlignment="Center" />
                           </StackPanel>
                         </Button>
                       </StackPanel>
@@ -331,13 +331,13 @@
                           <StackPanel Orientation="Horizontal" Spacing="6">
                             <TextBlock Text="{Binding Name}" Classes.muted="{Binding IsBlocked}" VerticalAlignment="Center" />
                             <Border Background="{Binding Kind.Background}" CornerRadius="9" Padding="6,0" VerticalAlignment="Center">
-                              <TextBlock Text="{Binding Kind.Text}" Foreground="{Binding Kind.Foreground}" FontSize="11" />
+                              <TextBlock Text="{Binding Kind.Text}" Foreground="{Binding Kind.Foreground}" FontSize="{DynamicResource Fs11}" />
                             </Border>
                             <Border BorderBrush="#e6b8b2" BorderThickness="1" CornerRadius="9" Padding="6,0" VerticalAlignment="Center"
                                     IsVisible="{Binding IsBlocked}" ToolTip.Tip="{Binding BlockedReason}">
-                              <TextBlock Text="{Binding BlockedTag}" Foreground="#a8453d" FontSize="11" />
+                              <TextBlock Text="{Binding BlockedTag}" Foreground="#a8453d" FontSize="{DynamicResource Fs11}" />
                             </Border>
-                            <TextBlock Text="{Binding Hint}" Classes="muted" FontSize="11" VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding Hint}" Classes="muted" FontSize="{DynamicResource Fs11}" VerticalAlignment="Center" />
                           </StackPanel>
                         </Button>
                       </StackPanel>
@@ -387,7 +387,7 @@
           <Border Classes="panel-header">
             <DockPanel>
               <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="10">
-                <TextBlock Classes="save-state" Text="{Binding SaveState}" FontSize="12" VerticalAlignment="Center"
+                <TextBlock Classes="save-state" Text="{Binding SaveState}" FontSize="{DynamicResource Fs12}" VerticalAlignment="Center"
                            Classes.saved="{Binding IsSaved}" />
                 <TextBox Text="{Binding Name}" PlaceholderText="清單名稱" Width="240" />
                 <Button Classes="primary" Content="暫存清單" Command="{Binding SaveCommand}" IsEnabled="{Binding CanSave}" />
@@ -399,16 +399,16 @@
               </StackPanel>
             </DockPanel>
           </Border>
-          <TextBlock Classes="muted" FontSize="11" Margin="19,10,19,0"
+          <TextBlock Classes="muted" FontSize="{DynamicResource Fs11}" Margin="19,10,19,0"
                      Text="拖曳 ⠿ 或按 ↑ ↓ 調整順序；所有功能都依此順序處理。清單變更後需重新暫存才能執行。" />
           <StackPanel Margin="19">
             <Border Background="#faf9f7" BorderBrush="#f0eee9" BorderThickness="0,0,0,1" Padding="12">
               <Grid ColumnDefinitions="30,40,90,110,*,130">
-                <TextBlock Grid.Column="1" Classes="muted" FontSize="12" Text="#" />
-                <TextBlock Grid.Column="2" Classes="muted" FontSize="12" Text="差異類型" />
-                <TextBlock Grid.Column="3" Classes="muted" FontSize="12" Text="物件" />
-                <TextBlock Grid.Column="4" Classes="muted" FontSize="12" Text="名稱" />
-                <TextBlock Grid.Column="5" Classes="muted" FontSize="12" Text="操作" />
+                <TextBlock Grid.Column="1" Classes="muted" FontSize="{DynamicResource Fs12}" Text="#" />
+                <TextBlock Grid.Column="2" Classes="muted" FontSize="{DynamicResource Fs12}" Text="差異類型" />
+                <TextBlock Grid.Column="3" Classes="muted" FontSize="{DynamicResource Fs12}" Text="物件" />
+                <TextBlock Grid.Column="4" Classes="muted" FontSize="{DynamicResource Fs12}" Text="名稱" />
+                <TextBlock Grid.Column="5" Classes="muted" FontSize="{DynamicResource Fs12}" Text="操作" />
               </Grid>
             </Border>
             <TextBlock Classes="muted" Margin="12" Text="沒有收集的項目，請回到差異勾選" IsVisible="{Binding IsEmpty}" />
@@ -418,18 +418,18 @@
                   <Border Classes="order-row" DragDrop.AllowDrop="True" Background="Transparent"
                           BorderBrush="#f0eee9" BorderThickness="0,0,0,1" Padding="12,8">
                     <Grid ColumnDefinitions="30,40,90,110,*,130">
-                      <TextBlock Grid.Column="0" Text="⠿" Classes="muted" FontSize="16" VerticalAlignment="Center"
+                      <TextBlock Grid.Column="0" Text="⠿" Classes="muted" FontSize="{DynamicResource Fs16}" VerticalAlignment="Center"
                                  Cursor="SizeAll" Background="Transparent" ToolTip.Tip="拖曳調整順序"
                                  PointerPressed="OnDragHandlePressed" />
                       <TextBlock Grid.Column="1" Text="{Binding Number}" VerticalAlignment="Center" />
                       <Border Grid.Column="2" Background="{Binding Kind.Background}" CornerRadius="9" Padding="6,0"
                               HorizontalAlignment="Left" VerticalAlignment="Center">
-                        <TextBlock Text="{Binding Kind.Text}" Foreground="{Binding Kind.Foreground}" FontSize="11" />
+                        <TextBlock Text="{Binding Kind.Text}" Foreground="{Binding Kind.Foreground}" FontSize="{DynamicResource Fs11}" />
                       </Border>
                       <TextBlock Grid.Column="3" Text="{Binding ObjectKind}" VerticalAlignment="Center" />
                       <StackPanel Grid.Column="4" VerticalAlignment="Center">
                         <TextBlock Text="{Binding Name}" />
-                        <TextBlock Text="{Binding ChildLabel}" Classes="muted" FontSize="11" Margin="0,3,0,0" />
+                        <TextBlock Text="{Binding ChildLabel}" Classes="muted" FontSize="{DynamicResource Fs11}" Margin="0,3,0,0" />
                       </StackPanel>
                       <StackPanel Grid.Column="5" Orientation="Horizontal" Spacing="4">
                         <Button Content="↑" ToolTip.Tip="上移" IsEnabled="{Binding CanMoveUp}" CommandParameter="{Binding}"
@@ -456,7 +456,7 @@
         <StackPanel>
           <Border Classes="panel-header">
             <DockPanel>
-              <TextBlock DockPanel.Dock="Right" Classes="muted" FontSize="11" Text="{Binding WarningCount}" VerticalAlignment="Center" />
+              <TextBlock DockPanel.Dock="Right" Classes="muted" FontSize="{DynamicResource Fs11}" Text="{Binding WarningCount}" VerticalAlignment="Center" />
               <TextBlock Text="警告" FontWeight="SemiBold" />
             </DockPanel>
           </Border>
@@ -485,9 +485,12 @@
         <StackPanel>
           <Border Classes="panel-header">
             <DockPanel>
-              <TextBlock DockPanel.Dock="Right" Classes="muted" FontSize="11" VerticalAlignment="Center"
-                         Text="每個功能執行時各自選擇目標，可重複執行" />
-              <TextBlock Text="對收集清單執行" FontWeight="SemiBold" />
+              <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="10">
+                <TextBlock Classes="muted" FontSize="{DynamicResource Fs11}" VerticalAlignment="Center"
+                           Text="每個功能執行時各自選擇目標，可重複執行" />
+                <Button Content="SQL 預覽" Command="{Binding OpenPreviewCommand}" IsEnabled="{Binding CanPreview}" />
+              </StackPanel>
+              <TextBlock Text="對收集清單執行" FontWeight="SemiBold" VerticalAlignment="Center" />
             </DockPanel>
           </Border>
           <StackPanel Margin="19">
@@ -538,7 +541,7 @@
                 </ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
                   <DataTemplate x:DataType="vm:SummaryPart">
-                    <TextBlock Text="{Binding Text}" FontSize="12" Classes.ok="{Binding IsOk}" Classes.ng="{Binding IsNg}"
+                    <TextBlock Text="{Binding Text}" FontSize="{DynamicResource Fs12}" Classes.ok="{Binding IsOk}" Classes.ng="{Binding IsNg}"
                                Classes.tone-muted="{Binding IsMuted}" />
                   </DataTemplate>
                 </ItemsControl.ItemTemplate>
@@ -576,9 +579,9 @@
                   <StackPanel>
                     <Border BorderBrush="#f0eee9" BorderThickness="0,0,0,1" Padding="0,10">
                       <DockPanel>
-                        <TextBlock DockPanel.Dock="Left" Width="{Binding StatusWidth}" FontSize="12" Text="{Binding Status}"
+                        <TextBlock DockPanel.Dock="Left" Width="{Binding StatusWidth}" FontSize="{DynamicResource Fs12}" Text="{Binding Status}"
                                    Classes.ok="{Binding IsOk}" Classes.ng="{Binding IsNg}" Classes.tone-muted="{Binding IsMuted}" />
-                        <SelectableTextBlock Text="{Binding Text}" FontSize="12" TextWrapping="Wrap"
+                        <SelectableTextBlock Text="{Binding Text}" FontSize="{DynamicResource Fs12}" TextWrapping="Wrap"
                                              FontFamily="Consolas, DejaVu Sans Mono, monospace" />
                       </DockPanel>
                     </Border>
@@ -586,62 +589,6 @@
                       <SelectableTextBlock Text="{Binding Error}" />
                     </Border>
                   </StackPanel>
-                </DataTemplate>
-              </ItemsControl.ItemTemplate>
-            </ItemsControl>
-          </StackPanel>
-        </StackPanel>
-      </Border>
-      <!-- SQL 預覽 -->
-      <Border Classes="panel">
-        <StackPanel>
-          <Border Classes="panel-header" Padding="19,8">
-            <DockPanel>
-              <Button DockPanel.Dock="Right" Content="複製" Command="{Binding CopyPreviewCommand}" />
-              <TextBlock Text="SQL 預覽" FontWeight="SemiBold" VerticalAlignment="Center" />
-            </DockPanel>
-          </Border>
-          <Border Margin="19" Background="#f8f7f4" CornerRadius="7" Padding="14,12">
-            <ScrollViewer MaxHeight="360" HorizontalScrollBarVisibility="Auto">
-              <SelectableTextBlock Text="{Binding Preview}" FontSize="12" LineHeight="20"
-                                   FontFamily="Consolas, DejaVu Sans Mono, monospace" />
-            </ScrollViewer>
-          </Border>
-        </StackPanel>
-      </Border>
-      <!-- 未收集的項目 -->
-      <Border Classes="panel" IsVisible="{Binding HasSkipped}">
-        <StackPanel>
-          <Border Classes="panel-header">
-            <TextBlock Text="未收集的項目" FontWeight="SemiBold" />
-          </Border>
-          <StackPanel Margin="19">
-            <Border Background="#faf9f7" BorderBrush="#f0eee9" BorderThickness="0,0,0,1" Padding="12">
-              <Grid ColumnDefinitions="110,220,*">
-                <TextBlock Grid.Column="0" Classes="muted" FontSize="12" Text="物件" />
-                <TextBlock Grid.Column="1" Classes="muted" FontSize="12" Text="名稱" />
-                <TextBlock Grid.Column="2" Classes="muted" FontSize="12" Text="原因" />
-              </Grid>
-            </Border>
-            <ItemsControl ItemsSource="{Binding Skipped}">
-              <ItemsControl.ItemTemplate>
-                <DataTemplate x:DataType="vm:SkippedRow">
-                  <Border BorderBrush="#f0eee9" BorderThickness="0,0,0,1" Padding="12,8">
-                    <Grid ColumnDefinitions="110,220,*">
-                      <TextBlock Grid.Column="0" Text="{Binding ObjectKind}" VerticalAlignment="Center" />
-                      <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                        <TextBlock Text="{Binding Name}" />
-                        <TextBlock Text="{Binding ChildLabel}" Classes="muted" FontSize="11" Margin="0,3,0,0" IsVisible="{Binding HasChild}" />
-                      </StackPanel>
-                      <DockPanel Grid.Column="2" VerticalAlignment="Center">
-                        <Border DockPanel.Dock="Left" Classes="pill" Classes.manual="{Binding IsManual}" Classes.delete="{Binding !IsManual}"
-                                VerticalAlignment="Top" Margin="0,0,6,0">
-                          <TextBlock Text="{Binding Tag}" FontSize="11" />
-                        </Border>
-                        <TextBlock Text="{Binding Reason}" FontSize="13" TextWrapping="Wrap" />
-                      </DockPanel>
-                    </Grid>
-                  </Border>
                 </DataTemplate>
               </ItemsControl.ItemTemplate>
             </ItemsControl>

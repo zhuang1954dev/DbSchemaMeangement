@@ -8,10 +8,11 @@
 ### 入口
 
 - 比對第三步「對收集清單執行」的「產生 SQL 檔案」「執行更新」。
+- 比對第三步「對收集清單執行」標題列右側的「SQL 預覽」；收集清單是空的時不能按。
 
 ### 行為
 
-- 依收集清單的順序產生 SQL，每個項目一段，段首以註解寫出項目：子項為 `物件.子項`，整個 table 與程式物件只寫物件名稱，例如 `-- dbo.Customer.Email`、`-- dbo.OrderHistory`、`-- dbo.vCustomer`。警告中的項目也用同樣的寫法。第三步的「SQL 預覽」就是這份內容，按「複製」複製到剪貼簿。
+- 依收集清單的順序產生 SQL，每個項目一段，段首以註解寫出項目：子項為 `物件.子項`，整個 table 與程式物件只寫物件名稱，例如 `-- dbo.Customer.Email`、`-- dbo.OrderHistory`、`-- dbo.vCustomer`。「SQL 預覽」視窗顯示這份內容，按「複製」複製到剪貼簿，按「關閉」關閉視窗。
 - 產生的 SQL 中，物件名稱不加 schema，SQL 預覽、SQL 檔案、執行更新都適用，例如 `CREATE TABLE [dbo].[Customer_x]` 產生為 `CREATE TABLE [Customer_x]`；view、stored procedure、function、trigger、type 的定義照原樣輸出。段首註解、警告與檔名保留 schema，例如 `-- dbo.Customer.Email`、`001_dbo.Customer_Email.sql`（[ADR 0006](../adr/0006-sql-without-schema.md)）。
 - 預覽與執行更新使用目標的資料庫種類產生 SQL；目標的種類還不能產生 SQL 時，預覽改用第一個可以產生的種類（依 SQL Server、Oracle 的順序）。
 - 不產生 DROP TABLE、TRUNCATE TABLE、DROP COLUMN（[ADR 0001](../adr/0001-no-drop-in-update-sql.md)）；刪除 table、刪除 column 的差異不能勾選。
@@ -19,6 +20,13 @@
 - 跨 DB 換算時間型別時，第三步的警告在該物件列出「時間精度可能改變」。
 - 同一批新增的 column 與它的 default constraint 併成一條語句（例如 `ADD [Status] int NOT NULL DEFAULT 0`）；default constraint 那一項的 SQL 段只寫「-- 已併入新增欄位 Status 的語句」。
 - 存檔格式依資料庫的工具慣例：SQL Server 每條語句後加一行 `GO`；Oracle 的一般 DDL 以 `;` 結尾，PL/SQL（procedure、function、trigger、type、package）以單獨一行的 `/` 結尾。檔案為 UTF-8（含 BOM）。
+
+#### 情境：SQL 預覽的顯示方式
+- 前提：收集清單有 3 項，第 3 項是刪除的 view。
+- 操作：按「SQL 預覽」，選擇顯示方式。
+- 結果：
+  - 「全部一起顯示」（預設）：顯示整份 SQL，上方列出收集清單的全部警告。說明文字為「依清單順序產生 3 段 SQL（<目標的來源名稱>）。」。
+  - 「一個檔案一個」：左側依清單順序列出檔名，規則同「一個項目一個檔案」，例如 `001_dbo.Customer_Email.sql`；有警告的檔名前標示 ⚠（有紅色原因時為紅色），例如 `⚠ 003_dbo.vOld.sql`。預設選取第一個檔案；點選檔名後，右側顯示該檔案的內容，上方只列出該檔案的警告。
 
 #### 情境：產生 SQL 檔案
 - 前提：收集清單有 3 項並已暫存。

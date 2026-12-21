@@ -1,3 +1,4 @@
+using DbSchemaManager.Application.Browse;
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -30,17 +31,20 @@ public sealed partial class MainWindowViewModel : ObservableObject
     private readonly IDialogService _dialogs;
     private readonly CompareDependencies _compare;
     private readonly ISchemaFolderStore _folders;
+    private readonly BaselineYamlService _baseline;
 
     public MainWindowViewModel(
         ProjectService projects, ConnectionTestService tester, CompareDependencies compare,
-        ISchemaFolderStore folders, IDialogService dialogs)
+        ISchemaFolderStore folders, BaselineYamlService baseline, IDialogService dialogs)
     {
         _projects = projects;
         _folders = folders;
+        _baseline = baseline;
         _tester = tester;
         _compare = compare;
         _dialogs = dialogs;
         _sidebarCollapsed = projects.SidebarCollapsed;
+        _textSize = projects.TextSize;
         _currentPage = NewHome();
         RefreshProjects();
     }
@@ -60,6 +64,16 @@ public sealed partial class MainWindowViewModel : ObservableObject
     [ObservableProperty] private PageViewModel _currentPage;
     [ObservableProperty] private bool _sidebarCollapsed;
 
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(TextSizeLabel))]
+    private int _textSize;
+
+    public int MinTextSize => ProjectService.MinTextSize;
+
+    public int MaxTextSize => ProjectService.MaxTextSize;
+
+    public string TextSizeLabel => $"{TextSize}%";
+
     public bool IsHome => Page == Page.Home;
     public bool IsConnections => Page == Page.Connections;
     public bool IsGitSettings => Page == Page.GitSettings;
@@ -70,6 +84,27 @@ public sealed partial class MainWindowViewModel : ObservableObject
     [RelayCommand]
     private void ToggleSidebar() => SidebarCollapsed = !SidebarCollapsed;
 
+    partial void OnTextSizeChanged(int value)
+    {
+        var clamped = Math.Clamp(value, MinTextSize, MaxTextSize);
+        if (clamped != value)
+        {
+            TextSize = clamped;
+            return;
+        }
+
+        _projects.SetTextSize(value);
+    }
+
+    [RelayCommand]
+    private void IncreaseTextSize() => TextSize = Math.Min(MaxTextSize, TextSize + 1);
+
+    [RelayCommand]
+    private void DecreaseTextSize() => TextSize = Math.Max(MinTextSize, TextSize - 1);
+
+    [RelayCommand]
+    private void ResetTextSize() => TextSize = MaxTextSize;
+
     [RelayCommand]
     private void Navigate(Page page)
     {
@@ -79,7 +114,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
             (Page.Connections, { } id) => new ConnectionsViewModel(_projects, _tester, _dialogs, id),
             (Page.Compare, _) => new CompareViewModel(
                 _projects.CurrentProject, _compare, _dialogs, () => Navigate(Page.Home)),
-            (Page.Browse, _) => new BrowseViewModel(_projects.CurrentProject, _folders),
+            (Page.Browse, _) => new BrowseViewModel(_projects.CurrentProject, _folders, _baseline, _dialogs),
             (Page.GitSettings, not null) => new GitSettingsViewModel(),
             (Page.ProjectSettings, { } id) => new ProjectSettingsViewModel(
                 _projects, _dialogs, id, RefreshProjects, OnProjectDeleted),

@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:DbSchemaManager.Desktop.ViewModels"
              xmlns:views="using:DbSchemaManager.Desktop.Views"
+             xmlns:controls="using:DbSchemaManager.Desktop.Controls"
              x:Class="DbSchemaManager.Desktop.App"
              RequestedThemeVariant="Light">
   <Application.Resources>
@@ -30,29 +31,32 @@
     <FluentTheme />
     <Style Selector="Window">
       <Setter Property="FontFamily" Value="{StaticResource AppFont}" />
-      <Setter Property="FontSize" Value="14" />
+      <Setter Property="FontSize" Value="{DynamicResource Fs14}" />
       <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
       <Setter Property="Background" Value="{StaticResource BgBrush}" />
     </Style>
+    <Style Selector="controls|SegmentedText">
+      <Setter Property="FontSize" Value="{DynamicResource Fs12}" />
+    </Style>
     <Style Selector="TextBlock.heading">
-      <Setter Property="FontSize" Value="26" />
+      <Setter Property="FontSize" Value="{DynamicResource Fs26}" />
       <Setter Property="FontWeight" Value="Medium" />
       <Setter Property="Margin" Value="0,0,0,8" />
     </Style>
     <Style Selector="TextBlock.description">
       <Setter Property="Foreground" Value="{StaticResource MutedBrush}" />
-      <Setter Property="FontSize" Value="13" />
+      <Setter Property="FontSize" Value="{DynamicResource Fs13}" />
       <Setter Property="TextWrapping" Value="Wrap" />
       <Setter Property="Margin" Value="0,0,0,24" />
     </Style>
     <Style Selector="TextBlock.muted">
       <Setter Property="Foreground" Value="{StaticResource MutedBrush}" />
-      <Setter Property="FontSize" Value="12" />
+      <Setter Property="FontSize" Value="{DynamicResource Fs12}" />
       <Setter Property="TextWrapping" Value="Wrap" />
     </Style>
     <Style Selector="TextBlock.label">
       <Setter Property="Foreground" Value="{StaticResource MutedBrush}" />
-      <Setter Property="FontSize" Value="12" />
+      <Setter Property="FontSize" Value="{DynamicResource Fs12}" />
       <Setter Property="Margin" Value="0,10,0,4" />
     </Style>
     <Style Selector="Border.panel">
@@ -79,7 +83,7 @@
       <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}" />
       <Setter Property="BorderThickness" Value="1" />
       <Setter Property="CornerRadius" Value="7" />
-      <Setter Property="FontSize" Value="12" />
+      <Setter Property="FontSize" Value="{DynamicResource Fs12}" />
       <Setter Property="Padding" Value="13,7" />
     </Style>
     <Style Selector="Button.primary">
@@ -114,7 +118,7 @@
       <Setter Property="BorderThickness" Value="0" />
       <Setter Property="HorizontalAlignment" Value="Stretch" />
       <Setter Property="HorizontalContentAlignment" Value="Left" />
-      <Setter Property="FontSize" Value="14" />
+      <Setter Property="FontSize" Value="{DynamicResource Fs14}" />
     </Style>
     <Style Selector="Button.nav">
       <Setter Property="Background" Value="Transparent" />
@@ -122,7 +126,7 @@
       <Setter Property="HorizontalAlignment" Value="Stretch" />
       <Setter Property="HorizontalContentAlignment" Value="Left" />
       <Setter Property="Padding" Value="11,9" />
-      <Setter Property="FontSize" Value="14" />
+      <Setter Property="FontSize" Value="{DynamicResource Fs14}" />
       <Setter Property="Foreground" Value="#55534d" />
     </Style>
     <Style Selector="Button.nav.active">
@@ -138,7 +142,7 @@
       <Setter Property="Foreground" Value="{StaticResource AccentBrush}" />
     </Style>
     <Style Selector="TextBox">
-      <Setter Property="FontSize" Value="13" />
+      <Setter Property="FontSize" Value="{DynamicResource Fs13}" />
     </Style>
     <Style Selector="Border.notice">
       <Setter Property="Background" Value="#faf6ec" />
@@ -148,7 +152,7 @@
     </Style>
     <Style Selector="Border.notice TextBlock, Border.notice SelectableTextBlock">
       <Setter Property="Foreground" Value="#947640" />
-      <Setter Property="FontSize" Value="12" />
+      <Setter Property="FontSize" Value="{DynamicResource Fs12}" />
       <Setter Property="LineHeight" Value="20" />
       <Setter Property="TextWrapping" Value="Wrap" />
     </Style>
@@ -165,8 +169,43 @@
     </Style>
     <Style Selector="Border.files SelectableTextBlock">
       <Setter Property="FontFamily" Value="Consolas, DejaVu Sans Mono, monospace" />
-      <Setter Property="FontSize" Value="11.5" />
+      <Setter Property="FontSize" Value="{DynamicResource Fs11.5}" />
       <Setter Property="LineHeight" Value="20" />
+    </Style>
+    <Style Selector="Border.pv-files">
+      <Setter Property="Width" Value="260" />
+      <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="8" />
+      <Setter Property="ClipToBounds" Value="True" />
+      <Setter Property="VerticalAlignment" Value="Top" />
+    </Style>
+    <Style Selector="Border.pv-files ListBox">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Padding" Value="0" />
+    </Style>
+    <Style Selector="Border.pv-files ListBoxItem">
+      <Setter Property="Padding" Value="10,7" />
+      <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}" />
+      <Setter Property="BorderThickness" Value="0,0,0,1" />
+      <Setter Property="FontFamily" Value="Consolas, DejaVu Sans Mono, monospace" />
+      <Setter Property="FontSize" Value="{DynamicResource Fs12}" />
+    </Style>
+    <Style Selector="Border.pv-files ListBoxItem:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="{StaticResource BgBrush}" />
+    </Style>
+    <Style Selector="Border.pv-files ListBoxItem:selected /template/ ContentPresenter">
+      <Setter Property="Background" Value="{StaticResource AccentLightBrush}" />
+    </Style>
+    <Style Selector="Border.pv-files ListBoxItem:selected TextBlock.pv-name">
+      <Setter Property="Foreground" Value="{StaticResource AccentBrush}" />
+    </Style>
+    <Style Selector="TextBlock.pv-warn">
+      <Setter Property="Foreground" Value="#a7833e" />
+      <Setter Property="FontFamily" Value="Segoe UI Symbol, DejaVu Sans, sans-serif" />
+    </Style>
+    <Style Selector="Border.pv-files ListBoxItem TextBlock.pv-warn.red, TextBlock.pv-warn.red">
+      <Setter Property="Foreground" Value="{StaticResource RedBrush}" />
     </Style>
     <Style Selector="Border.notice Border.files SelectableTextBlock">
       <Setter Property="Foreground" Value="{StaticResource TextBrush}" />

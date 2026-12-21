@@ -290,10 +290,11 @@ public sealed partial class CompareViewModel : PageViewModel
             .Select(s => folders.First(f => f.Path == s.Path)).FirstOrDefault() ?? folders[0];
         return new CollectionActionsContext(
             result, _deps.Sql, _deps.Passwords, _dialogs, targets, preselect, Path.Combine(root, "sql"),
-            _deps.Yaml, folders, yamlPreselect, NullIfEmpty(_project?.YamlFolder ?? ""), SourceName(BaseSide));
+            _deps.Yaml, folders, yamlPreselect, NullIfEmpty(_project?.YamlFolder ?? ""), SourceName(BaseSide),
+            SourceName(TargetSide));
     }
 
-    /// <summary>Commit Message 預設值中的基準名稱，與第一步「選擇來源」的名稱相同。</summary>
+    /// <summary>來源的名稱，與第一步「選擇來源」的名稱相同；用於 Commit Message 預設值與 SQL 預覽的說明。</summary>
     private static string SourceName(SourceEditorViewModel side) => side.SelectedType switch
     {
         SourceType.TempConnection => $"{side.TempHost}/{side.TempDatabase}",
