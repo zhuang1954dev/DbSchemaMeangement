@@ -36,6 +36,11 @@ public interface ISqlGenerator
     /// <exception cref="InvalidOperationException">項目是刪除 table、刪除 column，或需手動處理。</exception>
     IReadOnlyList<ItemSql> Generate(
         IReadOnlyList<SchemaDifference> items, DatabaseSchema baseSchema, DatabaseSchema targetSchema);
+
+    /// <summary>
+    /// 把語句寫成可以用該資料庫的工具執行的文字（例如 SQL Server 以 <c>GO</c> 分隔，Oracle 的 PL/SQL 以 <c>/</c> 結尾）。
+    /// </summary>
+    string Script(IEnumerable<SqlStatement> statements);
 }
 
 public enum StatementStatus

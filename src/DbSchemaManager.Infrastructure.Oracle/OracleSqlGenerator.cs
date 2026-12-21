@@ -1,4 +1,5 @@
 using System.Text;
+using System.Text.RegularExpressions;
 using DbSchemaManager.Application.Sql;
 using DbSchemaManager.Domain;
 using DbSchemaManager.Domain.Compare;
@@ -11,13 +12,23 @@ namespace DbSchemaManager.Infrastructure.Oracle;
 /// 更新語句不產生 DROP TABLE、TRUNCATE TABLE、DROP COLUMN；還原語句的 DROP TABLE、DROP COLUMN
 /// 只用於撤銷本次新建的 table、column（ADR 0001）。語句不含結尾的 <c>;</c>，可直接以 OracleCommand 執行。
 /// </summary>
-public sealed class OracleSqlGenerator : ISqlGenerator
+public sealed partial class OracleSqlGenerator : ISqlGenerator
 {
     public DatabaseKind Kind => DatabaseKind.Oracle;
 
     public IReadOnlyList<ItemSql> Generate(
         IReadOnlyList<SchemaDifference> items, DatabaseSchema baseSchema, DatabaseSchema targetSchema) =>
         new Run(items, baseSchema, targetSchema).Generate();
+
+    /// <summary>一般 DDL 以 <c>;</c> 結尾；PL/SQL（程式物件、type）以單獨一行的 <c>/</c> 結尾，SQL*Plus、SQL Developer 都能執行。</summary>
+    public string Script(IEnumerable<SqlStatement> statements) =>
+        string.Concat(statements.Select(s => IsPlSql(s.Text) ? s.Text.TrimEnd() + "\n/\n" : s.Text.TrimEnd() + ";\n"));
+
+    private static bool IsPlSql(string text) => PlSql().IsMatch(text);
+
+    [GeneratedRegex(@"^\s*CREATE\s+(OR\s+REPLACE\s+)?(EDITIONABLE\s+|NONEDITIONABLE\s+)?(PROCEDURE|FUNCTION|TRIGGER|TYPE|PACKAGE)\b",
+        RegexOptions.IgnoreCase)]
+    private static partial Regex PlSql();
 
     private sealed class Run(IReadOnlyList<SchemaDifference> items, DatabaseSchema baseSchema, DatabaseSchema targetSchema)
     {

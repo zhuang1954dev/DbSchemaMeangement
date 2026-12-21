@@ -6,6 +6,7 @@ using DbSchemaManager.Desktop.Views;
 using DbSchemaManager.Application.Connections;
 using DbSchemaManager.Application.Compare;
 using DbSchemaManager.Application.Projects;
+using DbSchemaManager.Application.Sql;
 using DbSchemaManager.Infrastructure.Files;
 using DbSchemaManager.Infrastructure.Files.Schemas;
 using DbSchemaManager.Infrastructure.Oracle;
@@ -32,7 +33,11 @@ public partial class App : Avalonia.Application
                 folders, passwords);
             var compare = new CompareDependencies(
                 new CompareService(loader), loader,
-                new JsonCollectionStore(JsonCollectionStore.DefaultRoot()));
+                new JsonCollectionStore(JsonCollectionStore.DefaultRoot()),
+                new CollectionSqlService(
+                    [new SqlServerSqlGenerator(), new OracleSqlGenerator()],
+                    [new SqlServerSqlExecutor()], [new OracleSqlExecutor()], new SqlFileWriter()),
+                passwords);
             window.DataContext = new MainWindowViewModel(projects, tester, compare, folders, new DialogService(() => window));
             desktop.MainWindow = window;
         }

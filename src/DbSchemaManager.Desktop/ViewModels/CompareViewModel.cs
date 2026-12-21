@@ -2,6 +2,8 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using DbSchemaManager.Application.Collections;
 using DbSchemaManager.Application.Compare;
+using DbSchemaManager.Application.Connections;
+using DbSchemaManager.Application.Sql;
 using DbSchemaManager.Application.Schemas;
 using DbSchemaManager.Application.Settings;
 using DbSchemaManager.Desktop.Services;
@@ -9,7 +11,8 @@ using DbSchemaManager.Desktop.Services;
 namespace DbSchemaManager.Desktop.ViewModels;
 
 public sealed record CompareDependencies(
-    CompareService Compare, SchemaSourceLoader Loader, ICollectionStore Collections);
+    CompareService Compare, SchemaSourceLoader Loader, ICollectionStore Collections,
+    CollectionSqlService Sql, PasswordCache Passwords);
 
 /// <summary>「比對並更新」：第一步選基準與目標、第二步檢視差異並勾選、第三步收集清單。</summary>
 public sealed partial class CompareViewModel : PageViewModel
@@ -17,6 +20,8 @@ public sealed partial class CompareViewModel : PageViewModel
     private readonly CompareDependencies _deps;
     private readonly Action _goHome;
     private readonly Guid? _projectId;
+    private readonly ProjectSettings? _project;
+    private readonly IDialogService _dialogs;
     private CollectionIdentity _identity = new(Guid.NewGuid(), "", null, null);
 
     /// <summary>從首頁載入、還沒比對完成的暫存清單；比對成功後還原勾選並進入第三步。</summary>
@@ -27,6 +32,8 @@ public sealed partial class CompareViewModel : PageViewModel
         _deps = deps;
         _goHome = goHome;
         _projectId = project?.Id;
+        _project = project;
+        _dialogs = dialogs;
         _baseSide = new SourceEditorViewModel("基準", "要套用的結構", project, deps.Loader, dialogs);
         _targetSide = new SourceEditorViewModel("目標", "要被更新的一方", project, deps.Loader, dialogs);
     }
@@ -211,6 +218,7 @@ public sealed partial class CompareViewModel : PageViewModel
             Diff = diff;
             Collection = new CollectionViewModel(
                 diff, _deps.Collections, _projectId, BaseSide.ToSaved()!, TargetSide.ToSaved()!, _identity, restored);
+            Collection.Actions = new CollectionActionsViewModel(Collection, diff, ActionsContext(result, baseSource, targetSource));
             Step = restored || Notice.Length > 0 ? 3 : 2;
         }
         catch (PasswordRequiredException)
@@ -232,4 +240,37 @@ public sealed partial class CompareViewModel : PageViewModel
     }
 
     private static string? NullIfEmpty(string value) => value.Length == 0 ? null : value;
+
+    /// <summary>
+    /// 執行更新的連線：專案的連線與第一步手動輸入的連線中，種類和目標相同、可以執行的連線；
+    /// 預設選目標的連線，目標不是資料庫時選基準的連線。
+    /// </summary>
+    private CollectionActionsContext ActionsContext(CompareResult result, SchemaSource baseSource, SchemaSource targetSource)
+    {
+        var kind = result.TargetKind;
+        var targets = new List<ExecuteTarget>();
+        if (_deps.Sql.CanExecute(kind))
+        {
+            targets.AddRange((_project?.Connections ?? []).Where(c => c.Kind == kind)
+                .Select(c => new ExecuteTarget(c.Name, c.Name, c)));
+            foreach (var (side, source) in new[] { (TargetSide, targetSource), (BaseSide, baseSource) })
+            {
+                if (side.IsTempConnection && source is DatabaseSource { Connection: var c } && c.Kind == kind
+                    && targets.All(t => t.Connection.Id != c.Id))
+                {
+                    var name = $"{c.Host}/{c.Database}";
+                    targets.Add(new ExecuteTarget($"臨時連線 {name}", name, c));
+                }
+            }
+        }
+
+        var preselect = new[] { targetSource, baseSource }.OfType<DatabaseSource>()
+            .Select(s => targets.FirstOrDefault(t => t.Connection.Id == s.Connection.Id))
+            .FirstOrDefault(t => t is not null);
+        var root = _project is { YamlFolder.Length: > 0 } p
+            ? Path.GetDirectoryName(Path.TrimEndingDirectorySeparator(p.YamlFolder)) ?? p.YamlFolder
+            : Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
+        return new CollectionActionsContext(
+            result, _deps.Sql, _deps.Passwords, _dialogs, targets, preselect, Path.Combine(root, "sql"));
+    }
 }

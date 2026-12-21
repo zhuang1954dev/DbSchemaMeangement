@@ -241,4 +241,21 @@ public class OracleSqlGeneratorTests
             item.Statements[0].Text);
         Assert.Equal(["dbo.Orders.CreatedAt：datetime2 換算成 Oracle 的型別，時間精度可能改變"], item.Warnings);
     }
+
+    [Fact]
+    public void Script_ends_ddl_with_semicolon_and_plsql_with_slash()
+    {
+        var script = new OracleSqlGenerator().Script(
+        [
+            new SqlStatement("ALTER TABLE \"CUSTOMER\" ADD (\"EMAIL\" VARCHAR2(200))"),
+            new SqlStatement("CREATE OR REPLACE PROCEDURE \"P\" AS BEGIN NULL; END;"),
+            new SqlStatement("CREATE OR REPLACE VIEW \"V\" AS SELECT 1 FROM DUAL"),
+        ]);
+
+        Assert.Equal(
+            "ALTER TABLE \"CUSTOMER\" ADD (\"EMAIL\" VARCHAR2(200));\n" +
+            "CREATE OR REPLACE PROCEDURE \"P\" AS BEGIN NULL; END;\n/\n" +
+            "CREATE OR REPLACE VIEW \"V\" AS SELECT 1 FROM DUAL;\n",
+            script);
+    }
 }

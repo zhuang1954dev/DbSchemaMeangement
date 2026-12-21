@@ -284,4 +284,13 @@ public class SqlServerSqlGeneratorTests
 
         Assert.Equal("ALTER TABLE [dbo].[Customer] ALTER COLUMN [Name] nvarchar(200) NOT NULL;", sql);
     }
+
+    [Fact]
+    public void Script_separates_statements_with_go()
+    {
+        var script = new SqlServerSqlGenerator().Script(
+            [new SqlStatement("ALTER TABLE [dbo].[A] ADD [B] int NULL;"), new SqlStatement("CREATE VIEW [dbo].[V] AS SELECT 1\n")]);
+
+        Assert.Equal("ALTER TABLE [dbo].[A] ADD [B] int NULL;\nGO\nCREATE VIEW [dbo].[V] AS SELECT 1\nGO\n", script);
+    }
 }

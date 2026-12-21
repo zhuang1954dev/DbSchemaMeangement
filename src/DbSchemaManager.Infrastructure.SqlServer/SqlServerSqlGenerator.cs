@@ -19,6 +19,10 @@ public sealed partial class SqlServerSqlGenerator : ISqlGenerator
         IReadOnlyList<SchemaDifference> items, DatabaseSchema baseSchema, DatabaseSchema targetSchema) =>
         new Run(items, baseSchema, targetSchema).Generate();
 
+    /// <summary>每條語句之後加一行 <c>GO</c>：CREATE VIEW 等語句必須是 batch 的第一句。</summary>
+    public string Script(IEnumerable<SqlStatement> statements) =>
+        string.Concat(statements.Select(s => s.Text.TrimEnd() + "\nGO\n"));
+
     /// <summary>全文檢索、資料庫層級的語句不能在交易中執行。</summary>
     public static bool CanRunInTransaction(string sql) => !NonTransactional().IsMatch(StripComments(sql));
 

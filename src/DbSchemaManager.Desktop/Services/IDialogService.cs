@@ -16,4 +16,12 @@ public interface IDialogService
     /// <param name="currentPath">已存在時作為選擇視窗的起始位置。</param>
     /// <returns>使用者取消時為 null。</returns>
     Task<string?> PickFolderAsync(string? currentPath);
+
+    /// <returns>使用者按「產生檔案」時為 true。</returns>
+    Task<bool> ShowSqlFileAsync(ViewModels.SqlFileDialogViewModel dialog);
+
+    /// <returns>使用者按「執行」時為 true。</returns>
+    Task<bool> ShowExecuteAsync(ViewModels.ExecuteDialogViewModel dialog);
+
+    Task CopyAsync(string text);
 }

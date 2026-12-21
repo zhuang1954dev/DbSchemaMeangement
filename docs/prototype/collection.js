@@ -39,7 +39,7 @@ function renderOutput(){
     ||'<tr><td colspan="6" class="muted">沒有收集的項目，請回到差異勾選</td></tr>';
   bindDrag();
   document.getElementById('colCount').textContent=sel.length;
-  document.getElementById('sqlText').textContent=sel.map(d=>'-- '+d.name+'\n'+d.sql).join('\n\n');
+  document.getElementById('sqlText').textContent=sel.map(d=>'-- '+d.name+(d.item.startsWith('（')?'':'.'+d.item)+'\n'+d.sql).join('\n\n');
   const notes=[];
   if(sel.some(d=>d.precision))notes.push('<div class="notice">注意：時間精度可能改變。請確認基準與目標資料庫的時間型別精度。</div>');
   if(sel.some(d=>d.kind==='刪除'))notes.push('<div class="notice red">包含 DROP 語句：'+sel.filter(d=>d.kind==='刪除').map(d=>d.name).join('、')+'。</div>');
@@ -47,7 +47,7 @@ function renderOutput(){
   if(ntx.length)notes.push('<div class="notice red">以下項目不能在交易中執行，清單含有這些項目時無法「執行更新」到 SQL Server / PostgreSQL，請移出清單後改用「產生 SQL 檔案」手動執行：'+ntx.map(d=>d.name+'.'+d.item).join('、')+'。</div>');
   const manual=DIFF.filter(d=>d.status==='manual');
   const uns=DIFF.filter(d=>d.status==='unsupported');
-  if(uns.length)notes.push('<div class="notice">有 '+uns.length+' 個刪除資料表的差異未收集（Table 不支援 DROP TABLE / TRUNCATE TABLE）：'+uns.map(d=>d.name).join('、')+'。</div>');
+  if(uns.length)notes.push('<div class="notice">有 '+uns.length+' 個刪除 table 或 column 的差異未收集（不支援 DROP TABLE / TRUNCATE TABLE / DROP COLUMN）：'+uns.map(d=>d.name).join('、')+'。</div>');
   if(manual.length)notes.push('<div class="notice">有 '+manual.length+' 個需手動處理的項目未收集：'+manual.map(d=>d.name+'.'+d.item).join('、')+'。</div>');
   document.getElementById('warnBody').innerHTML=notes.join('');
   document.getElementById('warnPanel').style.display=notes.length?'':'none';

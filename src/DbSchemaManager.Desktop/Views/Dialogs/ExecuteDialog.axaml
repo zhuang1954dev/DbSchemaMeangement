@@ -1,0 +1,60 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:DbSchemaManager.Desktop.ViewModels"
+        x:Class="DbSchemaManager.Desktop.Views.Dialogs.ExecuteDialog"
+        x:DataType="vm:ExecuteDialogViewModel"
+        Title="執行更新" Width="480" SizeToContent="Height" CanResize="False"
+        WindowStartupLocation="CenterOwner" Background="White">
+  <StackPanel Margin="22">
+    <TextBlock Text="執行更新" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,14" />
+    <TextBlock Classes="muted">
+      <Run Text="{Binding DescriptionHead}" /><Run Text="{Binding DropText}" Foreground="{StaticResource RedBrush}" FontWeight="Bold" /><Run Text="。" />
+    </TextBlock>
+    <TextBlock Classes="label" Text="資料庫連線" />
+    <ComboBox ItemsSource="{Binding Targets}" SelectedItem="{Binding SelectedTarget}" HorizontalAlignment="Stretch"
+              IsVisible="{Binding HasTargets}">
+      <ComboBox.ItemTemplate>
+        <DataTemplate x:DataType="vm:ExecuteTarget"><TextBlock Text="{Binding Label}" /></DataTemplate>
+      </ComboBox.ItemTemplate>
+    </ComboBox>
+    <Border Classes="notice red" IsVisible="{Binding !HasTargets}">
+      <TextBlock Text="{Binding NoTargetText}" />
+    </Border>
+    <Border Classes="notice red" IsVisible="{Binding IsProduction}">
+      <TextBlock Text="目標是正式環境（Production），請再次確認清單內容與順序。" />
+    </Border>
+    <Border Classes="notice" IsVisible="{Binding ShowTransactionNotice}" Margin="0,12,0,0">
+      <TextBlock Text="所有語句在同一個交易中執行；任何一條失敗時，可選擇 Rollback 全部，或 Commit 已成功的語句。" />
+    </Border>
+    <Border Classes="notice red" IsVisible="{Binding IsBlocked}" Margin="0,12,0,0">
+      <TextBlock Text="{Binding BlockedText}" />
+    </Border>
+    <StackPanel IsVisible="{Binding UsesRestore}">
+      <Border Classes="notice" Margin="0,12,0,0">
+        <TextBlock Text="此資料庫的 DDL 會自動 commit，無法以交易 Rollback。執行前會先備份目標中受影響物件的現有定義並產生還原腳本；失敗時可執行還原腳本，把已執行的語句依相反順序復原。" />
+      </Border>
+      <TextBlock Classes="label" Text="還原腳本預覽（執行失敗時使用）" />
+      <Border Classes="files">
+        <ScrollViewer MaxHeight="110" HorizontalScrollBarVisibility="Auto">
+          <SelectableTextBlock Text="{Binding RestorePreview}" />
+        </ScrollViewer>
+      </Border>
+    </StackPanel>
+    <StackPanel IsVisible="{Binding ShowPasswordBox}">
+      <TextBlock Classes="label" Text="{Binding PasswordLabel}" />
+      <TextBox Text="{Binding Password}" PasswordChar="•" PlaceholderText="第一次連線需要輸入" IsEnabled="{Binding CanConfirm}" />
+    </StackPanel>
+    <StackPanel Orientation="Horizontal" Spacing="12" Margin="0,10,0,0" IsVisible="{Binding PasswordRemembered}">
+      <TextBlock Text="{Binding PasswordRememberedText}" Foreground="#47876b" FontSize="12" VerticalAlignment="Center" />
+      <Button Classes="flat" Content="重新輸入" Foreground="{StaticResource AccentBrush}" FontSize="12" Padding="0"
+              Command="{Binding ReenterPasswordCommand}" />
+    </StackPanel>
+    <TextBlock Classes="label" Text="請輸入連線名稱以確認" />
+    <TextBox Text="{Binding ConfirmText}" PlaceholderText="{Binding SelectedTarget.ConfirmName, FallbackValue=''}"
+             IsEnabled="{Binding CanConfirm}" />
+    <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right" Margin="0,18,0,0">
+      <Button Content="取消" Click="OnCancel" IsCancel="True" />
+      <Button Classes="danger" Content="執行" Click="OnOk" IsEnabled="{Binding CanExecute}" />
+    </StackPanel>
+  </StackPanel>
+</Window>

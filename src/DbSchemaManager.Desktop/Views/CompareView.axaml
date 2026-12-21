@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:DbSchemaManager.Desktop.ViewModels"
              xmlns:views="using:DbSchemaManager.Desktop.Views"
+             xmlns:sql="using:DbSchemaManager.Application.Sql"
              x:Class="DbSchemaManager.Desktop.Views.CompareView"
              x:DataType="vm:CompareViewModel">
   <UserControl.Styles>
@@ -70,6 +71,59 @@
     </Style>
     <Style Selector="TextBlock.save-state.saved">
       <Setter Property="Foreground" Value="#2f7a4b" />
+    </Style>
+    <Style Selector="Button.action">
+      <Setter Property="Background" Value="#fcfbf9" />
+      <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}" />
+      <Setter Property="CornerRadius" Value="10" />
+      <Setter Property="Padding" Value="16" />
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="VerticalAlignment" Value="Stretch" />
+      <Setter Property="HorizontalContentAlignment" Value="Left" />
+      <Setter Property="VerticalContentAlignment" Value="Top" />
+    </Style>
+    <Style Selector="Button.action:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="White" />
+      <Setter Property="BorderBrush" Value="{StaticResource AccentBrush}" />
+    </Style>
+    <Style Selector="Button.action:disabled /template/ ContentPresenter">
+      <Setter Property="Background" Value="#fcfbf9" />
+      <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}" />
+    </Style>
+    <Style Selector="Button.action:disabled">
+      <Setter Property="Opacity" Value="0.45" />
+    </Style>
+    <Style Selector="Button.action TextBlock.glyph">
+      <Setter Property="Foreground" Value="{StaticResource AccentBrush}" />
+      <Setter Property="FontSize" Value="18" />
+    </Style>
+    <Style Selector="Button.action TextBlock.title">
+      <Setter Property="FontSize" Value="13" />
+      <Setter Property="FontWeight" Value="Bold" />
+      <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
+      <Setter Property="Margin" Value="0,8,0,6" />
+    </Style>
+    <Style Selector="Button.action TextBlock.desc">
+      <Setter Property="FontSize" Value="11" />
+      <Setter Property="Foreground" Value="{StaticResource MutedBrush}" />
+      <Setter Property="LineHeight" Value="18" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+    <Style Selector="Border.pill">
+      <Setter Property="CornerRadius" Value="9" />
+      <Setter Property="Padding" Value="6,0" />
+    </Style>
+    <Style Selector="Border.pill.manual">
+      <Setter Property="Background" Value="#f8f3e8" />
+    </Style>
+    <Style Selector="Border.pill.manual TextBlock">
+      <Setter Property="Foreground" Value="#a7833e" />
+    </Style>
+    <Style Selector="Border.pill.delete">
+      <Setter Property="Background" Value="#f9eeec" />
+    </Style>
+    <Style Selector="Border.pill.delete TextBlock">
+      <Setter Property="Foreground" Value="{StaticResource RedBrush}" />
     </Style>
     <Style Selector="Border.order-row.over">
       <Setter Property="Background" Value="#e8eef9" />
@@ -393,6 +447,188 @@
           </StackPanel>
         </StackPanel>
       </Border>
+      <ContentControl Content="{Binding Actions}">
+       <ContentControl.ContentTemplate>
+        <DataTemplate x:DataType="vm:CollectionActionsViewModel">
+      <StackPanel>
+      <!-- 警告 -->
+      <Border Classes="panel" IsVisible="{Binding HasWarnings}">
+        <StackPanel>
+          <Border Classes="panel-header">
+            <DockPanel>
+              <TextBlock DockPanel.Dock="Right" Classes="muted" FontSize="11" Text="{Binding WarningCount}" VerticalAlignment="Center" />
+              <TextBlock Text="警告" FontWeight="SemiBold" />
+            </DockPanel>
+          </Border>
+          <ItemsControl ItemsSource="{Binding Warnings}" Margin="19,5,19,19">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="sql:CollectionWarning">
+                <Border Classes="notice" Classes.red="{Binding IsSevere}">
+                  <SelectableTextBlock Text="{Binding Text}" />
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+      </Border>
+      <!-- 對收集清單執行 -->
+      <Border Classes="panel">
+        <StackPanel>
+          <Border Classes="panel-header">
+            <DockPanel>
+              <TextBlock DockPanel.Dock="Right" Classes="muted" FontSize="11" VerticalAlignment="Center"
+                         Text="每個功能執行時各自選擇目標，可重複執行" />
+              <TextBlock Text="對收集清單執行" FontWeight="SemiBold" />
+            </DockPanel>
+          </Border>
+          <StackPanel Margin="19">
+            <Border Classes="notice" Margin="0,0,0,14" IsVisible="{Binding NeedsSave}">
+              <TextBlock Text="收集清單尚未暫存，請先按「暫存清單」。" />
+            </Border>
+            <UniformGrid Columns="4" ColumnSpacing="12">
+              <Button Classes="action" Command="{Binding GenerateSqlFileCommand}" IsEnabled="{Binding CanAct}">
+                <StackPanel>
+                  <TextBlock Classes="glyph" Text="⤓" />
+                  <TextBlock Classes="title" Text="產生 SQL 檔案" />
+                  <TextBlock Classes="desc" Text="選擇資料庫類型，輸出成單一檔案或每個項目一個檔案" />
+                </StackPanel>
+              </Button>
+              <Button Classes="action" Command="{Binding ExecuteCommand}" IsEnabled="{Binding CanAct}">
+                <StackPanel>
+                  <TextBlock Classes="glyph" Text="▶" />
+                  <TextBlock Classes="title" Text="執行更新" />
+                  <TextBlock Classes="desc" Text="選擇資料庫連線，依清單順序執行；失敗時可還原到執行前狀態" />
+                </StackPanel>
+              </Button>
+            </UniformGrid>
+          </StackPanel>
+        </StackPanel>
+      </Border>
+      <!-- 執行結果 -->
+      <Border Classes="panel" IsVisible="{Binding HasResult}">
+        <StackPanel>
+          <Border Classes="panel-header">
+            <DockPanel>
+              <ItemsControl DockPanel.Dock="Right" ItemsSource="{Binding Summary}" VerticalAlignment="Center">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="12" /></ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:SummaryPart">
+                    <TextBlock Text="{Binding Text}" FontSize="12" Classes.ok="{Binding IsOk}" Classes.ng="{Binding IsNg}"
+                               Classes.tone-muted="{Binding IsMuted}" />
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+              <TextBlock Text="{Binding ResultTitle}" FontWeight="SemiBold" />
+            </DockPanel>
+          </Border>
+          <StackPanel Margin="19">
+            <Border Classes="notice red" Margin="0,0,0,12" IsVisible="{Binding HasResultError}">
+              <SelectableTextBlock Text="{Binding ResultError}" />
+            </Border>
+            <Border Classes="notice red" Margin="0,0,0,12" IsVisible="{Binding HasResultHead}">
+              <StackPanel>
+                <DockPanel>
+                  <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                    <Button Classes="danger" Content="Rollback 全部" Command="{Binding RollbackCommand}"
+                            IsVisible="{Binding ShowTransactionChoice}" />
+                    <Button Content="{Binding CommitLabel}" Command="{Binding CommitCommand}"
+                            IsVisible="{Binding ShowTransactionChoice}" IsEnabled="{Binding CanCommit}" />
+                    <Button Classes="danger" Content="執行還原腳本" Command="{Binding RestoreCommand}"
+                            IsVisible="{Binding ShowRestoreChoice}" />
+                    <Button Content="{Binding KeepLabel}" Command="{Binding KeepCommand}"
+                            IsVisible="{Binding ShowRestoreChoice}" />
+                  </StackPanel>
+                  <TextBlock Text="{Binding ResultHead}" VerticalAlignment="Center" Margin="0,0,10,0" />
+                </DockPanel>
+                <Border Classes="files" Background="White" Margin="0,10,0,0" IsVisible="{Binding HasRestoreScript}">
+                  <SelectableTextBlock Text="{Binding RestoreScript}" />
+                </Border>
+              </StackPanel>
+            </Border>
+            <ItemsControl ItemsSource="{Binding ResultRows}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:ResultRow">
+                  <StackPanel>
+                    <Border BorderBrush="#f0eee9" BorderThickness="0,0,0,1" Padding="0,10">
+                      <DockPanel>
+                        <TextBlock DockPanel.Dock="Left" Width="{Binding StatusWidth}" FontSize="12" Text="{Binding Status}"
+                                   Classes.ok="{Binding IsOk}" Classes.ng="{Binding IsNg}" Classes.tone-muted="{Binding IsMuted}" />
+                        <SelectableTextBlock Text="{Binding Text}" FontSize="12" TextWrapping="Wrap"
+                                             FontFamily="Consolas, DejaVu Sans Mono, monospace" />
+                      </DockPanel>
+                    </Border>
+                    <Border Classes="notice red" Margin="0,0,0,6" IsVisible="{Binding HasError}">
+                      <SelectableTextBlock Text="{Binding Error}" />
+                    </Border>
+                  </StackPanel>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </StackPanel>
+      </Border>
+      <!-- SQL 預覽 -->
+      <Border Classes="panel">
+        <StackPanel>
+          <Border Classes="panel-header" Padding="19,8">
+            <DockPanel>
+              <Button DockPanel.Dock="Right" Content="複製" Command="{Binding CopyPreviewCommand}" />
+              <TextBlock Text="SQL 預覽" FontWeight="SemiBold" VerticalAlignment="Center" />
+            </DockPanel>
+          </Border>
+          <Border Margin="19" Background="#f8f7f4" CornerRadius="7" Padding="14,12">
+            <ScrollViewer MaxHeight="360" HorizontalScrollBarVisibility="Auto">
+              <SelectableTextBlock Text="{Binding Preview}" FontSize="12" LineHeight="20"
+                                   FontFamily="Consolas, DejaVu Sans Mono, monospace" />
+            </ScrollViewer>
+          </Border>
+        </StackPanel>
+      </Border>
+      <!-- 未收集的項目 -->
+      <Border Classes="panel" IsVisible="{Binding HasSkipped}">
+        <StackPanel>
+          <Border Classes="panel-header">
+            <TextBlock Text="未收集的項目" FontWeight="SemiBold" />
+          </Border>
+          <StackPanel Margin="19">
+            <Border Background="#faf9f7" BorderBrush="#f0eee9" BorderThickness="0,0,0,1" Padding="12">
+              <Grid ColumnDefinitions="110,220,*">
+                <TextBlock Grid.Column="0" Classes="muted" FontSize="12" Text="物件" />
+                <TextBlock Grid.Column="1" Classes="muted" FontSize="12" Text="名稱" />
+                <TextBlock Grid.Column="2" Classes="muted" FontSize="12" Text="原因" />
+              </Grid>
+            </Border>
+            <ItemsControl ItemsSource="{Binding Skipped}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:SkippedRow">
+                  <Border BorderBrush="#f0eee9" BorderThickness="0,0,0,1" Padding="12,8">
+                    <Grid ColumnDefinitions="110,220,*">
+                      <TextBlock Grid.Column="0" Text="{Binding ObjectKind}" VerticalAlignment="Center" />
+                      <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding Name}" />
+                        <TextBlock Text="{Binding ChildLabel}" Classes="muted" FontSize="11" Margin="0,3,0,0" IsVisible="{Binding HasChild}" />
+                      </StackPanel>
+                      <DockPanel Grid.Column="2" VerticalAlignment="Center">
+                        <Border DockPanel.Dock="Left" Classes="pill" Classes.manual="{Binding IsManual}" Classes.delete="{Binding !IsManual}"
+                                VerticalAlignment="Top" Margin="0,0,6,0">
+                          <TextBlock Text="{Binding Tag}" FontSize="11" />
+                        </Border>
+                        <TextBlock Text="{Binding Reason}" FontSize="13" TextWrapping="Wrap" />
+                      </DockPanel>
+                    </Grid>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </StackPanel>
+      </Border>
+      </StackPanel>
+        </DataTemplate>
+       </ContentControl.ContentTemplate>
+      </ContentControl>
       <DockPanel>
         <Button DockPanel.Dock="Left" Content="← 回到差異"
                 Command="{Binding $parent[UserControl].((vm:CompareViewModel)DataContext).BackToDiffCommand}" />
