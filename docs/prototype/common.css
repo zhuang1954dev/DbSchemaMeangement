@@ -185,6 +185,6 @@ pre.code.def{white-space:pre;overflow-x:auto;padding:12px 8px}
 .dwin.show{display:flex}
 .dwin .wbar{display:flex;justify-content:space-between;align-items:center;padding:7px 12px;background:#efede8;border-bottom:1px solid var(--border);cursor:move;font-size:calc(12px*var(--fs));user-select:none}
 .dwin .wbar span:last-child{cursor:pointer;padding:0 4px}
-.zoom{display:flex;align-items:center;gap:6px}.zoom span{min-width:38px;text-align:center}
+.zoom{display:flex;align-items:center;gap:8px;font-size:11px}.zoom input{width:140px;accent-color:var(--accent)}.zoom span{min-width:38px;text-align:right}
 .pv-files{width:260px;flex-shrink:0;border:1px solid var(--border);border-radius:8px;max-height:420px;overflow:auto;font-family:ui-monospace,Consolas,monospace;font-size:calc(12px*var(--fs))}
 .pv-file{padding:7px 10px;cursor:pointer;white-space:nowrap;border-bottom:1px solid var(--border)}.pv-file:hover{background:var(--bg)}.pv-file.sel{background:var(--accent-light);color:var(--accent)}

@@ -4,7 +4,7 @@ function go(id){location.href=PAGES[id][1];}
 // 文字大小：每次 10%；只改變字體大小，最大 100%，縮小不設下限（到 10% 為止，0% 會看不到文字）
 let zoom=100;
 // 只放大文字：版面寬度、間距不變
-function applyZoom(){document.documentElement.style.setProperty('--fs',zoom/100);const v=document.getElementById('zoomVal');if(v)v.textContent=zoom+'%';}
+function applyZoom(){document.documentElement.style.setProperty('--fs',zoom/100);const v=document.getElementById('zoomVal');if(v)v.textContent=zoom+'%';const r=document.getElementById('zoomRange');if(r)r.value=zoom;}
 function zoomBy(step){zoom=step===0?100:Math.min(100,Math.max(10,zoom+step*10));applyZoom();}
 document.addEventListener('keydown',e=>{if(!e.ctrlKey)return;if(e.key==='+'||e.key==='='){e.preventDefault();zoomBy(1);}else if(e.key==='-'){e.preventDefault();zoomBy(-1);}else if(e.key==='0'){e.preventDefault();zoomBy(0);}});
 function renderShell(){
@@ -22,7 +22,7 @@ function renderShell(){
   ${nav('connections','◉')}${nav('gitset','⑂')}${nav('settings','⚙')}
   <div class="nav collapse-btn" onclick="toggleSidebar()" title="收合／展開側邊欄"><span class="nav-icon" id="sbIcon">«</span><span class="label">收合側邊欄</span></div>`;
   document.getElementById('topbar').innerHTML=`<span class="crumb" onclick="go('home')">ERP 系統專案</span><span class="muted">/</span><strong id="crumb">${PAGES[page][0]}</strong>`;
-  document.getElementById('footer').innerHTML='<span>DbSchemaManager</span><span class="zoom" title="文字大小（Ctrl + 放大、Ctrl - 縮小、Ctrl 0 恢復）"><button class="btn btn-sm" onclick="zoomBy(-1)">−</button><span id="zoomVal">100%</span><button class="btn btn-sm" onclick="zoomBy(1)">+</button></span>';
+  document.getElementById('footer').innerHTML='<span>DbSchemaManager</span><span class="zoom" title="文字大小：拖曳調整，最大 100%">文字大小<input type="range" id="zoomRange" min="10" max="100" step="1" value="100" oninput="zoom=+this.value;applyZoom()"><span id="zoomVal">100%</span></span>';
   applyZoom();
   document.body.insertAdjacentHTML('beforeend',`
 <div class="modal-bg" id="cfBg">
