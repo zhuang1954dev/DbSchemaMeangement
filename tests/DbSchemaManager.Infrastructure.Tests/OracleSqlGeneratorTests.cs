@@ -87,6 +87,27 @@ public class OracleSqlGeneratorTests
     }
 
     [Fact]
+    public void Object_names_are_written_without_schema()
+    {
+        var table = new Table("HR.ORDERS", [Col("ID", "NUMBER", precision: 10, scale: 0)]);
+        var b = new DatabaseSchema(DatabaseKind.Oracle, Tables: [table]);
+        var t = new DatabaseSchema(DatabaseKind.Oracle,
+            Functions: [new Function("HR.FN_OLD", "CREATE OR REPLACE FUNCTION HR.FN_OLD RETURN NUMBER AS BEGIN RETURN 1; END;")]);
+        var items = new[]
+        {
+            new SchemaDifference(SchemaObjectKind.Table, "HR.ORDERS", null, null, DifferenceKind.Added),
+            new SchemaDifference(SchemaObjectKind.Function, "HR.FN_OLD", SchemaChildKind.Definition, null, DifferenceKind.Removed,
+                TargetText: "CREATE OR REPLACE FUNCTION HR.FN_OLD RETURN NUMBER AS BEGIN RETURN 1; END;"),
+        };
+
+        var result = new OracleSqlGenerator().Generate(items, b, t);
+
+        Assert.Equal("CREATE TABLE \"ORDERS\" (\n    \"ID\" NUMBER(10) NOT NULL\n)", result[0].Statements[0].Text);
+        Assert.Equal("DROP FUNCTION \"FN_OLD\"", result[1].Statements[0].Text);
+        Assert.Equal(["CREATE OR REPLACE FUNCTION HR.FN_OLD RETURN NUMBER AS BEGIN RETURN 1; END;"], result[1].Statements[0].Restore);
+    }
+
+    [Fact]
     public void Modified_column_restores_the_target_definition()
     {
         Assert.Equal(

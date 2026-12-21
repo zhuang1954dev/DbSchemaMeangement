@@ -63,7 +63,7 @@ public class SqlServerSqlGeneratorTests
 
         Assert.Equal(
             [
-                "CREATE TABLE [dbo].[Customer] (\n" +
+                "CREATE TABLE [Customer] (\n" +
                 "    [Id] int NOT NULL,\n" +
                 "    [Name] nvarchar(200) NOT NULL,\n" +
                 "    [Email] nvarchar(200) NULL,\n" +
@@ -72,8 +72,8 @@ public class SqlServerSqlGeneratorTests
                 "    CONSTRAINT [CK_Customer_Status] CHECK (([Status]>=(0))),\n" +
                 "    CONSTRAINT [UQ_Customer_Email] UNIQUE ([Email])\n" +
                 ");",
-                "CREATE UNIQUE INDEX [IX_Customer_Name] ON [dbo].[Customer] ([Name]);",
-                "ALTER TABLE [dbo].[Customer] ADD CONSTRAINT [FK_Customer_Region] FOREIGN KEY ([Status]) REFERENCES [dbo].[Region] ([Id]);",
+                "CREATE UNIQUE INDEX [IX_Customer_Name] ON [Customer] ([Name]);",
+                "ALTER TABLE [Customer] ADD CONSTRAINT [FK_Customer_Region] FOREIGN KEY ([Status]) REFERENCES [Region] ([Id]);",
             ],
             sql);
     }
@@ -90,7 +90,7 @@ public class SqlServerSqlGeneratorTests
     [Fact]
     public void Added_column()
     {
-        Assert.Equal(["ALTER TABLE [dbo].[Customer] ADD [Email] nvarchar(200) NULL;"], Texts(One(SchemaChildKind.Column, "Email", DifferenceKind.Added)));
+        Assert.Equal(["ALTER TABLE [Customer] ADD [Email] nvarchar(200) NULL;"], Texts(One(SchemaChildKind.Column, "Email", DifferenceKind.Added)));
     }
 
     [Fact]
@@ -103,7 +103,7 @@ public class SqlServerSqlGeneratorTests
 
         var result = new SqlServerSqlGenerator().Generate(items, b, t);
 
-        Assert.Equal(["ALTER TABLE [dbo].[Customer] ADD [Email] nvarchar(200) NULL CONSTRAINT [DF_Customer_Email] DEFAULT ('');"],
+        Assert.Equal(["ALTER TABLE [Customer] ADD [Email] nvarchar(200) NULL CONSTRAINT [DF_Customer_Email] DEFAULT ('');"],
             Texts(result.Single(r => r.Difference.ChildKind == SchemaChildKind.Column)));
         var merged = result.Single(r => r.Difference.ChildKind == SchemaChildKind.Constraint);
         Assert.Empty(merged.Statements);
@@ -117,20 +117,20 @@ public class SqlServerSqlGeneratorTests
 
         var unique = new SqlServerSqlGenerator().Generate(items, Base, Target).Single(r => r.Difference.ChildName == "UQ_Customer_Email");
 
-        Assert.Equal(["ALTER TABLE [dbo].[Customer] ADD CONSTRAINT [UQ_Customer_Email] UNIQUE ([Email]);"], Texts(unique));
+        Assert.Equal(["ALTER TABLE [Customer] ADD CONSTRAINT [UQ_Customer_Email] UNIQUE ([Email]);"], Texts(unique));
     }
 
     [Fact]
     public void Modified_column_alters_type_and_nullability()
     {
-        Assert.Equal(["ALTER TABLE [dbo].[Customer] ALTER COLUMN [Name] nvarchar(200) NOT NULL;"], Texts(One(SchemaChildKind.Column, "Name", DifferenceKind.Modified)));
+        Assert.Equal(["ALTER TABLE [Customer] ALTER COLUMN [Name] nvarchar(200) NOT NULL;"], Texts(One(SchemaChildKind.Column, "Name", DifferenceKind.Modified)));
     }
 
     [Fact]
     public void Modified_primary_key_drops_target_then_adds_base()
     {
         Assert.Equal(
-            ["ALTER TABLE [dbo].[Customer] DROP CONSTRAINT [PK_Customer_Old];", "ALTER TABLE [dbo].[Customer] ADD CONSTRAINT [PK_Customer] PRIMARY KEY ([Id]);"],
+            ["ALTER TABLE [Customer] DROP CONSTRAINT [PK_Customer_Old];", "ALTER TABLE [Customer] ADD CONSTRAINT [PK_Customer] PRIMARY KEY ([Id]);"],
             Texts(One(SchemaChildKind.PrimaryKey, "PK_Customer", DifferenceKind.Modified)));
     }
 
@@ -144,17 +144,17 @@ public class SqlServerSqlGeneratorTests
             .Single(d => d.ChildKind == SchemaChildKind.PrimaryKey);
         var g = new SqlServerSqlGenerator();
 
-        Assert.Equal(["ALTER TABLE [dbo].[Customer] ADD CONSTRAINT [PK_Customer] PRIMARY KEY ([Id]);"], Texts(g.Generate([added], b, noPk).Single()));
-        Assert.Equal(["ALTER TABLE [dbo].[Customer] DROP CONSTRAINT [PK_Customer_Old];"], Texts(g.Generate([removed], Base, Target).Single()));
+        Assert.Equal(["ALTER TABLE [Customer] ADD CONSTRAINT [PK_Customer] PRIMARY KEY ([Id]);"], Texts(g.Generate([added], b, noPk).Single()));
+        Assert.Equal(["ALTER TABLE [Customer] DROP CONSTRAINT [PK_Customer_Old];"], Texts(g.Generate([removed], Base, Target).Single()));
     }
 
     [Fact]
     public void Index_modified_and_removed()
     {
         Assert.Equal(
-            ["DROP INDEX [IX_Customer_Name] ON [dbo].[Customer];", "CREATE UNIQUE INDEX [IX_Customer_Name] ON [dbo].[Customer] ([Name]);"],
+            ["DROP INDEX [IX_Customer_Name] ON [Customer];", "CREATE UNIQUE INDEX [IX_Customer_Name] ON [Customer] ([Name]);"],
             Texts(One(SchemaChildKind.Index, "IX_Customer_Name", DifferenceKind.Modified)));
-        Assert.Equal(["DROP INDEX [IX_Old] ON [dbo].[Customer];"], Texts(One(SchemaChildKind.Index, "IX_Old", DifferenceKind.Removed)));
+        Assert.Equal(["DROP INDEX [IX_Old] ON [Customer];"], Texts(One(SchemaChildKind.Index, "IX_Old", DifferenceKind.Removed)));
     }
 
     [Fact]
@@ -162,8 +162,8 @@ public class SqlServerSqlGeneratorTests
     {
         Assert.Equal(
             [
-                "ALTER TABLE [dbo].[Customer] DROP CONSTRAINT [FK_Customer_Region];",
-                "ALTER TABLE [dbo].[Customer] ADD CONSTRAINT [FK_Customer_Region] FOREIGN KEY ([Status]) REFERENCES [dbo].[Region] ([Id]);",
+                "ALTER TABLE [Customer] DROP CONSTRAINT [FK_Customer_Region];",
+                "ALTER TABLE [Customer] ADD CONSTRAINT [FK_Customer_Region] FOREIGN KEY ([Status]) REFERENCES [Region] ([Id]);",
             ],
             Texts(One(SchemaChildKind.ForeignKey, "FK_Customer_Region", DifferenceKind.Modified)));
     }
@@ -171,12 +171,12 @@ public class SqlServerSqlGeneratorTests
     [Fact]
     public void Constraints_added_and_modified()
     {
-        Assert.Equal(["ALTER TABLE [dbo].[Customer] ADD CONSTRAINT [DF_Customer_Status] DEFAULT ((0)) FOR [Status];"],
+        Assert.Equal(["ALTER TABLE [Customer] ADD CONSTRAINT [DF_Customer_Status] DEFAULT ((0)) FOR [Status];"],
             Texts(One(SchemaChildKind.Constraint, "DF_Customer_Status", DifferenceKind.Added)));
-        Assert.Equal(["ALTER TABLE [dbo].[Customer] ADD CONSTRAINT [UQ_Customer_Email] UNIQUE ([Email]);"],
+        Assert.Equal(["ALTER TABLE [Customer] ADD CONSTRAINT [UQ_Customer_Email] UNIQUE ([Email]);"],
             Texts(One(SchemaChildKind.Constraint, "UQ_Customer_Email", DifferenceKind.Added)));
         Assert.Equal(
-            ["ALTER TABLE [dbo].[Customer] DROP CONSTRAINT [CK_Customer_Status];", "ALTER TABLE [dbo].[Customer] ADD CONSTRAINT [CK_Customer_Status] CHECK (([Status]>=(0)));"],
+            ["ALTER TABLE [Customer] DROP CONSTRAINT [CK_Customer_Status];", "ALTER TABLE [Customer] ADD CONSTRAINT [CK_Customer_Status] CHECK (([Status]>=(0)));"],
             Texts(One(SchemaChildKind.Constraint, "CK_Customer_Status", DifferenceKind.Modified)));
     }
 
@@ -187,9 +187,9 @@ public class SqlServerSqlGeneratorTests
             Texts(One(SchemaChildKind.Definition, null, DifferenceKind.Added, "dbo.vCustomer")));
         Assert.Equal(["-- 取得客戶\nCREATE OR ALTER PROCEDURE dbo.spGet AS SELECT 1"],
             Texts(One(SchemaChildKind.Definition, null, DifferenceKind.Modified, "dbo.spGet")));
-        Assert.Equal(["DROP FUNCTION [dbo].[fnOld];"],
+        Assert.Equal(["DROP FUNCTION [fnOld];"],
             Texts(One(SchemaChildKind.Definition, null, DifferenceKind.Removed, "dbo.fnOld")));
-        Assert.Equal(["DROP TYPE [dbo].[Phone];", "CREATE TYPE [dbo].[Phone] FROM varchar(30) NULL"],
+        Assert.Equal(["DROP TYPE [Phone];", "CREATE TYPE [dbo].[Phone] FROM varchar(30) NULL"],
             Texts(One(SchemaChildKind.Definition, null, DifferenceKind.Modified, "dbo.Phone")));
     }
 
@@ -266,7 +266,7 @@ public class SqlServerSqlGeneratorTests
         var result = new SqlServerSqlGenerator().Generate([table, view], pg, new DatabaseSchema(DatabaseKind.SqlServer));
 
         Assert.Equal(
-            "CREATE TABLE [public].[orders] (\n    [id] int NOT NULL,\n    [note] nvarchar(50) NULL,\n    [created_at] datetime2 NOT NULL,\n    [total] decimal(18, 2) NOT NULL\n);",
+            "CREATE TABLE [orders] (\n    [id] int NOT NULL,\n    [note] nvarchar(50) NULL,\n    [created_at] datetime2 NOT NULL,\n    [total] decimal(18, 2) NOT NULL\n);",
             result[0].Statements.Single().Text);
         Assert.Equal(["public.orders.created_at：timestamp 換算成 SQL Server 的型別，時間精度可能改變"], result[0].Warnings);
         Assert.Equal("CREATE OR REPLACE VIEW public.v_orders AS SELECT id FROM orders", result[1].Statements.Single().Text);
@@ -282,7 +282,7 @@ public class SqlServerSqlGeneratorTests
 
         var sql = new SqlServerSqlGenerator().Generate([d], pg, ss).Single().Statements.Single().Text;
 
-        Assert.Equal("ALTER TABLE [dbo].[Customer] ALTER COLUMN [Name] nvarchar(200) NOT NULL;", sql);
+        Assert.Equal("ALTER TABLE [Customer] ALTER COLUMN [Name] nvarchar(200) NOT NULL;", sql);
     }
 
     [Fact]

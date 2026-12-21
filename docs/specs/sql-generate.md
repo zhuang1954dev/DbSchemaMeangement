@@ -12,6 +12,7 @@
 ### 行為
 
 - 依收集清單的順序產生 SQL，每個項目一段，段首以註解寫出項目：子項為 `物件.子項`，整個 table 與程式物件只寫物件名稱，例如 `-- dbo.Customer.Email`、`-- dbo.OrderHistory`、`-- dbo.vCustomer`。警告中的項目也用同樣的寫法。第三步的「SQL 預覽」就是這份內容，按「複製」複製到剪貼簿。
+- 產生的 SQL 中，物件名稱不加 schema，SQL 預覽、SQL 檔案、執行更新都適用，例如 `CREATE TABLE [dbo].[Customer_x]` 產生為 `CREATE TABLE [Customer_x]`；view、stored procedure、function、trigger、type 的定義照原樣輸出。段首註解、警告與檔名保留 schema，例如 `-- dbo.Customer.Email`、`001_dbo.Customer_Email.sql`（[ADR 0006](../adr/0006-sql-without-schema.md)）。
 - 預覽與執行更新使用目標的資料庫種類產生 SQL；目標的種類還不能產生 SQL 時，預覽改用第一個可以產生的種類（依 SQL Server、Oracle 的順序）。
 - 不產生 DROP TABLE、TRUNCATE TABLE、DROP COLUMN（[ADR 0001](../adr/0001-no-drop-in-update-sql.md)）；刪除 table、刪除 column 的差異不能勾選。
 - 跨 DB（只有 YAML 對 YAML）時，只有 table 依 `type` 換算成目標型別；`type` 為 `other` 的 column 標成「需手動處理」，不能勾選。view、stored procedure、function、trigger、type 照來源的原始定義原樣輸出，不翻譯。
