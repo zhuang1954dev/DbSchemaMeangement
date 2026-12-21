@@ -1,8 +1,8 @@
 /* 共用：側邊欄、頂部列、頁尾、提示訊息、確認視窗、密碼視窗 */
 const PAGES={home:['首頁','home.html'],compare:['比對並更新','compare.html'],browser:['瀏覽 Schema','browse.html'],connections:['資料庫連線','connections.html'],gitset:['Git 設定','git-settings.html'],settings:['專案設定','project-settings.html']};
 function go(id){location.href=PAGES[id][1];}
-// 文字大小：80%～150%，每次 10%；只改變字體大小
-const ZOOMS=[80,90,100,110,120,130,140,150];
+// 文字大小：80%～100%，每次 10%；只改變字體大小，最大 100%
+const ZOOMS=[80,90,100];
 let zoom=100;
 // 只放大文字：版面寬度、間距不變
 function applyZoom(){document.documentElement.style.setProperty('--fs',zoom/100);const v=document.getElementById('zoomVal');if(v)v.textContent=zoom+'%';}
