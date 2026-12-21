@@ -270,7 +270,7 @@ function detailOf(){
   const title=whole(d)?`${d.obj}  ${bare(d.name)}`:`${catOf(d)==='Indexes'?'Index':'Column'}  ${d.item}`;
   const desc=blocked(d)?{t:d.reason,w:true}:{t:ACTION[d.rk]};
   if(d.defA){const [a,b]=defHtml(d.defA,d.defB,false);
-    return {title,desc,defs:true,body:`<div class="panes"><div><div class="muted" style="font-size:11px;margin-bottom:4px">基準</div><pre data-sync="1"><div class="lines">${a}</div></pre></div><div><div class="muted" style="font-size:11px;margin-bottom:4px">目標</div><pre data-sync="1"><div class="lines">${b}</div></pre></div></div>`};}
+    return {title,desc,defs:true,body:`<div class="panes"><div><div class="muted" style="font-size:calc(11px*var(--fs));margin-bottom:4px">基準</div><pre data-sync="1"><div class="lines">${a}</div></pre></div><div><div class="muted" style="font-size:calc(11px*var(--fs));margin-bottom:4px">目標</div><pre data-sync="1"><div class="lines">${b}</div></pre></div></div>`};}
   if(whole(d)){
     const base=d.rk!=='刪除',src=(base?d.a:d.b).split('\n').filter(x=>x.trim()&&!x.startsWith('（'));
     const cls=base?'ob':'ot';

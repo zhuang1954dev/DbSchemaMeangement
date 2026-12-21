@@ -1,10 +1,11 @@
 /* 共用：側邊欄、頂部列、頁尾、提示訊息、確認視窗、密碼視窗 */
 const PAGES={home:['首頁','home.html'],compare:['比對並更新','compare.html'],browser:['瀏覽 Schema','browse.html'],connections:['資料庫連線','connections.html'],gitset:['Git 設定','git-settings.html'],settings:['專案設定','project-settings.html']};
 function go(id){location.href=PAGES[id][1];}
-// 文字大小：80%～150%，每次 10%
+// 文字大小：80%～150%，每次 10%；只改變字體大小
 const ZOOMS=[80,90,100,110,120,130,140,150];
 let zoom=100;
-function applyZoom(){document.body.style.zoom=zoom/100;const a=document.querySelector('.app');if(a){a.style.width=(10000/zoom)+'vw';a.style.height=(10000/zoom)+'vh';}const v=document.getElementById('zoomVal');if(v)v.textContent=zoom+'%';}
+// 只放大文字：版面寬度、間距不變
+function applyZoom(){document.documentElement.style.setProperty('--fs',zoom/100);const v=document.getElementById('zoomVal');if(v)v.textContent=zoom+'%';}
 function zoomBy(step){const i=ZOOMS.indexOf(zoom);zoom=step===0?100:ZOOMS[Math.min(ZOOMS.length-1,Math.max(0,i+step))];applyZoom();}
 document.addEventListener('keydown',e=>{if(!e.ctrlKey)return;if(e.key==='+'||e.key==='='){e.preventDefault();zoomBy(1);}else if(e.key==='-'){e.preventDefault();zoomBy(-1);}else if(e.key==='0'){e.preventDefault();zoomBy(0);}});
 function renderShell(){
@@ -27,7 +28,7 @@ function renderShell(){
   document.body.insertAdjacentHTML('beforeend',`
 <div class="modal-bg" id="cfBg">
   <div class="modal" style="width:min(400px,90vw)">
-    <h3 id="cfTitle"></h3><div id="cfMsg" style="font-size:13px;line-height:1.7"></div>
+    <h3 id="cfTitle"></h3><div id="cfMsg" style="font-size:calc(13px*var(--fs));line-height:1.7"></div>
     <div class="modal-actions"><button class="btn" onclick="closeConfirm(false)">取消</button><button class="btn btn-danger" id="cfOk" onclick="closeConfirm(true)"></button></div>
   </div>
 </div>
