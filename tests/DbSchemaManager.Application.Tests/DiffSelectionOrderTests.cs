@@ -3,7 +3,7 @@ using DbSchemaManager.Domain.Compare;
 
 namespace DbSchemaManager.Application.Tests;
 
-public class DiffSelectionOrderAndHideTests
+public class DiffSelectionOrderTests
 {
     private static SchemaDifference Column(string name, DifferenceKind kind = DifferenceKind.Added,
         DifferenceRestriction restriction = DifferenceRestriction.None) =>
@@ -44,65 +44,15 @@ public class DiffSelectionOrderAndHideTests
     }
 
     [Fact]
-    public void Group_with_a_selected_item_cannot_be_hidden()
-    {
-        var s = Sample();
-        s.Set(Item(s, "A"), true);
-
-        Assert.False(s.Hide(s.Items));
-        Assert.All(s.Items, i => Assert.False(i.IsHidden));
-    }
-
-    [Fact]
-    public void Hidden_items_are_not_selectable_and_filtered_out_unless_shown()
-    {
-        var s = Sample();
-        var b = Item(s, "B");
-
-        Assert.True(s.Hide([b]));
-        s.SetRange(s.Items, true);
-
-        Assert.False(b.IsSelected);
-        Assert.Equal(1, s.HiddenCount);
-        Assert.DoesNotContain(b, s.Items.Where(new DiffFilter().Matches));
-        Assert.Contains(b, s.Items.Where(new DiffFilter(ShowHidden: true).Matches));
-    }
-
-    [Fact]
-    public void Hidden_items_do_not_count_in_group_state()
-    {
-        var s = Sample();
-        s.Hide([Item(s, "C")]);
-        s.SetRange([Item(s, "A"), Item(s, "B")], true);
-
-        Assert.True(DiffSelection.StateOf(s.Items));
-    }
-
-    [Fact]
-    public void Unhide_makes_items_selectable_again()
-    {
-        var s = Sample();
-        var b = Item(s, "B");
-        s.Hide([b]);
-
-        s.Unhide([b]);
-        s.Set(b, true);
-
-        Assert.True(b.IsSelected);
-    }
-
-    [Fact]
-    public void Restore_reapplies_order_and_hidden_state_by_key_and_counts_missing()
+    public void Restore_reapplies_order_by_key_and_counts_missing()
     {
         var first = Sample();
         var keys = new[] { Item(first, "C").Key, Item(first, "A").Key, "Table|dbo.Gone|Column||X|Added" };
-        var hidden = new[] { Item(first, "B").Key };
 
         var s = Sample();
-        var missing = s.Restore(keys, hidden);
+        var missing = s.Restore(keys);
 
         Assert.Equal(["C", "A"], Order(s));
-        Assert.True(Item(s, "B").IsHidden);
         Assert.Equal(1, missing);
     }
 
@@ -111,7 +61,7 @@ public class DiffSelectionOrderAndHideTests
     {
         var s = Sample();
 
-        var missing = s.Restore([Item(s, "Old").Key], []);
+        var missing = s.Restore([Item(s, "Old").Key]);
 
         Assert.Empty(s.Selected);
         Assert.Equal(1, missing);

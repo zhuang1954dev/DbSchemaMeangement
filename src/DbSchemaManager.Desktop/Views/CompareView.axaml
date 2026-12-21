@@ -12,36 +12,6 @@
     <Style Selector="Border.tree-row.selected">
       <Setter Property="Background" Value="#e8eef9" />
     </Style>
-    <!-- 隱藏：滑鼠移到該列才顯示 -->
-    <Style Selector="Button.hide">
-      <Setter Property="Opacity" Value="0" />
-      <Setter Property="FontSize" Value="11" />
-      <Setter Property="Padding" Value="6,0" />
-      <Setter Property="Foreground" Value="{StaticResource MutedBrush}" />
-    </Style>
-    <Style Selector="Border.tree-row:pointerover Button.hide">
-      <Setter Property="Opacity" Value="1" />
-    </Style>
-    <Style Selector="Button.unhide">
-      <Setter Property="FontSize" Value="11" />
-      <Setter Property="Padding" Value="6,0" />
-    </Style>
-    <!-- 已隱藏的項目以灰色顯示 -->
-    <Style Selector="StackPanel.hidden">
-      <Setter Property="Opacity" Value="0.45" />
-    </Style>
-    <Style Selector="ToggleButton.show-hidden">
-      <Setter Property="Background" Value="White" />
-      <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}" />
-      <Setter Property="BorderThickness" Value="1" />
-      <Setter Property="CornerRadius" Value="7" />
-      <Setter Property="FontSize" Value="12" />
-      <Setter Property="Padding" Value="13,7" />
-    </Style>
-    <Style Selector="ToggleButton.show-hidden:checked /template/ ContentPresenter">
-      <Setter Property="Background" Value="{StaticResource AccentLightBrush}" />
-      <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
-    </Style>
     <!-- 步驟列：圓圈內為編號，已完成的步驟為 ✓ -->
     <Style Selector="Border.step-n">
       <Setter Property="Width" Value="25" />
@@ -188,8 +158,6 @@
       <DockPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
         <Button DockPanel.Dock="Left" Content="← 重新選擇來源"
                 Command="{Binding $parent[UserControl].((vm:CompareViewModel)DataContext).BackToSourcesCommand}" />
-        <ToggleButton DockPanel.Dock="Left" Classes="show-hidden" Margin="8,0,0,0" Content="{Binding ShowHiddenLabel}" IsChecked="{Binding ShowHidden}"
-                      ToolTip.Tip="開啟時，已隱藏的項目以灰色顯示在原位，可以取消隱藏" />
         <StackPanel DockPanel.Dock="Right" HorizontalAlignment="Right" Orientation="Horizontal" Spacing="4">
           <TextBlock Text="已收集" Classes="muted" VerticalAlignment="Center" />
           <TextBlock Text="{Binding CollectedCount}" FontWeight="SemiBold" VerticalAlignment="Center" />
@@ -265,7 +233,7 @@
                 <ItemsControl.DataTemplates>
                   <DataTemplate DataType="vm:FolderRow">
                     <Border Classes="tree-row">
-                      <StackPanel Orientation="Horizontal" Spacing="4" Margin="{Binding Indent}" Height="28" Classes.hidden="{Binding IsHidden}">
+                      <StackPanel Orientation="Horizontal" Spacing="4" Margin="{Binding Indent}" Height="28">
                         <Button Classes="flat caret" Content="{Binding Caret}" Command="{Binding ToggleCommand}" />
                         <CheckBox IsThreeState="{Binding IsThreeState}" IsChecked="{Binding CheckState}" IsEnabled="{Binding IsPickable}" />
                         <Button Classes="flat" Command="{Binding ToggleCommand}" Padding="2,0">
@@ -274,16 +242,13 @@
                             <TextBlock Text="{Binding Count}" Classes="muted" FontSize="11" VerticalAlignment="Center" />
                           </StackPanel>
                         </Button>
-                        <Button Classes="flat hide" Content="隱藏" IsVisible="{Binding CanHide}" Command="{Binding HideCommand}"
-                                ToolTip.Tip="隱藏這一組沒有勾選的項目" />
-                        <Button Classes="unhide" Content="取消隱藏" IsVisible="{Binding HasHidden}" Command="{Binding UnhideCommand}" />
                       </StackPanel>
                     </Border>
                   </DataTemplate>
 
                   <DataTemplate DataType="vm:ObjectRow">
                     <Border Classes="tree-row" Classes.selected="{Binding IsSelected}">
-                      <StackPanel Orientation="Horizontal" Spacing="4" Margin="{Binding Indent}" Height="28" Classes.hidden="{Binding IsHidden}">
+                      <StackPanel Orientation="Horizontal" Spacing="4" Margin="{Binding Indent}" Height="28">
                         <Button Classes="flat caret" Content="{Binding Caret}" Command="{Binding ToggleCommand}" />
                         <CheckBox IsThreeState="{Binding IsThreeState}" IsChecked="{Binding CheckState}" IsEnabled="{Binding IsPickable}" />
                         <Button Classes="flat" Command="{Binding SelectCommand}" Padding="2,0">
@@ -300,15 +265,13 @@
                             <TextBlock Text="{Binding Hint}" Classes="muted" FontSize="11" VerticalAlignment="Center" />
                           </StackPanel>
                         </Button>
-                        <Button Classes="flat hide" Content="隱藏" IsVisible="{Binding CanHide}" Command="{Binding HideCommand}" />
-                        <Button Classes="unhide" Content="取消隱藏" IsVisible="{Binding HasHidden}" Command="{Binding UnhideCommand}" />
                       </StackPanel>
                     </Border>
                   </DataTemplate>
 
                   <DataTemplate DataType="vm:ItemRow">
                     <Border Classes="tree-row" Classes.selected="{Binding IsSelected}">
-                      <StackPanel Orientation="Horizontal" Spacing="4" Margin="{Binding Indent}" Height="28" Classes.hidden="{Binding IsHidden}">
+                      <StackPanel Orientation="Horizontal" Spacing="4" Margin="{Binding Indent}" Height="28">
                         <CheckBox IsChecked="{Binding IsChecked}" IsEnabled="{Binding IsEnabled}" />
                         <Button Classes="flat" Command="{Binding SelectCommand}" Padding="2,0">
                           <StackPanel Orientation="Horizontal" Spacing="6">
@@ -323,8 +286,6 @@
                             <TextBlock Text="{Binding Hint}" Classes="muted" FontSize="11" VerticalAlignment="Center" />
                           </StackPanel>
                         </Button>
-                        <Button Classes="flat hide" Content="隱藏" IsVisible="{Binding CanHide}" Command="{Binding HideCommand}" />
-                        <Button Classes="unhide" Content="取消隱藏" IsVisible="{Binding IsHidden}" Command="{Binding UnhideCommand}" />
                       </StackPanel>
                     </Border>
                   </DataTemplate>

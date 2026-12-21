@@ -195,7 +195,7 @@ public sealed partial class CompareViewModel : PageViewModel
             Notice = "";
             if (_pending is { } saved)
             {
-                var missing = diff.Restore(saved.Items, saved.Hidden);
+                var missing = diff.Restore(saved.Items);
                 restored = missing == 0;
                 if (missing > 0)
                 {

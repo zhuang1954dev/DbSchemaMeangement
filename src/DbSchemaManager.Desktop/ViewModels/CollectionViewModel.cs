@@ -124,7 +124,6 @@ public sealed partial class CollectionViewModel : ObservableObject
             Base = _base,
             Target = _target,
             Items = _diff.Selection.Selected.Select(i => i.Key).ToList(),
-            Hidden = _diff.Selection.Items.Where(i => i.IsHidden).Select(i => i.Key).ToList(),
             SavedAt = now,
         });
         Name = name;
@@ -152,9 +151,8 @@ public sealed partial class CollectionViewModel : ObservableObject
 
     private string EffectiveName() => string.IsNullOrWhiteSpace(Name) ? _defaultName : Name.Trim();
 
-    /// <summary>名稱、順序、勾選與隱藏狀態；與暫存時不同就要重新暫存。</summary>
+    /// <summary>名稱、順序與勾選狀態；與暫存時不同就要重新暫存。</summary>
     private string Signature() => string.Join('\n',
         EffectiveName(),
-        string.Join('\t', _diff.Selection.Selected.Select(i => i.Key)),
-        string.Join('\t', _diff.Selection.Items.Where(i => i.IsHidden).Select(i => i.Key).Order(StringComparer.Ordinal)));
+        string.Join('\t', _diff.Selection.Selected.Select(i => i.Key)));
 }

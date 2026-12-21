@@ -29,7 +29,7 @@ public sealed record SavedSource
     public string DisplayName { get; init; } = "";
 }
 
-/// <summary>暫存的收集清單：來源、勾選順序與隱藏狀態，以差異的識別字串記錄。</summary>
+/// <summary>暫存的收集清單：來源與勾選順序，以差異的識別字串記錄。</summary>
 public sealed record SavedCollection
 {
     public Guid Id { get; init; } = Guid.NewGuid();
@@ -40,7 +40,6 @@ public sealed record SavedCollection
     /// <summary>已勾選的差異，依收集清單的順序。</summary>
     public IReadOnlyList<string> Items { get; init; } = [];
 
-    public IReadOnlyList<string> Hidden { get; init; } = [];
     public DateTimeOffset SavedAt { get; init; }
 }
 
