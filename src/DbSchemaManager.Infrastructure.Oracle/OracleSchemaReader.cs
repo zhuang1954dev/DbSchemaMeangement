@@ -43,7 +43,9 @@ public sealed partial class OracleSchemaReader : ISchemaReader
             ForeignKeys = await QueryAsync(oracle, ForeignKeysSql, r => new ForeignKeyColumnRow(
                 r.GetString(0), r.GetString(1), Convert.ToInt32(r.GetValue(2)), r.GetString(3),
                 r.GetString(4), r.GetString(5)), cancellationToken),
-            ExpressionConstraints = checks.Where(c => !NotNullCheck().IsMatch(c.Expression)).Concat(defaults).ToList(),
+            // DEFAULT NULL（例如還原時移除 default）等同沒有 default
+            ExpressionConstraints = checks.Where(c => !NotNullCheck().IsMatch(c.Expression))
+                .Concat(defaults.Where(d => !d.Expression.Equals("NULL", StringComparison.OrdinalIgnoreCase))).ToList(),
             Views = (await QueryAsync(oracle, ViewsSql, r => new DefinitionRow(
                 r.GetString(0), $"CREATE OR REPLACE VIEW {r.GetString(0)} AS\n{r.GetString(1).Trim()}"), cancellationToken)),
             Procedures = Definitions(source, "PROCEDURE"),

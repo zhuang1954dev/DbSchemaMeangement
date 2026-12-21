@@ -1,0 +1,254 @@
+using DbSchemaManager.Application.Settings;
+using DbSchemaManager.Application.Sql;
+using DbSchemaManager.Domain;
+using DbSchemaManager.Domain.Compare;
+using DbSchemaManager.Domain.Schema;
+using DbSchemaManager.Infrastructure.Oracle;
+using Oracle.ManagedDataAccess.Client;
+
+namespace DbSchemaManager.Infrastructure.Tests;
+
+/// <summary>
+/// 需要測試用 Oracle：環境變數 <c>DBSM_TEST_ORACLE</c> 設為可以建立使用者的連線字串，
+/// 例如 <c>User Id=system;Password=...;Data Source=localhost:1521/FREEPDB1</c>。沒有設定時略過。
+/// </summary>
+public sealed class OracleFactAttribute : FactAttribute
+{
+    public OracleFactAttribute()
+    {
+        if (string.IsNullOrEmpty(OracleTestSchema.AdminConnectionString))
+        {
+            Skip = "未設定 DBSM_TEST_ORACLE";
+        }
+    }
+}
+
+/// <summary>每個實例建立一個空的使用者（schema），Dispose 時刪除。</summary>
+public sealed class OracleTestSchema : IAsyncDisposable
+{
+    private const string Password = "Test_Pass123";
+
+    public static string? AdminConnectionString => Environment.GetEnvironmentVariable("DBSM_TEST_ORACLE");
+
+    private OracleTestSchema(string user, ConnectionSettings connection)
+    {
+        User = user;
+        Connection = connection;
+    }
+
+    public string User { get; }
+
+    public ConnectionSettings Connection { get; }
+
+    public string UserPassword => Password;
+
+    public static async Task<OracleTestSchema> CreateAsync()
+    {
+        var user = "DBSM_T_" + Guid.NewGuid().ToString("N")[..10].ToUpperInvariant();
+        await ExecuteAsAdminAsync(
+            $"CREATE USER {user} IDENTIFIED BY \"{Password}\" QUOTA UNLIMITED ON USERS",
+            $"GRANT CREATE SESSION, CREATE TABLE, CREATE VIEW, CREATE PROCEDURE, CREATE TRIGGER, CREATE TYPE TO {user}");
+
+        var dataSource = new OracleConnectionStringBuilder(AdminConnectionString).DataSource;
+        var host = dataSource[..dataSource.IndexOf(':')];
+        var port = int.Parse(dataSource[(dataSource.IndexOf(':') + 1)..dataSource.IndexOf('/')]);
+        var service = dataSource[(dataSource.IndexOf('/') + 1)..];
+        return new OracleTestSchema(user, new ConnectionSettings
+        {
+            Name = user,
+            Kind = DatabaseKind.Oracle,
+            Host = host,
+            Port = port,
+            Database = service,
+            Username = user,
+        });
+    }
+
+    public async Task ExecuteAsync(params string[] statements)
+    {
+        await using var oracle = new OracleConnection(OracleConnectionTester.BuildConnectionString(Connection, Password));
+        await oracle.OpenAsync();
+        foreach (var text in statements)
+        {
+            await using var command = oracle.CreateCommand();
+            command.CommandText = text;
+            await command.ExecuteNonQueryAsync();
+        }
+    }
+
+    public Task<DatabaseSchema> ReadAsync() => new OracleSchemaReader().ReadAsync(Connection, Password, CancellationToken.None);
+
+    public async ValueTask DisposeAsync()
+    {
+        OracleConnection.ClearAllPools();
+        await ExecuteAsAdminAsync(
+            $$"""
+            BEGIN
+                FOR s IN (SELECT sid, serial# AS serial FROM v$session WHERE username = '{{User}}') LOOP
+                    EXECUTE IMMEDIATE 'ALTER SYSTEM KILL SESSION ''' || s.sid || ',' || s.serial || ''' IMMEDIATE';
+                END LOOP;
+            END;
+            """);
+
+        // 被結束的連線要一點時間才會離開，ORA-01940 時稍等再試
+        for (var attempt = 1; ; attempt++)
+        {
+            try
+            {
+                await ExecuteAsAdminAsync($"DROP USER {User} CASCADE");
+                return;
+            }
+            catch (OracleException e) when (e.Number == 1940 && attempt < 20)
+            {
+                await Task.Delay(500);
+            }
+        }
+    }
+
+    private static async Task ExecuteAsAdminAsync(params string[] statements)
+    {
+        await using var oracle = new OracleConnection(AdminConnectionString);
+        await oracle.OpenAsync();
+        foreach (var text in statements)
+        {
+            await using var command = oracle.CreateCommand();
+            command.CommandText = text;
+            await command.ExecuteNonQueryAsync();
+        }
+    }
+}
+
+public class OracleExecutionTests
+{
+    private static readonly string[] BaseSql =
+    [
+        "CREATE TABLE REGION (ID NUMBER(3) NOT NULL CONSTRAINT PK_REGION PRIMARY KEY, CODE CHAR(2) NOT NULL)",
+        """
+        CREATE TABLE CUSTOMER (
+            ID NUMBER(10) NOT NULL CONSTRAINT PK_CUSTOMER PRIMARY KEY,
+            NAME VARCHAR2(200) NOT NULL,
+            EMAIL VARCHAR2(200),
+            STATUS NUMBER(3) DEFAULT 0 NOT NULL,
+            REGION_ID NUMBER(3),
+            PRICE NUMBER(18, 4) NOT NULL,
+            CONSTRAINT CK_CUSTOMER_STATUS CHECK (STATUS >= 0),
+            CONSTRAINT UQ_CUSTOMER_EMAIL UNIQUE (EMAIL),
+            CONSTRAINT FK_CUSTOMER_REGION FOREIGN KEY (REGION_ID) REFERENCES REGION (ID))
+        """,
+        "CREATE INDEX IX_CUSTOMER_NAME ON CUSTOMER (NAME, ID)",
+        "CREATE TABLE ORDER_HISTORY (ID NUMBER(10) NOT NULL CONSTRAINT PK_ORDER_HISTORY PRIMARY KEY, CUSTOMER_ID NUMBER(10) NOT NULL CONSTRAINT FK_ORDER_HISTORY_CUSTOMER REFERENCES CUSTOMER (ID), CREATED_AT TIMESTAMP NOT NULL)",
+        "CREATE OR REPLACE VIEW V_CUSTOMER AS SELECT ID, NAME, EMAIL FROM CUSTOMER",
+        "CREATE OR REPLACE PROCEDURE SP_TOUCH AS BEGIN UPDATE CUSTOMER SET STATUS = STATUS WHERE STATUS > 0; END;",
+    ];
+
+    private static readonly string[] TargetSql =
+    [
+        "CREATE TABLE REGION (ID NUMBER(3) NOT NULL CONSTRAINT PK_REGION PRIMARY KEY, CODE CHAR(2) NOT NULL)",
+        """
+        CREATE TABLE CUSTOMER (
+            ID NUMBER(10) NOT NULL CONSTRAINT PK_CUSTOMER PRIMARY KEY,
+            NAME VARCHAR2(200) NOT NULL,
+            STATUS NUMBER(3) DEFAULT 1 NOT NULL,
+            REGION_ID NUMBER(3),
+            PRICE NUMBER(18, 2),
+            LEGACY NUMBER(10),
+            CONSTRAINT CK_CUSTOMER_STATUS CHECK (STATUS > 0))
+        """,
+        "CREATE INDEX IX_CUSTOMER_NAME ON CUSTOMER (NAME)",
+        "CREATE INDEX IX_CUSTOMER_LEGACY ON CUSTOMER (LEGACY)",
+        "CREATE OR REPLACE PROCEDURE SP_TOUCH AS BEGIN NULL; END;",
+        "CREATE OR REPLACE FUNCTION FN_OLD RETURN NUMBER AS BEGIN RETURN 1; END;",
+    ];
+
+    private static IReadOnlyList<SchemaDifference> Selectable(DatabaseSchema b, DatabaseSchema t) =>
+        SchemaComparer.Compare(b, t).Where(d => d.Restriction == DifferenceRestriction.None).ToList();
+
+    private static async Task<(OracleTestSchema Base, OracleTestSchema Target, List<SqlStatement> Statements, DatabaseSchema BaseSchema, DatabaseSchema Before)> PrepareAsync()
+    {
+        var b = await OracleTestSchema.CreateAsync();
+        var t = await OracleTestSchema.CreateAsync();
+        await b.ExecuteAsync(BaseSql);
+        await t.ExecuteAsync(TargetSql);
+        var baseSchema = await b.ReadAsync();
+        var before = await t.ReadAsync();
+        var statements = new OracleSqlGenerator().Generate(Selectable(baseSchema, before), baseSchema, before)
+            .SelectMany(i => i.Statements).ToList();
+        return (b, t, statements, baseSchema, before);
+    }
+
+    [OracleFact]
+    public async Task Executing_generated_sql_leaves_no_table_differences()
+    {
+        var (b, t, statements, baseSchema, _) = await PrepareAsync();
+        await using var _b = b;
+        await using var _t = t;
+
+        await using var run = await new OracleSqlExecutor().ExecuteAsync(t.Connection, t.UserPassword, statements, CancellationToken.None);
+
+        Assert.False(run.HasFailed, string.Join("\n", run.Results.Where(r => r.Error is not null).Select(r => $"{r.Text}\n→ {r.Error}")));
+        Assert.True(run.IsCompleted);
+        var remaining = SchemaComparer.Compare(baseSchema, await t.ReadAsync());
+        Assert.All(remaining, d => Assert.True(
+            d.ChildKind == SchemaChildKind.Definition || d.Restriction == DifferenceRestriction.UnsupportedDrop
+            || d is { ChildKind: null, Kind: DifferenceKind.Modified },
+            $"{d.ObjectName} {d.ChildKind} {d.ChildName} {d.Kind}"));
+    }
+
+    [OracleFact]
+    public async Task Restore_after_failure_returns_the_structure_to_before()
+    {
+        var (b, t, statements, _, before) = await PrepareAsync();
+        await using var _b = b;
+        await using var _t = t;
+        statements.Add(new SqlStatement("ALTER TABLE MISSING ADD (X NUMBER)"));
+
+        await using var run = await new OracleSqlExecutor().ExecuteAsync(t.Connection, t.UserPassword, statements, CancellationToken.None);
+
+        Assert.True(run.HasFailed);
+        Assert.Equal(StatementStatus.Failed, run.Results[^1].Status);
+        Assert.False(run.IsCompleted);
+
+        await run.RestoreAsync(CancellationToken.None);
+
+        Assert.All(run.RestoreResults, r => Assert.True(r.Status == StatementStatus.Succeeded, $"{r.Text}\n→ {r.Error}"));
+        Assert.All(run.Results.SkipLast(1), r => Assert.Equal(StatementStatus.Restored, r.Status));
+        var after = await t.ReadAsync();
+        var changed = SchemaComparer.Compare(before, after);
+        Assert.True(changed.Count == 0, string.Join("\n", changed.Select(d => $"{d.ObjectName} {d.ChildKind} {d.ChildName} {d.Kind}: {d.BaseText} / {d.TargetText}")));
+    }
+
+    [OracleFact]
+    public async Task Keep_after_failure_leaves_the_succeeded_statements()
+    {
+        await using var t = await OracleTestSchema.CreateAsync();
+        await t.ExecuteAsync(TargetSql);
+        SqlStatement[] statements =
+        [
+            new("ALTER TABLE CUSTOMER ADD (EMAIL VARCHAR2(200) NULL)", Restore: ["ALTER TABLE CUSTOMER DROP COLUMN EMAIL"]),
+            new("ALTER TABLE MISSING ADD (X NUMBER)"),
+            new("ALTER TABLE CUSTOMER ADD (OTHER NUMBER)"),
+        ];
+
+        await using var run = await new OracleSqlExecutor().ExecuteAsync(t.Connection, t.UserPassword, statements, CancellationToken.None);
+        run.Keep();
+
+        Assert.Equal([StatementStatus.Succeeded, StatementStatus.Failed, StatementStatus.NotRun], run.Results.Select(r => r.Status));
+        Assert.True(run.IsCompleted);
+        Assert.Contains((await t.ReadAsync()).Tables.Single(x => x.Name == "CUSTOMER").Columns, c => c.Name == "EMAIL");
+    }
+
+    [OracleFact]
+    public async Task Program_object_with_compile_error_is_reported_as_failed()
+    {
+        await using var t = await OracleTestSchema.CreateAsync();
+
+        await using var run = await new OracleSqlExecutor().ExecuteAsync(t.Connection, t.UserPassword,
+            [new SqlStatement("CREATE OR REPLACE PROCEDURE SP_BAD AS BEGIN NO_SUCH_THING; END;", Restore: ["DROP PROCEDURE \"SP_BAD\""])],
+            CancellationToken.None);
+
+        Assert.True(run.HasFailed);
+        Assert.Contains("編譯錯誤", run.Results[0].Error);
+        await run.RestoreAsync(CancellationToken.None);
+        Assert.Empty((await t.ReadAsync()).Procedures);
+    }
+}
