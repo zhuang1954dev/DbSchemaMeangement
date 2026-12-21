@@ -20,12 +20,6 @@ public class CollectionSqlTests
     private static readonly SchemaDifference FullText =
         new(SchemaObjectKind.Table, "dbo.Product", SchemaChildKind.Index, "FT_Product", DifferenceKind.Added);
 
-    private static readonly SchemaDifference Gone =
-        new(SchemaObjectKind.Table, "dbo.Gone", null, null, DifferenceKind.Removed, Restriction: DifferenceRestriction.UnsupportedDrop);
-
-    private static readonly SchemaDifference Manual =
-        new(SchemaObjectKind.Table, "dbo.Customer", SchemaChildKind.Column, "Geo", DifferenceKind.Added, Restriction: DifferenceRestriction.ManualHandling);
-
     private sealed class FakeGenerator : ISqlGenerator
     {
         public DatabaseKind Kind => DatabaseKind.SqlServer;
@@ -101,24 +95,47 @@ public class CollectionSqlTests
     }
 
     [Fact]
-    public void Warnings_cover_precision_drop_non_transactional_and_items_not_collected()
+    public void Warnings_group_reasons_by_object_in_list_order()
     {
         var service = Service().Service;
-        var all = new DiffSelection([Email, OldView, FullText, Gone, Manual]);
         var sql = service.Generate(DatabaseKind.SqlServer, [Email, OldView, FullText], Compare);
 
-        var warnings = CollectionSqlService.Warnings(sql, all.Items);
+        var warnings = CollectionSqlService.Warnings(sql.Items);
 
         Assert.Collection(warnings,
-            w => Assert.Equal(("注意：時間精度可能改變。請確認基準與目標資料庫的時間型別精度。", false), (w.Text, w.IsSevere)),
-            w => Assert.Equal(("包含 DROP 語句：dbo.vOld。", true), (w.Text, w.IsSevere)),
-            w =>
+            g =>
             {
-                Assert.True(w.IsSevere);
-                Assert.EndsWith("請移出清單後改用「產生 SQL 檔案」手動執行：dbo.Product.FT_Product。", w.Text);
+                Assert.Equal("dbo.Customer", g.ObjectName);
+                Assert.False(g.IsSevere);
+                Assert.Equal([("Email：時間精度可能改變", false)], g.Reasons.Select(r => (r.Text, r.IsSevere)));
             },
-            w => Assert.StartsWith("有 1 個刪除 table 或 column 的差異未收集", w.Text),
-            w => Assert.Equal("有 1 個需手動處理的項目未收集：dbo.Customer.Geo。", w.Text));
+            g =>
+            {
+                Assert.Equal("dbo.vOld", g.ObjectName);
+                Assert.True(g.IsSevere);
+                Assert.Equal([("包含 DROP 語句", true)], g.Reasons.Select(r => (r.Text, r.IsSevere)));
+            },
+            g =>
+            {
+                Assert.Equal("dbo.Product", g.ObjectName);
+                Assert.True(g.IsSevere);
+                Assert.Equal(
+                    [("FT_Product：不能在交易中執行，無法「執行更新」到 SQL Server / PostgreSQL，請移出清單後改用「產生 SQL 檔案」", true)],
+                    g.Reasons.Select(r => (r.Text, r.IsSevere)));
+            });
+    }
+
+    [Fact]
+    public void Reasons_of_the_same_object_share_one_block_and_make_it_red()
+    {
+        var removedIndex = new SchemaDifference(SchemaObjectKind.Table, "dbo.Customer", SchemaChildKind.Index, "IX_Old", DifferenceKind.Removed);
+        var sql = Service().Service.Generate(DatabaseKind.SqlServer, [Email, History, removedIndex], Compare);
+
+        var group = Assert.Single(CollectionSqlService.Warnings(sql.Items));
+
+        Assert.Equal("dbo.Customer", group.ObjectName);
+        Assert.True(group.IsSevere);
+        Assert.Equal(["Email：時間精度可能改變", "IX_Old：包含 DROP 語句"], group.Reasons.Select(r => r.Text));
     }
 
     [Fact]
@@ -127,7 +144,7 @@ public class CollectionSqlTests
         var service = Service().Service;
         var sql = service.Generate(DatabaseKind.SqlServer, [History], Compare);
 
-        Assert.Empty(CollectionSqlService.Warnings(sql, new DiffSelection([History]).Items));
+        Assert.Empty(CollectionSqlService.Warnings(sql.Items));
     }
 
     [Fact]

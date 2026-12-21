@@ -111,7 +111,7 @@ public sealed partial class CollectionActionsViewModel : ObservableObject
 
     public bool HasSkipped => Skipped.Count > 0;
 
-    [ObservableProperty] private IReadOnlyList<CollectionWarning> _warnings = [];
+    [ObservableProperty] private IReadOnlyList<CollectionWarningGroup> _warnings = [];
     [ObservableProperty] private string _preview = "";
     [ObservableProperty] private bool _needsSave;
     [ObservableProperty] private bool _canAct;
@@ -119,7 +119,7 @@ public sealed partial class CollectionActionsViewModel : ObservableObject
 
     public bool HasWarnings => Warnings.Count > 0;
 
-    public string WarningCount => $"{Warnings.Count} 則";
+    public string WarningCount => $"{Warnings.Count} 個物件";
 
     // 結果面板
     [ObservableProperty] private bool _hasResult;
@@ -141,7 +141,7 @@ public sealed partial class CollectionActionsViewModel : ObservableObject
 
     public bool HasResultError => ResultError.Length > 0;
 
-    partial void OnWarningsChanged(IReadOnlyList<CollectionWarning> value)
+    partial void OnWarningsChanged(IReadOnlyList<CollectionWarningGroup> value)
     {
         OnPropertyChanged(nameof(HasWarnings));
         OnPropertyChanged(nameof(WarningCount));
@@ -161,7 +161,7 @@ public sealed partial class CollectionActionsViewModel : ObservableObject
     {
         var sql = Generate(_previewKind);
         Preview = sql.Preview;
-        Warnings = CollectionSqlService.Warnings(sql, _diff.Selection.Items);
+        Warnings = CollectionSqlService.Warnings(sql.Items);
         NeedsSave = _collection.IsDirty;
         CanAct = !_collection.IsDirty && _collection.Count > 0 && !IsBusy
             && _transactionRun is null && _restorableRun is null;

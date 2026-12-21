@@ -462,9 +462,18 @@
           </Border>
           <ItemsControl ItemsSource="{Binding Warnings}" Margin="19,5,19,19">
             <ItemsControl.ItemTemplate>
-              <DataTemplate x:DataType="sql:CollectionWarning">
+              <DataTemplate x:DataType="sql:CollectionWarningGroup">
                 <Border Classes="notice" Classes.red="{Binding IsSevere}">
-                  <SelectableTextBlock Text="{Binding Text}" />
+                  <StackPanel>
+                    <SelectableTextBlock Text="{Binding ObjectName}" FontWeight="SemiBold" />
+                    <ItemsControl ItemsSource="{Binding Reasons}">
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="sql:CollectionWarning">
+                          <SelectableTextBlock Margin="0,4,0,0" Text="{Binding Text, StringFormat='・{0}'}" />
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                  </StackPanel>
                 </Border>
               </DataTemplate>
             </ItemsControl.ItemTemplate>
