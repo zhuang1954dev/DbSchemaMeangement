@@ -86,7 +86,7 @@
       <div class="step-actions">
         <button class="btn" onclick="setStep('c',1)">← 重新選擇來源</button>
         <span>
-          <span class="muted" style="font-size:12px;margin-right:10px">已收集 <strong id="count">0</strong> 個項目</span>
+          <span class="muted" style="font-size:calc(12px*var(--fs));margin-right:10px">已收集 <strong id="count">0</strong> 個項目</span>
           <button class="btn btn-primary" id="toSql" onclick="toSql()">下一步：收集清單與執行 →</button>
         </span>
       </div>
@@ -96,16 +96,16 @@
     <div class="stepview" id="c3">
       <div class="panel">
         <div class="panel-header"><strong>收集清單（<span id="colCount">0</span> 項）</strong>
-          <span style="display:flex;align-items:center;gap:10px"><span id="saveState" style="font-size:12px;white-space:nowrap"></span><input type="text" id="listName" placeholder="清單名稱" style="width:240px" oninput="renderOutput()"><button class="btn btn-primary" id="saveBtn" onclick="saveList()">暫存清單</button></span></div>
-        <div class="muted" style="font-size:11px;padding:10px 19px 0">拖曳 ⠿ 或按 ↑ ↓ 調整順序；所有功能都依此順序處理。清單變更後需重新暫存才能執行。</div>
+          <span style="display:flex;align-items:center;gap:10px"><span id="saveState" style="font-size:calc(12px*var(--fs));white-space:nowrap"></span><input type="text" id="listName" placeholder="清單名稱" style="width:240px" oninput="renderOutput()"><button class="btn btn-primary" id="saveBtn" onclick="saveList()">暫存清單</button></span></div>
+        <div class="muted" style="font-size:calc(11px*var(--fs));padding:10px 19px 0">拖曳 ⠿ 或按 ↑ ↓ 調整順序；所有功能都依此順序處理。清單變更後需重新暫存才能執行。</div>
         <div class="panel-body"><table class="order"><thead><tr><th width="30"></th><th width="40">#</th><th>差異類型</th><th>物件</th><th>名稱</th><th width="130">操作</th></tr></thead><tbody id="orderBody"></tbody></table></div>
       </div>
       <div class="panel" id="warnPanel">
-        <div class="panel-header"><strong>警告</strong><span class="muted" style="font-size:11px" id="warnCount"></span></div>
+        <div class="panel-header"><strong>警告</strong><span class="muted" style="font-size:calc(11px*var(--fs))" id="warnCount"></span></div>
         <div class="panel-body" id="warnBody" style="padding-top:5px"></div>
       </div>
       <div class="panel">
-        <div class="panel-header"><strong>對收集清單執行</strong><span class="muted" style="font-size:11px">每個功能執行時各自選擇目標，可重複執行</span></div>
+        <div class="panel-header"><strong>對收集清單執行</strong><span style="display:flex;align-items:center;gap:10px"><span class="muted" style="font-size:calc(11px*var(--fs))">每個功能執行時各自選擇目標，可重複執行</span><button class="btn btn-sm" id="previewBtn" onclick="openPreview()">SQL 預覽</button></span></div>
         <div class="panel-body"><div class="notice" id="needSave" style="margin:0 0 14px">收集清單尚未暫存，請先按「暫存清單」。</div><div class="actions">
           <button class="action act" onclick="openAction('sql')"><i>⤓</i><b>產生 SQL 檔案</b><span>選擇資料庫類型，輸出成單一檔案或每個項目一個檔案</span></button>
           <button class="action act" onclick="openAction('exec')"><i>▶</i><b>執行更新</b><span>選擇資料庫連線，依清單順序執行；失敗時可還原到執行前狀態</span></button>
@@ -114,21 +114,8 @@
         </div></div>
       </div>
       <div class="panel" id="resultPanel" style="display:none">
-        <div class="panel-header"><strong id="resultTitle">執行結果</strong><span id="resultSummary" style="font-size:12px"></span></div>
+        <div class="panel-header"><strong id="resultTitle">執行結果</strong><span id="resultSummary" style="font-size:calc(12px*var(--fs))"></span></div>
         <div class="panel-body" id="resultBody"></div>
-      </div>
-      <div class="panel">
-        <div class="panel-header">
-          <strong>SQL 預覽</strong>
-          <button class="btn" onclick="toast('已複製 SQL')">複製</button>
-        </div>
-        <div class="panel-body">
-          <pre class="code" id="sqlText"></pre>
-        </div>
-      </div>
-      <div class="panel" id="skipPanel">
-        <div class="panel-header"><strong>未收集的項目</strong></div>
-        <div class="panel-body"><table><thead><tr><th>物件</th><th>名稱</th><th>原因</th></tr></thead><tbody id="skipBody"></tbody></table></div>
       </div>
       <div class="step-actions">
         <button class="btn" onclick="setStep('c',2)">← 回到差異</button>
@@ -146,12 +133,31 @@
 <div class="modal-bg" id="actBg">
   <div class="modal">
     <h3 id="actTitle"></h3>
-    <div class="muted" style="font-size:12px" id="actDesc"></div>
+    <div class="muted" style="font-size:calc(12px*var(--fs))" id="actDesc"></div>
     <div class="field"><label id="actTargetLabel"></label><select id="actTarget" onchange="actChanged()"></select></div>
     <div id="actExtra"></div>
     <div class="modal-actions">
       <button class="btn" onclick="closeAction()">取消</button>
       <button class="btn btn-primary" id="actGo" onclick="runAction()"></button>
+    </div>
+  </div>
+</div>
+<!-- SQL 預覽視窗 -->
+<div class="modal-bg" id="pvBg">
+  <div class="modal" style="width:min(900px,94vw)">
+    <h3>SQL 預覽</h3>
+    <div class="muted" style="font-size:calc(12px*var(--fs))" id="pvDesc"></div>
+    <div class="field"><label>顯示方式</label><div class="radio">
+      <label><input type="radio" name="pvMode" checked onchange="pvMode='all';renderPreview()">全部一起顯示</label>
+      <label><input type="radio" name="pvMode" onchange="pvMode='each';renderPreview()">一個檔案一個</label></div></div>
+    <div style="display:flex;gap:12px;margin-top:12px">
+      <div id="pvFiles" class="pv-files" style="display:none"></div>
+      <div style="flex:1;min-width:0"><div id="pvWarn" style="margin-bottom:12px"></div>
+      <pre class="code" id="pvText" style="margin:0;max-height:420px;overflow:auto"></pre></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn" onclick="toast('已複製 SQL')">複製</button>
+      <button class="btn btn-primary" onclick="document.getElementById('pvBg').classList.remove('show')">關閉</button>
     </div>
   </div>
 </div>

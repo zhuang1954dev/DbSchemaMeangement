@@ -1,6 +1,12 @@
 /* 共用：側邊欄、頂部列、頁尾、提示訊息、確認視窗、密碼視窗 */
 const PAGES={home:['首頁','home.html'],compare:['比對並更新','compare.html'],browser:['瀏覽 Schema','browse.html'],connections:['資料庫連線','connections.html'],gitset:['Git 設定','git-settings.html'],settings:['專案設定','project-settings.html']};
 function go(id){location.href=PAGES[id][1];}
+// 文字大小：拖曳滑桿，或按 − ＋ 每次 1%；只改變字體大小，最大 100%，縮小不設下限（到 10% 為止，0% 會看不到文字）
+let zoom=100;
+// 只放大文字：版面寬度、間距不變
+function applyZoom(){document.documentElement.style.setProperty('--fs',zoom/100);const v=document.getElementById('zoomVal');if(v)v.textContent=zoom+'%';const r=document.getElementById('zoomRange');if(r)r.value=zoom;}
+function zoomBy(step){zoom=step===0?100:Math.min(100,Math.max(10,zoom+step));applyZoom();}
+document.addEventListener('keydown',e=>{if(!e.ctrlKey)return;if(e.key==='+'||e.key==='='){e.preventDefault();zoomBy(1);}else if(e.key==='-'){e.preventDefault();zoomBy(-1);}else if(e.key==='0'){e.preventDefault();zoomBy(0);}});
 function renderShell(){
   const page=document.body.dataset.page,nav=(id,icon)=>`<div title="${PAGES[id][0]}" class="nav ${id===page?'active':''}" data-page="${id}" onclick="go('${id}')"><span class="nav-icon">${icon}</span><span class="label">${PAGES[id][0]}</span></div>`;
   document.getElementById('sidebar').innerHTML=`
@@ -16,11 +22,12 @@ function renderShell(){
   ${nav('connections','◉')}${nav('gitset','⑂')}${nav('settings','⚙')}
   <div class="nav collapse-btn" onclick="toggleSidebar()" title="收合／展開側邊欄"><span class="nav-icon" id="sbIcon">«</span><span class="label">收合側邊欄</span></div>`;
   document.getElementById('topbar').innerHTML=`<span class="crumb" onclick="go('home')">ERP 系統專案</span><span class="muted">/</span><strong id="crumb">${PAGES[page][0]}</strong>`;
-  document.getElementById('footer').innerHTML='<span>DbSchemaManager</span><span>Local Workspace · Prototype v2（草稿）</span>';
+  document.getElementById('footer').innerHTML='<span>DbSchemaManager</span><span class="zoom" title="文字大小：拖曳調整，最大 100%">文字大小<button class="btn btn-sm" onclick="zoomBy(-1)">−</button><input type="range" id="zoomRange" min="10" max="100" step="1" value="100" oninput="zoom=+this.value;applyZoom()"><button class="btn btn-sm" onclick="zoomBy(1)">+</button><span id="zoomVal">100%</span></span>';
+  applyZoom();
   document.body.insertAdjacentHTML('beforeend',`
 <div class="modal-bg" id="cfBg">
   <div class="modal" style="width:min(400px,90vw)">
-    <h3 id="cfTitle"></h3><div id="cfMsg" style="font-size:13px;line-height:1.7"></div>
+    <h3 id="cfTitle"></h3><div id="cfMsg" style="font-size:calc(13px*var(--fs));line-height:1.7"></div>
     <div class="modal-actions"><button class="btn" onclick="closeConfirm(false)">取消</button><button class="btn btn-danger" id="cfOk" onclick="closeConfirm(true)"></button></div>
   </div>
 </div>

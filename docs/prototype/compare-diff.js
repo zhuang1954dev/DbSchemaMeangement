@@ -160,6 +160,8 @@ function runCompare(keepSel){
   }
   renderPw('A');renderPw('B');
   if(useDataset()&&!keepSel){order=[];DIFF.forEach(d=>d.on=false);}
+  // 進入第二步時全部收合，只看得到物件類型
+  if(!keepSel){OBJ_ORDER.forEach(o=>collapsed.add(o));opened.clear();}
   document.getElementById('emptyHint').style.display=targetEmpty()?'flex':'none';
     const n=k=>DIFF.filter(d=>d.rk===k).length;
   document.getElementById('stats').innerHTML=
@@ -243,7 +245,8 @@ function renderDiff(){
 }
 function toggleGroup(k){collapsed.has(k)?collapsed.delete(k):collapsed.add(k);renderDiff();}
 function toggleObj(k){opened.has(k)?opened.delete(k):opened.add(k);renderDiff();}
-function expandAll(v){DIFF.forEach(d=>{const k=d.obj+'|'+d.name;v?opened.add(k):opened.delete(k);});renderDiff();}
+// 展開：只展開到物件，列出每個物件，物件底下的分類與子項不展開；收合：全部收合到物件類型
+function expandAll(v){OBJ_ORDER.forEach(o=>v?collapsed.delete(o):collapsed.add(o));opened.clear();renderDiff();}
 function pick(k){selKey=k;renderDiff();}
 function setObject(n,v){DIFF.filter(d=>d.name===n&&visible(d)&&!blocked(d)&&d.on!==v).forEach(d=>setOn(d.id,v));renderDiff();}
 function setItems(ids,v){DIFF.filter(d=>ids.includes(d.id)&&!blocked(d)&&d.on!==v).forEach(d=>setOn(d.id,v));renderDiff();}
@@ -267,7 +270,7 @@ function detailOf(){
   const title=whole(d)?`${d.obj}  ${bare(d.name)}`:`${catOf(d)==='Indexes'?'Index':'Column'}  ${d.item}`;
   const desc=blocked(d)?{t:d.reason,w:true}:{t:ACTION[d.rk]};
   if(d.defA){const [a,b]=defHtml(d.defA,d.defB,false);
-    return {title,desc,defs:true,body:`<div class="panes"><div><div class="muted" style="font-size:11px;margin-bottom:4px">基準</div><pre data-sync="1"><div class="lines">${a}</div></pre></div><div><div class="muted" style="font-size:11px;margin-bottom:4px">目標</div><pre data-sync="1"><div class="lines">${b}</div></pre></div></div>`};}
+    return {title,desc,defs:true,body:`<div class="panes"><div><div class="muted" style="font-size:calc(11px*var(--fs));margin-bottom:4px">基準</div><pre data-sync="1"><div class="lines">${a}</div></pre></div><div><div class="muted" style="font-size:calc(11px*var(--fs));margin-bottom:4px">目標</div><pre data-sync="1"><div class="lines">${b}</div></pre></div></div>`};}
   if(whole(d)){
     const base=d.rk!=='刪除',src=(base?d.a:d.b).split('\n').filter(x=>x.trim()&&!x.startsWith('（'));
     const cls=base?'ob':'ot';

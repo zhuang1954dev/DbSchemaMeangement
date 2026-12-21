@@ -1,4 +1,4 @@
-/* 比對第三步：收集清單、暫存、警告、SQL 預覽、未收集的項目（collection.md） */
+/* 比對第三步：收集清單、暫存、警告、SQL 預覽視窗（collection.md） */
 let savedSig=null,savedAt='';
 const isDirty=()=>savedSig!==JSON.stringify(order)||(document.getElementById('listName')?.value.trim()||savedName)!==savedName;
 let curSaved=null,savedName='';
@@ -23,40 +23,67 @@ function loadSaved(id){
 }
 /* ---------- SQL ---------- */
 function toSql(){
-  const skip=DIFF.filter(blocked);
-  document.getElementById('skipPanel').style.display=skip.length?'':'none';
-  document.getElementById('skipBody').innerHTML=skip.map(d=>`<tr><td>${d.obj}</td><td>${d.name}</td><td><span class="pill ${d.status==='manual'?'manual':'delete'}">${d.status==='manual'?'需手動處理':'不支援'}</span> ${d.reason}</td></tr>`).join('');
   document.getElementById('resultPanel').style.display='none';
   setStep('c',3);renderOutput();
 }
 function renderOutput(){
   const sel=selected();
   document.getElementById('orderBody').innerHTML=sel.map((d,i)=>`<tr draggable="true" data-id="${d.id}">
-    <td class="handle">⠿</td><td>${i+1}</td><td><span class="pill ${KIND_CLS[d.rk]}">${d.rk}</span></td><td>${d.obj}</td><td>${d.name}<div class="muted" style="font-size:11px;margin-top:3px">${d.item}</div></td>
+    <td class="handle">⠿</td><td>${i+1}</td><td><span class="pill ${KIND_CLS[d.rk]}">${d.rk}</span></td><td>${d.obj}</td><td>${d.name}<div class="muted" style="font-size:calc(11px*var(--fs));margin-top:3px">${d.item}</div></td>
     <td><button class="icon-btn" ${i?'':'disabled'} onclick="move(${d.id},-1)" title="上移">↑</button>
         <button class="icon-btn" ${i<sel.length-1?'':'disabled'} onclick="move(${d.id},1)" title="下移">↓</button>
         <button class="icon-btn" onclick="removeItem(${d.id})" title="移出">✕</button></td></tr>`).join('')
     ||'<tr><td colspan="6" class="muted">沒有收集的項目，請回到差異勾選</td></tr>';
   bindDrag();
   document.getElementById('colCount').textContent=sel.length;
-  document.getElementById('sqlText').textContent=sel.map(d=>'-- '+d.name+(d.item.startsWith('（')?'':'.'+d.item)+'\n'+d.sql).join('\n\n');
-  const notes=[];
-  if(sel.some(d=>d.precision))notes.push('<div class="notice">注意：時間精度可能改變。請確認基準與目標資料庫的時間型別精度。</div>');
-  if(sel.some(d=>d.kind==='刪除'))notes.push('<div class="notice red">包含 DROP 語句：'+sel.filter(d=>d.kind==='刪除').map(d=>d.name).join('、')+'。</div>');
-  const ntx=sel.filter(d=>d.noTx);
-  if(ntx.length)notes.push('<div class="notice red">以下項目不能在交易中執行，清單含有這些項目時無法「執行更新」到 SQL Server / PostgreSQL，請移出清單後改用「產生 SQL 檔案」手動執行：'+ntx.map(d=>d.name+'.'+d.item).join('、')+'。</div>');
-  const manual=DIFF.filter(d=>d.status==='manual');
-  const uns=DIFF.filter(d=>d.status==='unsupported');
-  if(uns.length)notes.push('<div class="notice">有 '+uns.length+' 個刪除 table 或 column 的差異未收集（不支援 DROP TABLE / TRUNCATE TABLE / DROP COLUMN）：'+uns.map(d=>d.name).join('、')+'。</div>');
-  if(manual.length)notes.push('<div class="notice">有 '+manual.length+' 個需手動處理的項目未收集：'+manual.map(d=>d.name+'.'+d.item).join('、')+'。</div>');
-  document.getElementById('warnBody').innerHTML=notes.join('');
-  document.getElementById('warnPanel').style.display=notes.length?'':'none';
-  document.getElementById('warnCount').textContent=notes.length+' 則';
+  const groups=warnGroups(sel);
+  document.getElementById('warnBody').innerHTML=warnHtml(groups);
+  document.getElementById('warnPanel').style.display=groups.length?'':'none';
+  document.getElementById('warnCount').textContent=groups.length+' 個物件';
   const dirty=isDirty(),st=document.getElementById('saveState');
   st.innerHTML=savedSig===null?'<span class="dirty">● 尚未暫存</span>':dirty?'<span class="dirty">● 已變更，尚未暫存</span>':`<span class="saved">✓ 已暫存 ${savedAt}</span>`;
   document.getElementById('saveBtn').disabled=!sel.length||!dirty;
   document.getElementById('needSave').style.display=dirty?'':'none';
   document.querySelectorAll('.action.act').forEach(b=>b.disabled=dirty||!sel.length);
+  document.getElementById('previewBtn').disabled=!sel.length;
+}
+// 警告：只看收集清單中的項目，同一個物件一個區塊，依清單順序列出原因
+function reasonsOf(d){
+  const sub=d.item.startsWith('（')?'':d.item+'：',rs=[];
+  if(d.precision)rs.push({t:sub+'時間精度可能改變',red:false});
+  if(d.kind==='刪除')rs.push({t:sub+'包含 DROP 語句',red:true});
+  if(d.noTx)rs.push({t:sub+'不能在交易中執行，無法「執行更新」到 SQL Server / PostgreSQL，請移出清單後改用「產生 SQL 檔案」',red:true});
+  return rs;
+}
+function warnGroups(sel){
+  const groups=[];
+  sel.forEach(d=>{
+    const rs=reasonsOf(d);if(!rs.length)return;
+    let g=groups.find(x=>x.name===d.name);
+    if(!g)groups.push(g={name:d.name,rs:[]});
+    g.rs.push(...rs);
+  });
+  return groups;
+}
+const warnHtml=groups=>groups.map(g=>`<div class="notice${g.rs.some(r=>r.red)?' red':''}"><strong>${g.name}</strong>`+
+  g.rs.map(r=>`<div style="margin-top:4px">・${r.t}</div>`).join('')+'</div>').join('');
+// SQL 預覽視窗：全部一起顯示，或依清單順序一個檔案一個（檔名同「產生 SQL 檔案」的一個項目一個檔案）
+let pvMode='all',pvIdx=0;
+const sqlLabel=d=>'-- '+d.name+(d.item.startsWith('（')?'':'.'+d.item)+'\n'+d.sql;
+function openPreview(){
+  pvMode='all';pvIdx=0;document.querySelector('input[name="pvMode"]').checked=true;
+  document.getElementById('pvDesc').textContent=`依清單順序產生 ${selected().length} 段 SQL（${srcOf('B').val}）。`;
+  renderPreview();document.getElementById('pvBg').classList.add('show');
+}
+function renderPreview(){
+  const sel=selected(),each=pvMode==='each',files=document.getElementById('pvFiles');
+  files.style.display=each?'':'none';
+  // 有警告的檔案在檔名前標示 ⚠（紅色原因為紅色）
+  files.innerHTML=sel.map((d,i)=>{const rs=reasonsOf(d),w=rs.length?`<span style="color:var(--${rs.some(r=>r.red)?'red':'yellow'})">⚠ </span>`:'';
+    return `<div class="pv-file ${i===pvIdx?'sel':''}" onclick="pvIdx=${i};renderPreview()">${w}${String(i+1).padStart(3,'0')}_${slug(d)}.sql</div>`;}).join('');
+  // 警告：全部一起顯示時列出清單的所有警告；一個檔案一個時只列出這個檔案的警告
+  document.getElementById('pvWarn').innerHTML=warnHtml(warnGroups(each?[sel[pvIdx]]:sel));
+  document.getElementById('pvText').textContent=each?sel[pvIdx].sql:sel.map(sqlLabel).join('\n\n');
 }
 function move(id,dir){const i=order.indexOf(id),j=i+dir;[order[i],order[j]]=[order[j],order[i]];renderOutput();}
 function removeItem(id){setOn(id,false);renderOutput();}
