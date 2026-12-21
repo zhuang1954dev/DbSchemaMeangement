@@ -1,12 +1,11 @@
 /* 共用：側邊欄、頂部列、頁尾、提示訊息、確認視窗、密碼視窗 */
 const PAGES={home:['首頁','home.html'],compare:['比對並更新','compare.html'],browser:['瀏覽 Schema','browse.html'],connections:['資料庫連線','connections.html'],gitset:['Git 設定','git-settings.html'],settings:['專案設定','project-settings.html']};
 function go(id){location.href=PAGES[id][1];}
-// 文字大小：80%～100%，每次 10%；只改變字體大小，最大 100%
-const ZOOMS=[80,90,100];
+// 文字大小：每次 10%；只改變字體大小，最大 100%，縮小不設下限（到 10% 為止，0% 會看不到文字）
 let zoom=100;
 // 只放大文字：版面寬度、間距不變
 function applyZoom(){document.documentElement.style.setProperty('--fs',zoom/100);const v=document.getElementById('zoomVal');if(v)v.textContent=zoom+'%';}
-function zoomBy(step){const i=ZOOMS.indexOf(zoom);zoom=step===0?100:ZOOMS[Math.min(ZOOMS.length-1,Math.max(0,i+step))];applyZoom();}
+function zoomBy(step){zoom=step===0?100:Math.min(100,Math.max(10,zoom+step*10));applyZoom();}
 document.addEventListener('keydown',e=>{if(!e.ctrlKey)return;if(e.key==='+'||e.key==='='){e.preventDefault();zoomBy(1);}else if(e.key==='-'){e.preventDefault();zoomBy(-1);}else if(e.key==='0'){e.preventDefault();zoomBy(0);}});
 function renderShell(){
   const page=document.body.dataset.page,nav=(id,icon)=>`<div title="${PAGES[id][0]}" class="nav ${id===page?'active':''}" data-page="${id}" onclick="go('${id}')"><span class="nav-icon">${icon}</span><span class="label">${PAGES[id][0]}</span></div>`;
