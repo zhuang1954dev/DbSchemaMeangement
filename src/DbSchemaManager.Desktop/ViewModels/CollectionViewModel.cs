@@ -67,6 +67,11 @@ public sealed partial class CollectionViewModel : ObservableObject
 
     public CollectionIdentity Identity => _identity;
 
+    /// <summary>清單內容或暫存狀態改變。</summary>
+    public event Action? StateChanged;
+
+    [ObservableProperty] private CollectionActionsViewModel? _actions;
+
     [ObservableProperty] private ObservableCollection<CollectionRowViewModel> _rows = [];
 
     [ObservableProperty] private string _name;
@@ -147,6 +152,7 @@ public sealed partial class CollectionViewModel : ObservableObject
         OnPropertyChanged(nameof(CanSave));
         OnPropertyChanged(nameof(IsSaved));
         OnPropertyChanged(nameof(SaveState));
+        StateChanged?.Invoke();
     }
 
     private string EffectiveName() => string.IsNullOrWhiteSpace(Name) ? _defaultName : Name.Trim();

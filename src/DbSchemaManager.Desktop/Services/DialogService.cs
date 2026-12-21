@@ -1,4 +1,6 @@
 using Avalonia.Controls;
+using Avalonia.Input.Platform;
+using DbSchemaManager.Desktop.ViewModels;
 using DbSchemaManager.Desktop.Views.Dialogs;
 
 namespace DbSchemaManager.Desktop.Services;
@@ -15,4 +17,21 @@ public sealed class DialogService(Func<Window> owner) : IDialogService
         new NewProjectDialog(create).ShowDialog<bool>(owner());
 
     public Task<string?> PickFolderAsync(string? currentPath) => FolderPicker.PickAsync(owner(), currentPath);
+
+    public Task<bool> ShowSqlFileAsync(SqlFileDialogViewModel dialog) =>
+        new SqlFileDialog { DataContext = dialog }.ShowDialog<bool>(owner());
+
+    public Task<bool> ShowExecuteAsync(ExecuteDialogViewModel dialog) =>
+        new ExecuteDialog { DataContext = dialog }.ShowDialog<bool>(owner());
+
+    public Task<bool> ShowYamlApplyAsync(YamlApplyDialogViewModel dialog) =>
+        new YamlApplyDialog { DataContext = dialog }.ShowDialog<bool>(owner());
+
+    public async Task CopyAsync(string text)
+    {
+        if (owner().Clipboard is { } clipboard)
+        {
+            await clipboard.SetTextAsync(text);
+        }
+    }
 }

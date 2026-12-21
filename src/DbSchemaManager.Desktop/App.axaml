@@ -140,5 +140,45 @@
     <Style Selector="TextBox">
       <Setter Property="FontSize" Value="13" />
     </Style>
+    <Style Selector="Border.notice">
+      <Setter Property="Background" Value="#faf6ec" />
+      <Setter Property="CornerRadius" Value="7" />
+      <Setter Property="Padding" Value="14,12" />
+      <Setter Property="Margin" Value="0,14,0,0" />
+    </Style>
+    <Style Selector="Border.notice TextBlock, Border.notice SelectableTextBlock">
+      <Setter Property="Foreground" Value="#947640" />
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="LineHeight" Value="20" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+    <Style Selector="Border.notice.red">
+      <Setter Property="Background" Value="#f9eeec" />
+    </Style>
+    <Style Selector="Border.notice.red TextBlock, Border.notice.red SelectableTextBlock">
+      <Setter Property="Foreground" Value="{StaticResource RedBrush}" />
+    </Style>
+    <Style Selector="Border.files">
+      <Setter Property="Background" Value="#f8f7f4" />
+      <Setter Property="CornerRadius" Value="7" />
+      <Setter Property="Padding" Value="12,10" />
+    </Style>
+    <Style Selector="Border.files SelectableTextBlock">
+      <Setter Property="FontFamily" Value="Consolas, DejaVu Sans Mono, monospace" />
+      <Setter Property="FontSize" Value="11.5" />
+      <Setter Property="LineHeight" Value="20" />
+    </Style>
+    <Style Selector="Border.notice Border.files SelectableTextBlock">
+      <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
+    </Style>
+    <Style Selector="TextBlock.ok">
+      <Setter Property="Foreground" Value="#47876b" />
+    </Style>
+    <Style Selector="TextBlock.ng">
+      <Setter Property="Foreground" Value="{StaticResource RedBrush}" />
+    </Style>
+    <Style Selector="TextBlock.tone-muted">
+      <Setter Property="Foreground" Value="{StaticResource MutedBrush}" />
+    </Style>
   </Application.Styles>
 </Application>

@@ -1,0 +1,78 @@
+# 產生 SQL 與執行更新
+
+- 涉及模組：Application, Infrastructure.SqlServer, Infrastructure.Oracle, Infrastructure.Files, App
+- 原型：[compare.html](../prototype/compare.html) 第三步（`collection-actions.js`）
+
+## 規格
+
+### 入口
+
+- 比對第三步「對收集清單執行」的「產生 SQL 檔案」「執行更新」。
+
+### 行為
+
+- 依收集清單的順序產生 SQL，每個項目一段，段首以註解寫出項目：子項為 `物件.子項`，整個 table 與程式物件只寫物件名稱，例如 `-- dbo.Customer.Email`、`-- dbo.OrderHistory`、`-- dbo.vCustomer`。警告中的項目也用同樣的寫法。第三步的「SQL 預覽」就是這份內容，按「複製」複製到剪貼簿。
+- 預覽與執行更新使用目標的資料庫種類產生 SQL；目標的種類還不能產生 SQL 時，預覽改用第一個可以產生的種類（依 SQL Server、Oracle 的順序）。
+- 不產生 DROP TABLE、TRUNCATE TABLE、DROP COLUMN（[ADR 0001](../adr/0001-no-drop-in-update-sql.md)）；刪除 table、刪除 column 的差異不能勾選。
+- 跨 DB（只有 YAML 對 YAML）時，只有 table 依 `type` 換算成目標型別；`type` 為 `other` 的 column 標成「需手動處理」，不能勾選。view、stored procedure、function、trigger、type 照來源的原始定義原樣輸出，不翻譯。
+- 跨 DB 換算時間型別時，第三步警告「注意：時間精度可能改變。請確認基準與目標資料庫的時間型別精度。」。
+- 同一批新增的 column 與它的 default constraint 併成一條語句（例如 `ADD [Status] int NOT NULL DEFAULT 0`）；default constraint 那一項的 SQL 段只寫「-- 已併入新增欄位 Status 的語句」。
+- 存檔格式依資料庫的工具慣例：SQL Server 每條語句後加一行 `GO`；Oracle 的一般 DDL 以 `;` 結尾，PL/SQL（procedure、function、trigger、type、package）以單獨一行的 `/` 結尾。檔案為 UTF-8（含 BOM）。
+
+#### 情境：產生 SQL 檔案
+- 前提：收集清單有 3 項並已暫存。
+- 操作：按「產生 SQL 檔案」，選資料庫類型與輸出方式，按「產生檔案」。
+- 結果：
+  - 「集中在同一個檔案」：寫出一個檔案，內容與 SQL 預覽相同；預設存檔位置為專案 YAML 資料夾的上一層的 `sql\update_<今天日期>.sql`，例如 `D:\Projects\ERP\sql\update_20261221.sql`（沒有選擇專案時為「文件」資料夾下的 `sql`）。
+  - 「一個項目一個檔案」：在存放資料夾（預設 `sql\update_<今天日期>\`）寫出 3 個檔案，檔名以清單順序為前綴，例如 `001_dbo.Customer_Email.sql`、`002_dbo.Customer_Name.sql`、`003_dbo.OrderHistory.sql`。
+  - 結果面板顯示「產生 SQL 檔案 結果」「完成 3」與每個檔案的完整路徑；寫入失敗時顯示「無法寫入 SQL 檔案：<原因>」。
+
+#### 情境：執行更新的確認
+- 前提：收集清單已暫存。
+- 操作：按「執行更新」。
+- 結果：視窗列出可以執行的連線：專案中與目標種類相同的連線，以及第一步手動輸入、種類相同的連線（顯示為「臨時連線 <Host>/<Database>」）；預設選目標的連線，目標不是資料庫時選基準的連線。輸入的確認文字與連線名稱相同（臨時連線為 `<Host>/<Database>`）才能按「執行」；工具開啟後還沒輸入過該連線的密碼時，要先輸入密碼。連線名稱含 `production`（不分大小寫）時顯示「目標是正式環境（Production），請再次確認清單內容與順序。」。沒有可以執行的連線時，顯示「沒有可以執行的 <資料庫> 連線，請先到「資料庫連線」新增，或在第一步手動輸入連線。」。
+
+#### 情境：SQL Server 執行成功
+- 前提：目標是 SQL Server 連線。
+- 操作：確認後按「執行」。
+- 結果：所有語句在同一個交易中依序執行，全部成功後 commit；結果面板標題為「執行更新結果（<連線>，交易模式）」，摘要「全部成功 N」，每條語句顯示「✓ 成功」與語句的第一行。
+
+#### 情境：SQL Server 執行失敗，交易仍可 commit
+- 前提：清單第 2 條語句執行失敗，資料庫沒有把交易標成只能 Rollback（例如找不到語句中的 table）。
+- 操作：確認後按「執行」。
+- 結果：停在第 2 條，後面的語句不執行；顯示「執行已停在第 2 條。交易尚未 commit，前 1 條已成功的語句尚未生效。」與兩個按鈕：
+  - 「Rollback 全部」：結果顯示「已 Rollback，資料庫維持執行前狀態」，已成功的語句顯示「↶ 已 Rollback」。
+  - 「Commit 已成功的 1 條」：結果顯示「已 commit 1 條　失敗 1　未執行 N」。
+- 失敗的那條下方顯示資料庫的錯誤訊息；未執行的語句顯示「– 未執行」。
+
+#### 情境：SQL Server 執行失敗，資料庫已自動 Rollback
+- 前提：失敗的語句讓 SQL Server 把交易標成只能 Rollback（大多數 DDL 錯誤都是，例如 `CREATE TABLE` 的名稱已存在、`ALTER COLUMN` 時資料會被截斷）。
+- 操作：確認後按「執行」。
+- 結果：摘要顯示「第 N 條失敗　資料庫已自動 Rollback，維持執行前狀態」，已成功的語句顯示「↶ 已 Rollback」，不顯示 Rollback／Commit 按鈕。
+
+#### 情境：清單含不能在交易中執行的語句
+- 前提：目標是 SQL Server，清單含全文檢索索引等不能在交易中執行的語句。
+- 操作：按「執行更新」。
+- 結果：第三步警告列出這些項目；執行視窗顯示「清單含有不能在交易中執行的項目：<項目>。請移出清單後再執行。」，確認欄位與「執行」停用。這些項目可以改用「產生 SQL 檔案」手動執行。
+
+#### 情境：Oracle 執行
+- 前提：目標是 Oracle 連線。
+- 操作：按「執行更新」。
+- 結果：視窗說明「此資料庫的 DDL 會自動 commit，無法以交易 Rollback。…」，並顯示「還原腳本預覽（執行失敗時使用）」：假設全部語句都執行成功時，依相反順序撤銷每條語句的還原語句。還原語句依執行前目標的結構產生（新增的 table、column 改回 DROP；修改的 column、constraint、index 改回目標原本的定義；程式物件改回目標原本的定義或 DROP）；DROP TABLE、DROP COLUMN 只用於撤銷本次新建的 table、column（[ADR 0002](../adr/0002-restore-script-for-non-transactional-ddl.md)）。結果面板標題為「執行更新結果（<連線>，還原腳本模式）」。
+
+#### 情境：Oracle 執行失敗
+- 前提：目標是 Oracle，第 3 條語句執行失敗。
+- 操作：確認後按「執行」。
+- 結果：停在第 3 條，顯示「執行已停在第 3 條。此資料庫的 DDL 會自動 commit，前 2 條已經生效。」、撤銷前 2 條的還原腳本，以及兩個按鈕：
+  - 「執行還原腳本」：依相反順序執行還原語句，已成功的語句顯示「↶ 已還原」，下方逐條列出還原語句的結果；全部成功時摘要「已執行還原腳本，結構已回到執行前狀態」，有失敗時「還原腳本有 N 條失敗，請手動確認目標結構」。
+  - 「保留已執行的 2 條」：摘要「已保留 2 條　失敗 1　未執行 N」。
+- 程式物件編譯失敗也算失敗，錯誤訊息為「編譯錯誤：<Oracle 的錯誤內容>」；以 `CREATE OR REPLACE` 取代的物件即使編譯失敗也會被取代，所以還原腳本會一併還原它。
+
+### 限制
+
+- 執行失敗、還沒選擇 Rollback／Commit 或還原／保留之前，「產生 SQL 檔案」「執行更新」停用。
+- 連線失敗或密碼錯誤時，結果面板顯示「無法執行」與錯誤訊息，並清除記住的密碼，下次執行要重新輸入。
+
+## 不包含
+
+- 產生 PostgreSQL、MySQL/MariaDB 的 SQL，以及執行更新到這兩種資料庫。

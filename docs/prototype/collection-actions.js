@@ -22,9 +22,9 @@ function restoreOf(d){
   return `-- 還原 ${d.name} 為目標原定義\n`+(d.defB||`CREATE OR REPLACE ${kw} ${d.name} ...`).replace(/^CREATE /,'CREATE OR REPLACE ')+';';
 }
 const restoreScript=list=>[...list].reverse().map(restoreOf).join('\n');
-const DIR={Table:'Tables',View:'Views',Procedure:'Procedures',Function:'Functions',Trigger:'Triggers',Type:'Types'};
+const DIR={Table:'tables',View:'views',Procedure:'procedures',Function:'functions',Trigger:'triggers',Type:'types'};
 const FST={'新增':['Added','ready'],'刪除':['Deleted','risk'],'修改':['Modified','']};
-const fileOf=d=>DIR[d.obj]+'/'+d.name.replace(/^dbo\./,'')+'.yaml';
+const fileOf=d=>DIR[d.obj]+'/'+d.name+'.yaml';
 const fileTable=sel=>'<table style="margin-top:12px"><thead><tr><th>檔案</th><th>狀態</th></tr></thead><tbody>'+
   sel.map(d=>`<tr><td>${fileOf(d)}</td><td class="${FST[d.kind][1]}" style="${FST[d.kind][1]?'':'color:var(--yellow)'}">${FST[d.kind][0]}</td></tr>`).join('')+'</tbody></table>';
 const ACT={
@@ -39,7 +39,8 @@ const ACT={
          txOption(t)+`<div class="field">${pwField(connName(t),'actPw')}</div><div class="field"><label>請輸入連線名稱以確認</label><input type="text" id="cfInput" placeholder="${t.split(' · ')[0]}" oninput="checkConfirm()"></div>`},
   apply:{title:'套用到 YAML',label:'YAML 資料夾',go:'套用',
        opts:()=>['目前專案 YAML（D:\\Projects\\ERP\\Schema）','指定其他資料夾...'],
-       desc:n=>`把清單中 ${n} 個物件的基準定義寫入 YAML 資料夾，異動以下檔案：`,extra:()=>fileTable(selected())},
+       desc:n=>`把清單中 ${n} 個物件的基準定義寫入 YAML 資料夾，異動以下檔案：`,
+       extra:t=>(t==='指定其他資料夾...'?'<div class="field" style="display:flex;gap:8px"><input type="text" placeholder="YAML 資料夾路徑" style="flex:1"><button class="btn">瀏覽…</button></div>':'')+fileTable(selected())},
   commit:{title:'Commit',label:'Repository',go:'套用並 Commit',
        opts:()=>['D:\\Projects\\ERP（YAML：Schema）'],
        desc:n=>`把清單中 ${n} 個物件套用到專案 YAML，並 commit 以下檔案：`,
@@ -83,7 +84,7 @@ function runAction(){
   closeAction();
   if(act==='exec')return execute(t,!NO_TX_DDL(t));
   const msg={sql:sqlMode==='single'?`已產生 1 個 SQL 檔案（${t}，${n} 段）`:`已產生 ${n} 個 SQL 檔案（${t}）`,apply:`已套用 ${n} 個檔案到 YAML`,commit:`已套用並 commit ${n} 個檔案`}[act];
-  showResult(ACT[act].title+' 結果',`<span class="ok">完成 ${n}</span>`,selected().map(d=>`<div class="result-row"><span class="ok">✓</span><code>${act==='sql'?d.name:fileOf(d)}</code></div>`).join(''));
+  showResult(ACT[act].title+' 結果',`<span class="ok">完成 ${n}</span>`+(act==='commit'?'　<span class="muted">commit 4f57326</span>':''),selected().map(d=>`<div class="result-row"><span class="ok">✓</span><code>${act==='sql'?d.name:fileOf(d)}</code></div>`).join(''));
   toast(msg);
 }
 function showResult(title,sum,body){

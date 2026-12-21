@@ -15,6 +15,9 @@ public interface IGitService
 {
     bool IsInRepository(string folder);
 
+    /// <summary>資料夾所在 git repo 的根目錄；不在 git repo 內時為 null。</summary>
+    string? RepositoryRoot(string folder);
+
     /// <summary>只 commit <paramref name="folder"/> 內的檔案（含新增與刪除），其他已暫存的檔案不受影響。</summary>
     /// <exception cref="NotInGitRepositoryException"/>
     /// <exception cref="GitCommandException"/>
