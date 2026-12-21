@@ -23,7 +23,7 @@ public sealed class OracleFactAttribute : FactAttribute
     }
 }
 
-/// <summary>每個實例建立一個空的使用者（schema），Dispose 時刪除。</summary>
+/// <summary>每個實例建立一個空的使用者（schema）。</summary>
 public sealed class OracleTestSchema : IAsyncDisposable
 {
     private const string Password = "Test_Pass123";
@@ -44,6 +44,7 @@ public sealed class OracleTestSchema : IAsyncDisposable
 
     public static async Task<OracleTestSchema> CreateAsync()
     {
+        await Leftovers.Value;
         var user = "DBSM_T_" + Guid.NewGuid().ToString("N")[..10].ToUpperInvariant();
         await ExecuteAsAdminAsync(
             $"CREATE USER {user} IDENTIFIED BY \"{Password}\" QUOTA UNLIMITED ON USERS",
@@ -78,32 +79,31 @@ public sealed class OracleTestSchema : IAsyncDisposable
 
     public Task<DatabaseSchema> ReadAsync() => new OracleSchemaReader().ReadAsync(Connection, Password, CancellationToken.None);
 
+    /// <summary>
+    /// 測試程式的連線池還佔著 session 時 Oracle 不允許刪除使用者（ORA-01940）；刪不掉的留到下一次建立時清除。
+    /// </summary>
     public async ValueTask DisposeAsync()
     {
         OracleConnection.ClearAllPools();
-        await ExecuteAsAdminAsync(
-            $$"""
-            BEGIN
-                FOR s IN (SELECT sid, serial# AS serial FROM v$session WHERE username = '{{User}}') LOOP
-                    EXECUTE IMMEDIATE 'ALTER SYSTEM KILL SESSION ''' || s.sid || ',' || s.serial || ''' IMMEDIATE';
-                END LOOP;
-            END;
-            """);
-
-        // 被結束的連線要一點時間才會離開，ORA-01940 時稍等再試
-        for (var attempt = 1; ; attempt++)
+        try
         {
-            try
-            {
-                await ExecuteAsAdminAsync($"DROP USER {User} CASCADE");
-                return;
-            }
-            catch (OracleException e) when (e.Number == 1940 && attempt < 20)
-            {
-                await Task.Delay(500);
-            }
+            await ExecuteAsAdminAsync($"DROP USER {User} CASCADE");
+        }
+        catch (OracleException e) when (e.Number == 1940)
+        {
         }
     }
+
+    /// <summary>每次執行測試只做一次：刪除先前幾次留下、已經沒有連線的測試使用者。</summary>
+    private static readonly Lazy<Task> Leftovers = new(() => ExecuteAsAdminAsync("""
+        BEGIN
+            FOR u IN (SELECT username FROM dba_users
+                      WHERE username LIKE 'DBSM\_T\_%' ESCAPE '\'
+                        AND username NOT IN (SELECT username FROM v$session WHERE username IS NOT NULL)) LOOP
+                EXECUTE IMMEDIATE 'DROP USER ' || u.username || ' CASCADE';
+            END LOOP;
+        END;
+        """));
 
     private static async Task ExecuteAsAdminAsync(params string[] statements)
     {
@@ -215,6 +215,27 @@ public class OracleExecutionTests
         var after = await t.ReadAsync();
         var changed = SchemaComparer.Compare(before, after);
         Assert.True(changed.Count == 0, string.Join("\n", changed.Select(d => $"{d.ObjectName} {d.ChildKind} {d.ChildName} {d.Kind}: {d.BaseText} / {d.TargetText}")));
+    }
+
+    [OracleFact]
+    public async Task Restore_of_an_added_default_leaves_no_default()
+    {
+        await using var t = await OracleTestSchema.CreateAsync();
+        await t.ExecuteAsync("CREATE TABLE ITEM (ID NUMBER(10) NOT NULL, QTY NUMBER(5) NOT NULL)");
+        var before = await t.ReadAsync();
+        var withDefault = before with
+        {
+            Tables = [before.Tables[0] with { Constraints = [new TableConstraint("QTY", ConstraintKind.Default, ["QTY"], "0")] }],
+        };
+        var d = SchemaComparer.Compare(withDefault, before).Single(x => x.ChildKind == SchemaChildKind.Constraint);
+        var statements = new OracleSqlGenerator().Generate([d], withDefault, before).Single().Statements
+            .Append(new SqlStatement("ALTER TABLE MISSING ADD (X NUMBER)")).ToList();
+
+        await using var run = await new OracleSqlExecutor().ExecuteAsync(t.Connection, t.UserPassword, statements, CancellationToken.None);
+        await run.RestoreAsync(CancellationToken.None);
+
+        Assert.Equal("ALTER TABLE \"ITEM\" MODIFY (\"QTY\" DEFAULT NULL)", Assert.Single(run.RestoreResults).Text);
+        Assert.Empty(SchemaComparer.Compare(before, await t.ReadAsync()));
     }
 
     [OracleFact]
