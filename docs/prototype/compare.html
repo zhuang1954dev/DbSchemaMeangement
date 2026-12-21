@@ -152,7 +152,8 @@
       <label><input type="radio" name="pvMode" onchange="pvMode='each';renderPreview()">一個檔案一個</label></div></div>
     <div style="display:flex;gap:12px;margin-top:12px">
       <div id="pvFiles" class="pv-files" style="display:none"></div>
-      <pre class="code" id="pvText" style="flex:1;margin:0;max-height:420px;overflow:auto"></pre>
+      <div style="flex:1;min-width:0"><div id="pvWarn" style="margin-bottom:12px"></div>
+      <pre class="code" id="pvText" style="margin:0;max-height:420px;overflow:auto"></pre></div>
     </div>
     <div class="modal-actions">
       <button class="btn" onclick="toast('已複製 SQL')">複製</button>
