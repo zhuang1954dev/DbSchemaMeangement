@@ -1,5 +1,5 @@
 /* 共用：側邊欄、頂部列、頁尾、提示訊息、確認視窗、密碼視窗 */
-const PAGES={home:['首頁','home.html'],compare:['比對並更新','compare.html'],browser:['瀏覽 Schema','browse.html'],connections:['資料庫連線','connections.html'],gitset:['Git 設定','git-settings.html'],settings:['專案設定','project-settings.html']};
+const PAGES={home:['首頁','home.html'],compare:['比對並更新','compare.html'],browser:['專案 Schema','browse.html'],connections:['資料庫連線','connections.html'],settings:['專案設定','project-settings.html']};
 function go(id){location.href=PAGES[id][1];}
 // 文字大小：拖曳滑桿，或按 − ＋ 每次 1%；只改變字體大小，最大 100%，縮小不設下限（到 10% 為止，0% 會看不到文字）
 let zoom=Math.min(100,Math.max(10,+localStorage.getItem('dsm.zoom')||100));
@@ -19,7 +19,7 @@ function renderShell(){
   </div>
   ${nav('home','⌂')}
   <div class="nav-title">PROJECT</div>
-  ${nav('connections','◉')}${nav('gitset','⑂')}${nav('settings','⚙')}
+  ${nav('browser','▤')}${nav('connections','◉')}${nav('settings','⚙')}
   <div class="nav collapse-btn" onclick="toggleSidebar()" title="收合／展開側邊欄"><span class="nav-icon" id="sbIcon">«</span><span class="label">收合側邊欄</span></div>`;
   document.getElementById('topbar').innerHTML=`<span class="crumb" onclick="go('home')">ERP 系統專案</span><span class="muted">/</span><strong id="crumb">${PAGES[page][0]}</strong>`;
   document.getElementById('footer').innerHTML='<span>DbSchemaManager</span><span class="zoom" title="文字大小：拖曳調整，最大 100%">文字大小<button class="btn btn-sm" onclick="zoomBy(-1)">−</button><input type="range" id="zoomRange" min="10" max="100" step="1" value="100" oninput="zoom=+this.value;applyZoom()"><button class="btn btn-sm" onclick="zoomBy(1)">+</button><span id="zoomVal">100%</span></span>';

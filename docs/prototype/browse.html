@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>DbSchemaManager · 瀏覽 Schema · 草稿 v2</title>
+<title>DbSchemaManager · 專案 Schema · 草稿 v2</title>
 <link rel="stylesheet" href="common.css">
 </head>
 <body data-page="browser">
@@ -15,36 +15,34 @@
 
   <div class="content">
 
-  <!-- ===== 瀏覽 ===== -->
+  <!-- ===== 專案 Schema：和比對第二步相同的樹狀與明細，沒有差異相關的呈現；不顯示頁面標題與說明 ===== -->
   <section class="page active" id="browser">
-    <h1 class="heading">瀏覽 Schema</h1>
-    <div class="description">瀏覽專案 YAML 保存的資料庫結構。</div>
     <!-- 專案 YAML 資料夾還沒有 schema 時（以 browse.html#empty 示範） -->
     <div class="panel" id="emptyPanel" style="display:none">
       <div class="panel-body" style="text-align:center;padding:48px 20px">
-        <div class="muted">YAML 資料夾還沒有 schema。請以資料庫為基準、專案 YAML 為目標進行比對，把結構存進 YAML。</div>
-        <div class="muted" style="margin-top:6px">或直接從資料庫建立基準版 YAML：</div>
-        <button class="btn btn-primary" style="margin-top:16px" onclick="openBase()">從資料庫建立基準版 YAML</button>
+        <div class="muted">YAML 資料夾還沒有 schema。</div>
       </div>
     </div>
-    <div class="detail-layout" id="browseLayout">
-      <div class="panel"><div class="panel-header"><strong>資料庫物件</strong></div>
-        <div class="object-list">
-          <div class="object">▾ Tables (24)</div>
-          <div class="object selected">　Customer</div><div class="object">　Product</div>
-          <div class="object">　Orders</div><div class="object">　OrderDetail</div>
-          <div class="object">▸ Views (8)</div><div class="object">▸ Procedures (12)</div>
-          <div class="object">▸ Functions (5)</div><div class="object">▸ Triggers (3)</div><div class="object">▸ Types (2)</div>
-        </div></div>
-      <div class="panel"><div class="panel-header"><strong>dbo.Customer</strong></div>
-        <div class="panel-body"><table>
-          <thead><tr><th>Column</th><th>Type</th><th>Nullable</th><th>Key</th></tr></thead>
-          <tbody>
-            <tr><td>CustomerId</td><td>int</td><td>No</td><td>PK</td></tr>
-            <tr><td>CustomerName</td><td>nvarchar(100)</td><td>No</td><td>-</td></tr>
-            <tr><td>Email</td><td>nvarchar(200)</td><td>Yes</td><td>-</td></tr>
-            <tr><td>CreatedAt</td><td>datetime2</td><td>No</td><td>-</td></tr>
-          </tbody></table></div></div>
+    <div class="dpanel" id="browseLayout">
+      <div class="dbar">
+        <span class="lg"></span>
+        <input type="text" id="q" placeholder="搜尋名稱或內容..." oninput="renderTree()">
+        <select id="fObj" onchange="renderTree()">
+          <option value="">全部物件</option><option>Table</option><option>View</option><option>Procedure</option>
+          <option>Function</option><option>Trigger</option><option>Type</option>
+        </select>
+        <button class="btn btn-sm" onclick="expandAll(true)" title="展開到物件">展開</button>
+        <button class="btn btn-sm" onclick="expandAll(false)" title="全部收合">收合</button>
+      </div>
+      <div class="dmain" style="height:calc(100vh - 230px)">
+        <div class="dtree" id="dtree"></div>
+        <div class="dsplit" id="dsplit" title="拖曳調整左右寬度"></div>
+        <div class="ddet" id="ddet"></div>
+      </div>
+    </div>
+    <div class="dwin" id="dwin">
+      <div class="wbar" id="dwinBar"><span id="dwinTitle">明細</span><span onclick="closeDetailWin()">✕</span></div>
+      <div class="ddet" id="dwinBody" style="min-width:0"></div>
     </div>
   </section>
 
@@ -53,41 +51,143 @@
 </main>
 </div>
 
-<!-- 從資料庫建立基準版 YAML -->
-<div class="modal-bg" id="baseBg">
-  <div class="modal" style="width:min(480px,92vw)">
-    <h3>從資料庫建立基準版 YAML</h3>
-    <div class="muted" style="font-size:12px">讀取資料庫的結構，存到專案 YAML 資料夾 D:\Projects\ERP\Schema。</div>
-    <div class="field"><label>資料庫連線</label><select id="baseConn" onchange="renderBasePw()">
-      <option>ERP Production · SQL Server</option><option>ERP Development · PostgreSQL</option><option>CRM · MySQL</option></select></div>
-    <div class="field" id="basePw"></div>
-    <!-- 失敗時視窗不關閉，顯示錯誤訊息；YAML 資料夾不寫入任何檔案 -->
-    <div class="notice red" id="baseErr" style="display:none"></div>
-    <div class="modal-actions">
-      <button class="btn" onclick="document.getElementById('baseBg').classList.remove('show')">取消</button>
-      <button class="btn btn-primary" onclick="createBase()">建立</button>
-    </div>
-  </div>
-</div>
 <script src="common.js"></script>
 <script>
-const isEmpty=()=>location.hash==='#empty';
+/* 專案 YAML 資料夾的內容（schema-browse.md） */
+const SCHEMA=[
+  {obj:'Table',name:'dbo.Customer',cats:{
+    Columns:[['CustomerId',[['dbType','int'],['type','int'],['Nullable','NOT NULL'],['Identity','是']]],
+             ['CustomerName',[['dbType','nvarchar(100)'],['type','string'],['Length','100'],['Unicode','是'],['Nullable','NOT NULL']]],
+             ['Email',[['dbType','nvarchar(200)'],['type','string'],['Length','200'],['Unicode','是'],['Nullable','NULL']]],
+             ['CreatedAt',[['dbType','datetime2'],['type','datetime'],['Nullable','NOT NULL'],['Default','sysdatetime()']]]],
+    Keys:[['PK_Customer（Primary Key）',[['Columns','(CustomerId)']]]],
+    Indexes:[['IX_Customer_Email',[['Columns','(Email)'],['Unique','否']]]]}},
+  {obj:'Table',name:'dbo.Orders',cats:{
+    Columns:[['OrderId',[['dbType','int'],['type','int'],['Nullable','NOT NULL'],['Identity','是']]],
+             ['CustomerId',[['dbType','int'],['type','int'],['Nullable','NOT NULL']]],
+             ['Total',[['dbType','decimal(18,2)'],['type','decimal'],['Precision','18'],['Scale','2'],['Nullable','NOT NULL']]],
+             ['Status',[['dbType','tinyint'],['type','byte'],['Nullable','NOT NULL']]]],
+    Keys:[['PK_Orders（Primary Key）',[['Columns','(OrderId)']]],
+          ['FK_Orders_Customer（Foreign Key）',[['Columns','(CustomerId)'],['參照','dbo.Customer (CustomerId)'],['On Delete','NO ACTION']]]],
+    Constraints:[['DF_Orders_Status（Default）',[['Column','Status'],['Default','0']]],
+                 ['CK_Orders_Total（Check）',[['Expression','([Total]>=(0))']]]]}},
+  {obj:'Table',name:'dbo.Product',cats:{
+    Columns:[['ProductId',[['dbType','int'],['type','int'],['Nullable','NOT NULL']]],
+             ['ProductName',[['dbType','nvarchar(100)'],['type','string'],['Length','100'],['Unicode','是'],['Nullable','NOT NULL']]],
+             ['Price',[['dbType','decimal(18,2)'],['type','decimal'],['Precision','18'],['Scale','2'],['Nullable','NOT NULL']]]],
+    Keys:[['PK_Product（Primary Key）',[['Columns','(ProductId)']]]]}},
+  {obj:'View',name:'dbo.vw_Order',def:`CREATE VIEW dbo.vw_Order AS
+SELECT o.OrderId, o.Total, c.Email
+FROM Orders o
+JOIN Customer c ON c.CustomerId = o.CustomerId
+WHERE o.Status <> 9`},
+  {obj:'Procedure',name:'dbo.sp_UpdateStock',def:`CREATE PROCEDURE dbo.sp_UpdateStock
+    @ProductId INT, @Qty INT
+AS
+BEGIN
+    UPDATE Product SET Stock = Stock - @Qty WHERE ProductId = @ProductId;
+END`},
+  {obj:'Function',name:'dbo.fn_GetOrderTotal',def:`CREATE FUNCTION dbo.fn_GetOrderTotal(@OrderId INT)
+RETURNS DECIMAL(18,2)
+AS
+BEGIN
+    RETURN (SELECT SUM(Qty * UnitPrice) FROM OrderDetail WHERE OrderId = @OrderId);
+END`},
+  {obj:'Trigger',name:'dbo.trg_Orders_Audit',def:`CREATE TRIGGER dbo.trg_Orders_Audit ON dbo.Orders
+AFTER UPDATE
+AS
+INSERT INTO OrderAudit (OrderId, ChangedAt)
+SELECT OrderId, SYSDATETIME() FROM inserted;`}
+];
+const OBJ_ORDER=['Table','View','Procedure','Function','Trigger','Type'],CAT_ORDER=['Columns','Keys','Indexes','Constraints'];
+const collapsed=new Set(),opened=new Set();
+let selKey=null;
+const bare=n=>{const k=n.indexOf('.');return k<0?n:n.slice(k+1);};
+const pad=n=>`style="padding-left:${10+n*18}px"`;
+const text=o=>o.name+(o.def||'')+Object.values(o.cats||{}).flat().map(c=>c[0]+c[1].flat().join(' ')).join(' ');
+function visible(o){
+  const q=document.getElementById('q').value.toLowerCase(),f=document.getElementById('fObj').value;
+  return (!f||o.obj===f)&&(!q||text(o).toLowerCase().includes(q));
+}
+function renderTree(){
+  const rows=SCHEMA.filter(visible),html=[];
+  OBJ_ORDER.forEach(obj=>{
+    const items=rows.filter(o=>o.obj===obj).sort((a,b)=>bare(a.name).localeCompare(bare(b.name)));
+    if(!items.length)return;
+    const closed=collapsed.has(obj);
+    html.push(`<div class="trow grp" ${pad(0)} onclick="toggleGroup('${obj}')"><span class="caret">${closed?'▸':'▾'}</span>${obj}<span class="cnt">${items.length} 個物件</span></div>`);
+    if(closed)return;
+    items.forEach(o=>{
+      const key=o.name,op=opened.has(key);
+      html.push(`<div class="trow obj ${selKey==='O'+key?'sel':''}" ${pad(1)} title="${o.name}" onclick="pick('O${key}')"><span class="caret ${o.cats?'':'none'}" onclick="event.stopPropagation();toggleObj('${key}')">${op?'▾':'▸'}</span>${bare(o.name)}</div>`);
+      if(!o.cats||!op)return;
+      CAT_ORDER.forEach(cat=>{
+        const cs=o.cats[cat];if(!cs)return;
+        const ck=key+'|'+cat,cc=collapsed.has(ck);
+        html.push(`<div class="trow cat" ${pad(2)} onclick="toggleGroup('${ck}')"><span class="caret">${cc?'▸':'▾'}</span>${cat}<span class="cnt">${cs.length}</span></div>`);
+        if(!cc)cs.forEach((c,i)=>{const k=`C${key}|${cat}|${i}`;
+          html.push(`<div class="trow ${selKey===k?'sel':''}" ${pad(3)} onclick="pick('${k}')"><span class="caret none">▸</span><span class="nm">${c[0]}</span></div>`);});
+      });
+    });
+  });
+  document.getElementById('dtree').innerHTML=html.join('')||'<div class="dempty">沒有符合條件的物件</div>';
+  renderDetail();
+}
+function toggleGroup(k){collapsed.has(k)?collapsed.delete(k):collapsed.add(k);renderTree();}
+function toggleObj(k){opened.has(k)?opened.delete(k):opened.add(k);renderTree();}
+// 展開：只展開到物件，列出每個物件，物件底下的分類與子項不展開；收合：全部收合到物件類型
+function expandAll(v){OBJ_ORDER.forEach(o=>v?collapsed.delete(o):collapsed.add(o));opened.clear();renderTree();}
+function pick(k){selKey=k;renderTree();}
+/* ---- 右側明細：本頁與明細視窗共用 ---- */
+const prop=p=>'<table class="ptable"><tr><th>屬性</th><th>值</th></tr>'+p.map(r=>`<tr><td>${r[0]}</td><td class="mono">${esc(r[1])}</td></tr>`).join('')+'</table>';
+const val=(p,k)=>(p.find(r=>r[0]===k)||[])[1];
+function detailOf(){
+  if(!selKey)return null;
+  if(selKey[0]==='C'){
+    const [name,cat,i]=selKey.slice(1).split('|'),o=SCHEMA.find(x=>x.name===name),c=o.cats[cat][+i];
+    return {title:`${cat==='Columns'?'Column':cat==='Keys'?'Key':cat==='Indexes'?'Index':'Constraint'}  ${c[0]}`,body:prop(c[1])};
+  }
+  const o=SCHEMA.find(x=>x.name===selKey.slice(1));if(!o)return null;
+  if(o.def){
+    const lines=o.def.split('\n').map((l,i)=>`<div class="ln"><span class="no">${i+1}</span>${esc(l)||' '}</div>`).join('');
+    return {title:`${o.obj}  ${o.name}`,defs:true,body:`<div class="panes one"><div><pre><div class="lines">${lines}</div></pre></div></div>`};
+  }
+  // table：列出所有欄位
+  const keyOf=c=>{const k=[];if((o.cats.Keys||[]).some(x=>x[0].includes('Primary')&&x[1][0][1].includes(c)))k.push('PK');
+    if((o.cats.Keys||[]).some(x=>x[0].includes('Foreign')&&x[1][0][1].includes(c)))k.push('FK');return k.join(', ')||'-';};
+  return {title:`${o.obj}  ${o.name}`,body:'<table class="ptable"><tr><th>Column</th><th>Type</th><th>Nullable</th><th>Key</th></tr>'+
+    o.cats.Columns.map(c=>`<tr><td>${c[0]}</td><td class="mono">${val(c[1],'dbType')}</td><td>${val(c[1],'Nullable')==='NULL'?'Yes':'No'}</td><td>${keyOf(c[0])}</td></tr>`).join('')+'</table>'};
+}
+function detailHtml(x,withBtn){
+  if(!x)return '<div class="dempty">選取左側的項目查看明細</div>';
+  return `<div class="dhead"><div style="flex:1;min-width:0"><div class="t">${x.title}</div></div>${withBtn?'<button class="btn btn-sm" onclick="openDetailWin()">在新視窗開啟</button>':''}</div>
+    <div class="dbody ${x.defs?'defs':''}">${x.body}</div>`;
+}
+function renderDetail(){
+  const x=detailOf();document.getElementById('ddet').innerHTML=detailHtml(x,true);
+  if(document.getElementById('dwin').classList.contains('show')){document.getElementById('dwinTitle').textContent=x?`明細 — ${x.title}`:'明細';document.getElementById('dwinBody').innerHTML=detailHtml(x,false);}
+}
+function openDetailWin(){document.getElementById('dwin').classList.add('show');renderDetail();}
+function closeDetailWin(){document.getElementById('dwin').classList.remove('show');}
+(function(){
+  const sp=document.getElementById('dsplit'),tr=document.getElementById('dtree');
+  sp.onmousedown=e=>{e.preventDefault();const x0=e.clientX,w0=tr.offsetWidth,max=tr.parentElement.offsetWidth-365;
+    const mv=ev=>tr.style.width=Math.max(280,Math.min(max,w0+ev.clientX-x0))+'px';
+    const up=()=>{removeEventListener('mousemove',mv);removeEventListener('mouseup',up);};
+    addEventListener('mousemove',mv);addEventListener('mouseup',up);};
+  const bar=document.getElementById('dwinBar'),win=document.getElementById('dwin');
+  bar.onmousedown=e=>{if(e.target!==bar&&e.target.id!=='dwinTitle')return;e.preventDefault();const r=win.getBoundingClientRect(),dx=e.clientX-r.left,dy=e.clientY-r.top;
+    const mv=ev=>{win.style.left=(ev.clientX-dx)+'px';win.style.top=Math.max(0,ev.clientY-dy)+'px';};
+    const up=()=>{removeEventListener('mousemove',mv);removeEventListener('mouseup',up);};
+    addEventListener('mousemove',mv);addEventListener('mouseup',up);};
+})();
 function renderBrowse(){
-  document.getElementById('emptyPanel').style.display=isEmpty()?'':'none';
-  document.getElementById('browseLayout').style.display=isEmpty()?'none':'';
+  document.getElementById('emptyPanel').style.display=location.hash==='#empty'?'':'none';
+  document.getElementById('browseLayout').style.display=location.hash==='#empty'?'none':'';
 }
-function renderBasePw(){document.getElementById('basePw').innerHTML=pwField(connName(document.getElementById('baseConn').value),'basePw');}
-function openBase(){renderBasePw();document.getElementById('baseErr').style.display='none';document.getElementById('baseBg').classList.add('show');}
-function createBase(){
-  const v=document.getElementById('baseConn').value,conn=connName(v),err=document.getElementById('baseErr');
-  if(!takePw(conn,'basePw')){toast('請輸入 '+conn+' 的密碼');return;}
-  // 連線失敗、密碼錯誤或還不能讀取的資料庫：以 PostgreSQL、MySQL 示範
-  if(/PostgreSQL|MySQL/.test(v)){err.textContent='尚未支援讀取這種資料庫的 schema';err.style.display='';return;}
-  document.getElementById('baseBg').classList.remove('show');
-  history.replaceState(null,'',location.pathname);renderBrowse();
-  toast('已從 '+conn+' 建立基準版 YAML（24 個 table、8 個 view…）');
-}
-window.addEventListener('hashchange',renderBrowse);renderBrowse();
+// 進入頁面時全部收合，只看得到物件類型
+OBJ_ORDER.forEach(o=>collapsed.add(o));
+window.addEventListener('hashchange',renderBrowse);renderBrowse();renderTree();
 </script>
 
 </body>
