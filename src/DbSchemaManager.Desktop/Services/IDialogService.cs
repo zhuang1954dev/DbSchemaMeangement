@@ -23,5 +23,8 @@ public interface IDialogService
     /// <returns>使用者按「執行」時為 true。</returns>
     Task<bool> ShowExecuteAsync(ViewModels.ExecuteDialogViewModel dialog);
 
+    /// <returns>使用者按「套用」或「套用並 Commit」時為 true。</returns>
+    Task<bool> ShowYamlApplyAsync(ViewModels.YamlApplyDialogViewModel dialog);
+
     Task CopyAsync(string text);
 }

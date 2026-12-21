@@ -1,3 +1,4 @@
+using DbSchemaManager.Domain.Compare;
 using DbSchemaManager.Domain.Schema;
 
 namespace DbSchemaManager.Application.Schemas;
@@ -13,4 +14,7 @@ public interface ISchemaFolderStore
 
     /// <summary>讀取資料夾裡的 schema；資料夾沒有 database.yaml（例如空資料夾）時回傳 null。</summary>
     DatabaseSchema? Read(string folder);
+
+    /// <summary>物件的 YAML 檔相對於資料夾的路徑，例如 <c>tables/dbo.Customer.yaml</c>。</summary>
+    string RelativePath(SchemaObjectKind kind, string name);
 }

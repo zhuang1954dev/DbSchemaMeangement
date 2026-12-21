@@ -1,3 +1,4 @@
+using DbSchemaManager.Domain.Compare;
 using DbSchemaManager.Domain;
 using DbSchemaManager.Domain.Schema;
 using DbSchemaManager.Infrastructure.Files.Schemas;
@@ -87,6 +88,17 @@ public sealed class YamlSchemaFolderStoreTests : IDisposable
         Assert.True(File.Exists(Path.Combine(_root, "functions", "dbo.fOne.yaml")));
         Assert.True(File.Exists(Path.Combine(_root, "triggers", "dbo.trCustomer.yaml")));
         Assert.True(File.Exists(Path.Combine(_root, "types", "dbo.Phone.yaml")));
+    }
+
+    [Fact]
+    public void Relative_path_matches_written_file()
+    {
+        _store.Write(_root, Sample());
+
+        var path = _store.RelativePath(SchemaObjectKind.View, "dbo.vCustomer");
+
+        Assert.Equal("views/dbo.vCustomer.yaml", path);
+        Assert.True(File.Exists(Path.Combine(_root, path)));
     }
 
     [Fact]

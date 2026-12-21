@@ -1,6 +1,7 @@
 using System.Text;
 using DbSchemaManager.Application.Schemas;
 using DbSchemaManager.Domain;
+using DbSchemaManager.Domain.Compare;
 using DbSchemaManager.Domain.Schema;
 
 namespace DbSchemaManager.Infrastructure.Files.Schemas;
@@ -47,6 +48,20 @@ public sealed class YamlSchemaFolderStore : ISchemaFolderStore
             Functions: ReadObjects<DefinitionDto>(folder, FunctionsDir).Select(d => new Function(d.Name, d.Definition)).ToList(),
             Triggers: ReadObjects<DefinitionDto>(folder, TriggersDir).Select(d => new Trigger(d.Name, d.Definition)).ToList(),
             Types: ReadObjects<DefinitionDto>(folder, TypesDir).Select(d => new UserType(d.Name, d.Definition)).ToList());
+    }
+
+    public string RelativePath(SchemaObjectKind kind, string name)
+    {
+        var dir = kind switch
+        {
+            SchemaObjectKind.Table => TablesDir,
+            SchemaObjectKind.View => ViewsDir,
+            SchemaObjectKind.Procedure => ProceduresDir,
+            SchemaObjectKind.Function => FunctionsDir,
+            SchemaObjectKind.Trigger => TriggersDir,
+            _ => TypesDir,
+        };
+        return $"{dir}/{EncodeFileName(name)}.yaml";
     }
 
     private static void WriteObjects(string folder, string dirName, IEnumerable<(string Name, object Dto)> objects)

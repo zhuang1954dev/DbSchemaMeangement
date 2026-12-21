@@ -1,6 +1,8 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using DbSchemaManager.Application.Collections;
 using DbSchemaManager.Application.Compare;
+using DbSchemaManager.Application.Git;
 using DbSchemaManager.Application.Connections;
 using DbSchemaManager.Application.Sql;
 using DbSchemaManager.Desktop.Services;
@@ -39,7 +41,12 @@ public sealed record CollectionActionsContext(
     IDialogService Dialogs,
     IReadOnlyList<ExecuteTarget> Targets,
     ExecuteTarget? PreselectTarget,
-    string SqlFolder);
+    string SqlFolder,
+    YamlApplyService Yaml,
+    IReadOnlyList<YamlFolderOption> YamlFolders,
+    YamlFolderOption YamlPreselect,
+    string? ProjectYamlFolder,
+    string BaseName);
 
 /// <summary>比對第三步的警告、對收集清單執行、執行結果、SQL 預覽與未收集的項目。</summary>
 public sealed partial class CollectionActionsViewModel : ObservableObject
@@ -73,9 +80,32 @@ public sealed partial class CollectionActionsViewModel : ObservableObject
             i.Difference.Restriction == DifferenceRestriction.ManualHandling ? "需手動處理" : "不支援",
             i.Difference.Restriction == DifferenceRestriction.ManualHandling,
             i.BlockedReason ?? "")).ToList();
+        if (context.ProjectYamlFolder is not { } projectYaml)
+        {
+            CommitBlockedReason = "沒有選擇專案，不能 Commit";
+        }
+        else if (context.Yaml.RepositoryRoot(projectYaml) is not { } root)
+        {
+            CommitBlockedReason = "專案 YAML 資料夾不在 git repo 內，不能 Commit";
+        }
+        else
+        {
+            var relative = Path.GetRelativePath(root, projectYaml);
+            _repositoryLabel = $"{root}（YAML：{relative}）";
+        }
+
         collection.StateChanged += Refresh;
         Refresh();
     }
+
+    private readonly string? _repositoryLabel;
+
+    /// <summary>不能 Commit 的原因，顯示在 Commit 卡片的說明；可以 Commit 時為 null。</summary>
+    public string? CommitBlockedReason { get; }
+
+    public string CommitDescription => CommitBlockedReason ?? "套用到專案 YAML 並 commit 到 Git";
+
+    [ObservableProperty] private bool _canGitCommit;
 
     public IReadOnlyList<SkippedRow> Skipped { get; }
 
@@ -135,6 +165,65 @@ public sealed partial class CollectionActionsViewModel : ObservableObject
         NeedsSave = _collection.IsDirty;
         CanAct = !_collection.IsDirty && _collection.Count > 0 && !IsBusy
             && _transactionRun is null && _restorableRun is null;
+        CanGitCommit = CanAct && CommitBlockedReason is null;
+    }
+
+    [RelayCommand]
+    private Task ApplyToYamlAsync() =>
+        RunYamlAsync(false, _context.YamlFolders, _context.YamlPreselect);
+
+    [RelayCommand]
+    private Task GitCommitAsync() =>
+        CommitBlockedReason is null
+            ? RunYamlAsync(true, [new(_repositoryLabel!, _context.ProjectYamlFolder)], new(_repositoryLabel!, _context.ProjectYamlFolder))
+            : Task.CompletedTask;
+
+    private async Task RunYamlAsync(bool commit, IReadOnlyList<YamlFolderOption> folders, YamlFolderOption preselect)
+    {
+        if (!CanAct)
+        {
+            return;
+        }
+
+        var items = Items;
+        var dialog = new YamlApplyDialogViewModel(
+            commit, items.Select(d => (d.ObjectKind, d.ObjectName)).Distinct().Count(),
+            folders, folders.FirstOrDefault(f => f == preselect) ?? folders[0],
+            $"依比對結果更新 schema（{_context.BaseName}）",
+            folder => _context.Yaml.Plan(folder, items, _context.Compare), _context.Dialogs);
+        if (!await _context.Dialogs.ShowYamlApplyAsync(dialog) || dialog.Plan is not { Error: null } plan)
+        {
+            return;
+        }
+
+        ClearResult();
+        ResultTitle = commit ? "Commit 結果" : "套用到 YAML 結果";
+        try
+        {
+            var summary = plan.Files.Count > 0 ? new List<SummaryPart> { new($"完成 {plan.Files.Count}", "ok") } : [];
+            if (commit)
+            {
+                var result = _context.Yaml.ApplyAndCommit(plan, dialog.Message.Trim());
+                summary.Add(result.Hash is { } hash
+                    ? new($"commit {hash[..Math.Min(7, hash.Length)]}", "muted")
+                    : new("沒有異動，未建立 commit", "muted"));
+            }
+            else
+            {
+                _context.Yaml.Apply(plan);
+            }
+
+            Summary = summary;
+            ResultRows = plan.Files.Select(f => new ResultRow("✓", "ok", f.Path, StatusWidth: 20)).ToList();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or GitCommandException
+            or NotInGitRepositoryException or InvalidOperationException)
+        {
+            Summary = [new("失敗", "ng")];
+            ResultError = commit ? $"無法套用並 Commit：{ex.Message}" : $"無法寫入 YAML 資料夾：{ex.Message}";
+        }
+
+        HasResult = true;
     }
 
     partial void OnIsBusyChanged(bool value) => Refresh();

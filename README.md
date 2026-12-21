@@ -25,6 +25,8 @@
 - 暫存收集清單：在第三步輸入名稱（留白時為「基準 → 目標」）後按「暫存清單」，保存來源、勾選與順序；暫存檔存在使用者電腦的專案設定資料夾（Windows 為 `%APPDATA%\DbSchemaManager\projects\`），不寫進 YAML 資料夾。首頁「暫存的收集清單」可按「載入」重新比對並回到第三步，或按「刪除」。
 - 產生 SQL 檔案：第三步暫存清單後按「產生 SQL 檔案」，選資料庫類型（SQL Server、Oracle）與輸出方式（集中在同一個檔案，或一個項目一個檔案、檔名以清單順序為前綴），按「產生檔案」。第三步下方的「SQL 預覽」可按「複製」。
 - 執行更新：第三步暫存清單後按「執行更新」，選連線並輸入連線名稱確認後按「執行」。SQL Server 在同一個交易中執行，失敗時可「Rollback 全部」或「Commit 已成功的 N 條」（資料庫已自動 Rollback 時只顯示結果）；Oracle 的 DDL 會自動 commit，執行前顯示還原腳本預覽，失敗時可「執行還原腳本」或「保留已執行的 N 條」。
+- 套用到 YAML：第三步暫存清單後按「套用到 YAML」，選 YAML 資料夾，確認異動的檔案（Added、Modified、Deleted）後按「套用」；收集項目改成基準的內容，其他內容不變。
+- Commit：第三步暫存清單後按「Commit」，確認檔案與 Commit Message 後按「套用並 Commit」；套用到專案 YAML，只 commit 這個資料夾內的檔案。專案 YAML 不在 git repo 內時不能 Commit。
 - 第三步的「警告」列出時間精度、DROP 語句、不能在交易中執行的項目與未收集的項目；「未收集的項目」列出不能勾選的項目與原因。
 - 讀取資料庫、產生 SQL 與執行更新目前只支援 SQL Server 與 Oracle。
 
@@ -40,7 +42,7 @@
 ## 目前限制
 
 - 測試連線只支援 SQL Server 與 Oracle，MySQL/MariaDB、PostgreSQL 尚未支援。
-- 第三步尚未提供「套用到 YAML」「Commit」。Git 設定頁只有說明文字。
+- Git 設定頁只有說明文字。
 - 產生 SQL 與執行更新尚未支援 MySQL/MariaDB、PostgreSQL。
 - 讀取 MySQL/MariaDB、PostgreSQL 的 schema 尚未支援。
 

@@ -26,6 +26,7 @@ public class CompareServiceTests
     {
         public void Write(string folder, DatabaseSchema schema) => schemas[folder] = schema;
         public DatabaseSchema? Read(string folder) => schemas.GetValueOrDefault(folder);
+        public string RelativePath(SchemaObjectKind kind, string name) => $"{kind}/{name}.yaml";
     }
 
     private static DatabaseSchema WithTable(DatabaseKind kind, params string[] columns) => new(

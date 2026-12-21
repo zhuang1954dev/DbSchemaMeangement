@@ -500,6 +500,20 @@
                   <TextBlock Classes="desc" Text="選擇資料庫連線，依清單順序執行；失敗時可還原到執行前狀態" />
                 </StackPanel>
               </Button>
+              <Button Classes="action" Command="{Binding ApplyToYamlCommand}" IsEnabled="{Binding CanAct}">
+                <StackPanel>
+                  <TextBlock Classes="glyph" Text="✎" />
+                  <TextBlock Classes="title" Text="套用到 YAML" />
+                  <TextBlock Classes="desc" Text="選擇 YAML 資料夾，寫入清單中的物件定義" />
+                </StackPanel>
+              </Button>
+              <Button Classes="action" Command="{Binding GitCommitCommand}" IsEnabled="{Binding CanGitCommit}">
+                <StackPanel>
+                  <TextBlock Classes="glyph" Text="⑂" />
+                  <TextBlock Classes="title" Text="Commit" />
+                  <TextBlock Classes="desc" Text="{Binding CommitDescription}" />
+                </StackPanel>
+              </Button>
             </UniformGrid>
           </StackPanel>
         </StackPanel>

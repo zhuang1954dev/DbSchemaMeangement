@@ -21,6 +21,16 @@ public sealed class GitService : IGitService
         }
     }
 
+    public string? RepositoryRoot(string folder)
+    {
+        if (!IsInRepository(folder))
+        {
+            return null;
+        }
+
+        return Path.GetFullPath(GitCli.Run(folder, "rev-parse", "--show-toplevel"));
+    }
+
     public GitCommitResult Commit(string folder, string message)
     {
         EnsureInRepository(folder);

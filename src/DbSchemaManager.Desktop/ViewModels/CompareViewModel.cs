@@ -12,7 +12,7 @@ namespace DbSchemaManager.Desktop.ViewModels;
 
 public sealed record CompareDependencies(
     CompareService Compare, SchemaSourceLoader Loader, ICollectionStore Collections,
-    CollectionSqlService Sql, PasswordCache Passwords);
+    CollectionSqlService Sql, PasswordCache Passwords, YamlApplyService Yaml);
 
 /// <summary>「比對並更新」：第一步選基準與目標、第二步檢視差異並勾選、第三步收集清單。</summary>
 public sealed partial class CompareViewModel : PageViewModel
@@ -270,7 +270,34 @@ public sealed partial class CompareViewModel : PageViewModel
         var root = _project is { YamlFolder.Length: > 0 } p
             ? Path.GetDirectoryName(Path.TrimEndingDirectorySeparator(p.YamlFolder)) ?? p.YamlFolder
             : Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
+        // 套用到 YAML：專案 YAML、第一步指定的其他資料夾與「指定其他資料夾...」；預設選目標的資料夾，其次是基準的資料夾
+        var folders = new List<YamlFolderOption>();
+        if (_project is { YamlFolder.Length: > 0 } project)
+        {
+            folders.Add(new($"目前專案 YAML（{project.YamlFolder}）", project.YamlFolder));
+        }
+
+        foreach (var source in new[] { targetSource, baseSource }.OfType<FolderSource>())
+        {
+            if (folders.All(f => f.Path != source.Path))
+            {
+                folders.Add(new(source.Path, source.Path));
+            }
+        }
+
+        folders.Add(new("指定其他資料夾...", null));
+        var yamlPreselect = new[] { targetSource, baseSource }.OfType<FolderSource>()
+            .Select(s => folders.First(f => f.Path == s.Path)).FirstOrDefault() ?? folders[0];
         return new CollectionActionsContext(
-            result, _deps.Sql, _deps.Passwords, _dialogs, targets, preselect, Path.Combine(root, "sql"));
+            result, _deps.Sql, _deps.Passwords, _dialogs, targets, preselect, Path.Combine(root, "sql"),
+            _deps.Yaml, folders, yamlPreselect, NullIfEmpty(_project?.YamlFolder ?? ""), SourceName(BaseSide));
     }
+
+    /// <summary>Commit Message 預設值中的基準名稱，與第一步「選擇來源」的名稱相同。</summary>
+    private static string SourceName(SourceEditorViewModel side) => side.SelectedType switch
+    {
+        SourceType.TempConnection => $"{side.TempHost}/{side.TempDatabase}",
+        SourceType.OtherFolder => side.FolderPath.Trim(),
+        _ => side.SelectedChoice.Label,
+    };
 }

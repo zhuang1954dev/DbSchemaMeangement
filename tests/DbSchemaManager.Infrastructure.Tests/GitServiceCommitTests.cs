@@ -20,6 +20,22 @@ public sealed class GitServiceCommitTests : IDisposable
     public void Dispose() => _repo.Dispose();
 
     [Fact]
+    public void Repository_root_is_found_from_sub_folder()
+    {
+        var folder = _repo.Folder("schema");
+
+        Assert.Equal(Path.GetFullPath(_repo.Root), _git.RepositoryRoot(folder));
+    }
+
+    [Fact]
+    public void Repository_root_is_null_outside_repository()
+    {
+        using var outside = new GitTestRepo(init: false);
+
+        Assert.Null(_git.RepositoryRoot(outside.Folder("schema")));
+    }
+
+    [Fact]
     public void Commit_includes_only_files_in_the_folder()
     {
         var folder = _repo.Folder("schema");
