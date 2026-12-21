@@ -27,6 +27,9 @@ public sealed class DialogService(Func<Window> owner) : IDialogService
     public Task<bool> ShowYamlApplyAsync(YamlApplyDialogViewModel dialog) =>
         new YamlApplyDialog { DataContext = dialog }.ShowDialog<bool>(owner());
 
+    public Task ShowSqlPreviewAsync(SqlPreviewDialogViewModel dialog) =>
+        new SqlPreviewDialog { DataContext = dialog }.ShowDialog(owner());
+
     public async Task CopyAsync(string text)
     {
         if (owner().Clipboard is { } clipboard)

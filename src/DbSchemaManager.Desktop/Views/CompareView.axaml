@@ -485,9 +485,12 @@
         <StackPanel>
           <Border Classes="panel-header">
             <DockPanel>
-              <TextBlock DockPanel.Dock="Right" Classes="muted" FontSize="11" VerticalAlignment="Center"
-                         Text="每個功能執行時各自選擇目標，可重複執行" />
-              <TextBlock Text="對收集清單執行" FontWeight="SemiBold" />
+              <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="10">
+                <TextBlock Classes="muted" FontSize="11" VerticalAlignment="Center"
+                           Text="每個功能執行時各自選擇目標，可重複執行" />
+                <Button Content="SQL 預覽" Command="{Binding OpenPreviewCommand}" IsEnabled="{Binding CanPreview}" />
+              </StackPanel>
+              <TextBlock Text="對收集清單執行" FontWeight="SemiBold" VerticalAlignment="Center" />
             </DockPanel>
           </Border>
           <StackPanel Margin="19">
@@ -586,62 +589,6 @@
                       <SelectableTextBlock Text="{Binding Error}" />
                     </Border>
                   </StackPanel>
-                </DataTemplate>
-              </ItemsControl.ItemTemplate>
-            </ItemsControl>
-          </StackPanel>
-        </StackPanel>
-      </Border>
-      <!-- SQL 預覽 -->
-      <Border Classes="panel">
-        <StackPanel>
-          <Border Classes="panel-header" Padding="19,8">
-            <DockPanel>
-              <Button DockPanel.Dock="Right" Content="複製" Command="{Binding CopyPreviewCommand}" />
-              <TextBlock Text="SQL 預覽" FontWeight="SemiBold" VerticalAlignment="Center" />
-            </DockPanel>
-          </Border>
-          <Border Margin="19" Background="#f8f7f4" CornerRadius="7" Padding="14,12">
-            <ScrollViewer MaxHeight="360" HorizontalScrollBarVisibility="Auto">
-              <SelectableTextBlock Text="{Binding Preview}" FontSize="12" LineHeight="20"
-                                   FontFamily="Consolas, DejaVu Sans Mono, monospace" />
-            </ScrollViewer>
-          </Border>
-        </StackPanel>
-      </Border>
-      <!-- 未收集的項目 -->
-      <Border Classes="panel" IsVisible="{Binding HasSkipped}">
-        <StackPanel>
-          <Border Classes="panel-header">
-            <TextBlock Text="未收集的項目" FontWeight="SemiBold" />
-          </Border>
-          <StackPanel Margin="19">
-            <Border Background="#faf9f7" BorderBrush="#f0eee9" BorderThickness="0,0,0,1" Padding="12">
-              <Grid ColumnDefinitions="110,220,*">
-                <TextBlock Grid.Column="0" Classes="muted" FontSize="12" Text="物件" />
-                <TextBlock Grid.Column="1" Classes="muted" FontSize="12" Text="名稱" />
-                <TextBlock Grid.Column="2" Classes="muted" FontSize="12" Text="原因" />
-              </Grid>
-            </Border>
-            <ItemsControl ItemsSource="{Binding Skipped}">
-              <ItemsControl.ItemTemplate>
-                <DataTemplate x:DataType="vm:SkippedRow">
-                  <Border BorderBrush="#f0eee9" BorderThickness="0,0,0,1" Padding="12,8">
-                    <Grid ColumnDefinitions="110,220,*">
-                      <TextBlock Grid.Column="0" Text="{Binding ObjectKind}" VerticalAlignment="Center" />
-                      <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                        <TextBlock Text="{Binding Name}" />
-                        <TextBlock Text="{Binding ChildLabel}" Classes="muted" FontSize="11" Margin="0,3,0,0" IsVisible="{Binding HasChild}" />
-                      </StackPanel>
-                      <DockPanel Grid.Column="2" VerticalAlignment="Center">
-                        <Border DockPanel.Dock="Left" Classes="pill" Classes.manual="{Binding IsManual}" Classes.delete="{Binding !IsManual}"
-                                VerticalAlignment="Top" Margin="0,0,6,0">
-                          <TextBlock Text="{Binding Tag}" FontSize="11" />
-                        </Border>
-                        <TextBlock Text="{Binding Reason}" FontSize="13" TextWrapping="Wrap" />
-                      </DockPanel>
-                    </Grid>
-                  </Border>
                 </DataTemplate>
               </ItemsControl.ItemTemplate>
             </ItemsControl>

@@ -168,6 +168,41 @@
       <Setter Property="FontSize" Value="11.5" />
       <Setter Property="LineHeight" Value="20" />
     </Style>
+    <Style Selector="Border.pv-files">
+      <Setter Property="Width" Value="260" />
+      <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="8" />
+      <Setter Property="ClipToBounds" Value="True" />
+      <Setter Property="VerticalAlignment" Value="Top" />
+    </Style>
+    <Style Selector="Border.pv-files ListBox">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Padding" Value="0" />
+    </Style>
+    <Style Selector="Border.pv-files ListBoxItem">
+      <Setter Property="Padding" Value="10,7" />
+      <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}" />
+      <Setter Property="BorderThickness" Value="0,0,0,1" />
+      <Setter Property="FontFamily" Value="Consolas, DejaVu Sans Mono, monospace" />
+      <Setter Property="FontSize" Value="12" />
+    </Style>
+    <Style Selector="Border.pv-files ListBoxItem:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="{StaticResource BgBrush}" />
+    </Style>
+    <Style Selector="Border.pv-files ListBoxItem:selected /template/ ContentPresenter">
+      <Setter Property="Background" Value="{StaticResource AccentLightBrush}" />
+    </Style>
+    <Style Selector="Border.pv-files ListBoxItem:selected TextBlock.pv-name">
+      <Setter Property="Foreground" Value="{StaticResource AccentBrush}" />
+    </Style>
+    <Style Selector="TextBlock.pv-warn">
+      <Setter Property="Foreground" Value="#a7833e" />
+      <Setter Property="FontFamily" Value="Segoe UI Symbol, DejaVu Sans, sans-serif" />
+    </Style>
+    <Style Selector="Border.pv-files ListBoxItem TextBlock.pv-warn.red, TextBlock.pv-warn.red">
+      <Setter Property="Foreground" Value="{StaticResource RedBrush}" />
+    </Style>
     <Style Selector="Border.notice Border.files SelectableTextBlock">
       <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
     </Style>

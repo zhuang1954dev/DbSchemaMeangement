@@ -26,5 +26,7 @@ public interface IDialogService
     /// <returns>使用者按「套用」或「套用並 Commit」時為 true。</returns>
     Task<bool> ShowYamlApplyAsync(ViewModels.YamlApplyDialogViewModel dialog);
 
+    Task ShowSqlPreviewAsync(ViewModels.SqlPreviewDialogViewModel dialog);
+
     Task CopyAsync(string text);
 }

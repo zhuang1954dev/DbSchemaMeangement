@@ -11,12 +11,6 @@ using DbSchemaManager.Domain.Compare;
 
 namespace DbSchemaManager.Desktop.ViewModels;
 
-/// <summary>未收集的項目表格的一列。</summary>
-public sealed record SkippedRow(string ObjectKind, string Name, string ChildLabel, string Tag, bool IsManual, string Reason)
-{
-    public bool HasChild => ChildLabel.Length > 0;
-}
-
 /// <summary>結果面板的一列：狀態與語句第一行；失敗時 <see cref="Error"/> 為錯誤訊息。</summary>
 public sealed record ResultRow(string Status, string Tone, string Text, string? Error = null, double StatusWidth = 100)
 {
@@ -46,9 +40,10 @@ public sealed record CollectionActionsContext(
     IReadOnlyList<YamlFolderOption> YamlFolders,
     YamlFolderOption YamlPreselect,
     string? ProjectYamlFolder,
-    string BaseName);
+    string BaseName,
+    string TargetName);
 
-/// <summary>比對第三步的警告、對收集清單執行、執行結果、SQL 預覽與未收集的項目。</summary>
+/// <summary>比對第三步的警告、對收集清單執行（含 SQL 預覽視窗）與執行結果。</summary>
 public sealed partial class CollectionActionsViewModel : ObservableObject
 {
     private readonly CollectionViewModel _collection;
@@ -73,13 +68,6 @@ public sealed partial class CollectionActionsViewModel : ObservableObject
         _previewKind = context.Sql.CanGenerate(context.Compare.TargetKind)
             ? context.Compare.TargetKind
             : context.Sql.GeneratorKinds[0];
-        Skipped = diff.Selection.Items.Where(i => i.IsBlocked).Select(i => new SkippedRow(
-            i.Difference.ObjectKind.ToString(),
-            i.Difference.ObjectName,
-            i.Difference.ChildKind is null or SchemaChildKind.Definition ? "" : i.Difference.ChildName ?? "",
-            i.Difference.Restriction == DifferenceRestriction.ManualHandling ? "需手動處理" : "不支援",
-            i.Difference.Restriction == DifferenceRestriction.ManualHandling,
-            i.BlockedReason ?? "")).ToList();
         if (context.ProjectYamlFolder is not { } projectYaml)
         {
             CommitBlockedReason = "沒有選擇專案，不能 Commit";
@@ -107,12 +95,8 @@ public sealed partial class CollectionActionsViewModel : ObservableObject
 
     [ObservableProperty] private bool _canGitCommit;
 
-    public IReadOnlyList<SkippedRow> Skipped { get; }
-
-    public bool HasSkipped => Skipped.Count > 0;
-
     [ObservableProperty] private IReadOnlyList<CollectionWarningGroup> _warnings = [];
-    [ObservableProperty] private string _preview = "";
+    [ObservableProperty] private bool _canPreview;
     [ObservableProperty] private bool _needsSave;
     [ObservableProperty] private bool _canAct;
     [ObservableProperty] private bool _isBusy;
@@ -160,7 +144,7 @@ public sealed partial class CollectionActionsViewModel : ObservableObject
     private void Refresh()
     {
         var sql = Generate(_previewKind);
-        Preview = sql.Preview;
+        CanPreview = _collection.Count > 0;
         Warnings = CollectionSqlService.Warnings(sql.Items);
         NeedsSave = _collection.IsDirty;
         CanAct = !_collection.IsDirty && _collection.Count > 0 && !IsBusy
@@ -229,7 +213,10 @@ public sealed partial class CollectionActionsViewModel : ObservableObject
     partial void OnIsBusyChanged(bool value) => Refresh();
 
     [RelayCommand]
-    private Task CopyPreviewAsync() => _context.Dialogs.CopyAsync(Preview);
+    private Task OpenPreviewAsync() => CanPreview
+        ? _context.Dialogs.ShowSqlPreviewAsync(new SqlPreviewDialogViewModel(
+            Generate(_previewKind), _context.TargetName, _context.Dialogs.CopyAsync))
+        : Task.CompletedTask;
 
     [RelayCommand]
     private async Task GenerateSqlFileAsync()
