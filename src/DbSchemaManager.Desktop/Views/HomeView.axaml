@@ -51,18 +51,21 @@
             <TextBlock Text="暫存的收集清單" FontWeight="SemiBold" />
           </DockPanel>
         </Border>
-        <StackPanel Margin="19" Spacing="6">
-          <Grid ColumnDefinitions="*,*,70,130,130">
-            <TextBlock Grid.Column="0" Classes="muted" Text="名稱" />
-            <TextBlock Grid.Column="1" Classes="muted" Text="基準 → 目標" />
-            <TextBlock Grid.Column="2" Classes="muted" Text="項目數" />
-            <TextBlock Grid.Column="3" Classes="muted" Text="暫存時間" />
-          </Grid>
-          <TextBlock Classes="muted" Margin="0,8,0,0" Text="尚無暫存的收集清單" IsVisible="{Binding HasNoSaved}" />
+        <StackPanel Margin="19">
+          <Border Background="#faf9f7" BorderBrush="#f0eee9" BorderThickness="0,0,0,1" Padding="12">
+            <Grid ColumnDefinitions="*,*,70,130,130">
+              <TextBlock Grid.Column="0" Classes="muted" FontSize="12" Text="名稱" />
+              <TextBlock Grid.Column="1" Classes="muted" FontSize="12" Text="基準 → 目標" />
+              <TextBlock Grid.Column="2" Classes="muted" FontSize="12" Text="項目數" />
+              <TextBlock Grid.Column="3" Classes="muted" FontSize="12" Text="暫存時間" />
+            </Grid>
+          </Border>
+          <TextBlock Classes="muted" Margin="12" Text="尚無暫存清單。在「比對並更新」第 ③ 步按「暫存清單」即可保存。" IsVisible="{Binding HasNoSaved}" />
           <ItemsControl ItemsSource="{Binding SavedCollections}">
             <ItemsControl.ItemTemplate>
               <DataTemplate x:DataType="vm:SavedCollectionRow">
-                <Grid ColumnDefinitions="*,*,70,130,130" Margin="0,4">
+                <Border BorderBrush="#f0eee9" BorderThickness="0,0,0,1" Padding="12,8">
+                <Grid ColumnDefinitions="*,*,70,130,130">
                   <TextBlock Grid.Column="0" Text="{Binding Name}" FontWeight="SemiBold" VerticalAlignment="Center"
                              TextTrimming="CharacterEllipsis" Margin="0,0,10,0" ToolTip.Tip="{Binding Name}" />
                   <TextBlock Grid.Column="1" Classes="muted" Text="{Binding Pair}" VerticalAlignment="Center"
@@ -76,6 +79,7 @@
                             Command="{Binding $parent[ItemsControl].((vm:HomeViewModel)DataContext).DeleteCommand}" />
                   </StackPanel>
                 </Grid>
+                </Border>
               </DataTemplate>
             </ItemsControl.ItemTemplate>
           </ItemsControl>

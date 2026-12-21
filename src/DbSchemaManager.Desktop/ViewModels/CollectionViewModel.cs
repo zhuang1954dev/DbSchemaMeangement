@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using DbSchemaManager.Application.Collections;
 using DbSchemaManager.Application.Compare;
+using DbSchemaManager.Domain.Compare;
 
 namespace DbSchemaManager.Desktop.ViewModels;
 
@@ -14,8 +15,15 @@ public sealed class CollectionRowViewModel(int index, int count, DiffItem item)
     public DiffItem Item { get; } = item;
     public KindStyle Kind { get; } = KindStyle.Of(item.Difference.Kind);
     public string ObjectKind => item.Difference.ObjectKind.ToString();
-    public string Name { get; } = ObjectNames.WithoutSchema(item.Difference.ObjectName);
-    public string Label => Item.Label;
+    public string Name => item.Difference.ObjectName;
+
+    /// <summary>名稱下方的子項：整個 table 為「（資料表）」，程式物件為「（定義）」，其他只寫子項名稱。</summary>
+    public string ChildLabel => item.Difference.ChildKind switch
+    {
+        null => "（資料表）",
+        SchemaChildKind.Definition => "（定義）",
+        _ => item.Difference.ChildName ?? "",
+    };
     public bool CanMoveUp => Index > 0;
     public bool CanMoveDown => Index < count - 1;
 }
@@ -62,8 +70,6 @@ public sealed partial class CollectionViewModel : ObservableObject
     [ObservableProperty] private ObservableCollection<CollectionRowViewModel> _rows = [];
 
     [ObservableProperty] private string _name;
-
-    public string NamePlaceholder => _defaultName;
 
     public int Count => _diff.Selection.Selected.Count;
 
@@ -118,7 +124,6 @@ public sealed partial class CollectionViewModel : ObservableObject
             Base = _base,
             Target = _target,
             Items = _diff.Selection.Selected.Select(i => i.Key).ToList(),
-            Hidden = _diff.Selection.Items.Where(i => i.IsHidden).Select(i => i.Key).ToList(),
             SavedAt = now,
         });
         Name = name;
@@ -146,9 +151,8 @@ public sealed partial class CollectionViewModel : ObservableObject
 
     private string EffectiveName() => string.IsNullOrWhiteSpace(Name) ? _defaultName : Name.Trim();
 
-    /// <summary>名稱、順序、勾選與隱藏狀態；與暫存時不同就要重新暫存。</summary>
+    /// <summary>名稱、順序與勾選狀態；與暫存時不同就要重新暫存。</summary>
     private string Signature() => string.Join('\n',
         EffectiveName(),
-        string.Join('\t', _diff.Selection.Selected.Select(i => i.Key)),
-        string.Join('\t', _diff.Selection.Items.Where(i => i.IsHidden).Select(i => i.Key).Order(StringComparer.Ordinal)));
+        string.Join('\t', _diff.Selection.Selected.Select(i => i.Key)));
 }

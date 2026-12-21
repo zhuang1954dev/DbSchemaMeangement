@@ -17,9 +17,9 @@ public sealed record CompareResult(
     public DiffDetails Details => new(BaseSchema ?? new DatabaseSchema(BaseKind), TargetSchema ?? new DatabaseSchema(TargetKind));
 }
 
-/// <summary>資料庫種類不同時，基準與目標都必須是 YAML 來源（YAML 資料夾或匯出檔）。</summary>
+/// <summary>資料庫種類不同時，基準與目標都必須是 YAML 資料夾。</summary>
 public sealed class CrossDatabaseCompareException(DatabaseKind baseKind, DatabaseKind targetKind)
-    : InvalidOperationException($"資料庫種類不同（{baseKind} 對 {targetKind}）時，基準與目標都必須是 YAML 資料夾或匯出檔");
+    : InvalidOperationException($"資料庫種類不同（{baseKind} 對 {targetKind}）時，基準與目標都必須是 YAML 資料夾");
 
 public sealed class CompareService(SchemaSourceLoader loader)
 {

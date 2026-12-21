@@ -9,7 +9,11 @@ using DbSchemaManager.Domain;
 
 namespace DbSchemaManager.Desktop.ViewModels;
 
-public sealed record SourceTypeOption(SourceType Type, string Label);
+/// <summary>第一層「來源類型」：實際資料庫或 YAML 資料夾。</summary>
+public sealed record SourceCategoryOption(bool IsDatabase, string Label);
+
+/// <summary>第二層「選擇來源」：專案的連線、手動輸入、目前專案 YAML 或指定其他資料夾。</summary>
+public sealed record SourceChoice(string Label, SourceType Type, ConnectionSettings? Connection = null);
 
 /// <summary>比對第一步其中一側（基準或目標）的來源選擇。</summary>
 public sealed partial class SourceEditorViewModel : ObservableObject
@@ -17,38 +21,34 @@ public sealed partial class SourceEditorViewModel : ObservableObject
     private readonly ProjectSettings? _project;
     private readonly SchemaSourceLoader _loader;
     private readonly IDialogService _dialogs;
-    private readonly ExportService _export;
     private Guid _tempConnectionId = Guid.NewGuid();
 
     public SourceEditorViewModel(
         string tag, string description, ProjectSettings? project,
-        SchemaSourceLoader loader, ExportService export, IDialogService dialogs)
+        SchemaSourceLoader loader, IDialogService dialogs)
     {
         _project = project;
         _loader = loader;
-        _export = export;
         _dialogs = dialogs;
         _tag = tag;
         Description = description;
 
-        var types = new List<SourceTypeOption>();
-        if (project is not null)
-        {
-            types.Add(new(SourceType.ProjectConnection, "專案的資料庫連線"));
-        }
-
-        types.Add(new(SourceType.TempConnection, "臨時指定的資料庫連線"));
-        if (project is not null)
-        {
-            types.Add(new(SourceType.ProjectFolder, "專案的 YAML 資料夾"));
-        }
-
-        types.Add(new(SourceType.OtherFolder, "其他 YAML 資料夾"));
-        types.Add(new(SourceType.ExportFile, "匯出檔"));
-        Types = types;
-        _selectedType = types[0];
         Connections = project?.Connections ?? [];
-        _selectedConnection = Connections.FirstOrDefault();
+        var db = Connections.Select(c => new SourceChoice(c.Name, SourceType.ProjectConnection, c)).ToList();
+        db.Add(new("手動輸入...", SourceType.TempConnection));
+        var yaml = new List<SourceChoice>();
+        if (project is not null)
+        {
+            yaml.Add(new("目前專案 YAML", SourceType.ProjectFolder));
+        }
+
+        yaml.Add(new("指定其他資料夾...", SourceType.OtherFolder));
+        _databaseChoices = db;
+        _yamlChoices = yaml;
+        _selectedCategory = Categories[0];
+        _selectedChoice = db[0];
+        _selectedType = db[0].Type;
+        _selectedConnection = db[0].Connection;
         RefreshPassword();
     }
 
@@ -56,26 +56,65 @@ public sealed partial class SourceEditorViewModel : ObservableObject
 
     [ObservableProperty] private string _tag;
 
-    public IReadOnlyList<SourceTypeOption> Types { get; }
+    public IReadOnlyList<SourceCategoryOption> Categories { get; } =
+        [new(true, "實際資料庫"), new(false, "YAML 資料夾")];
+
+    private readonly IReadOnlyList<SourceChoice> _databaseChoices;
+    private readonly IReadOnlyList<SourceChoice> _yamlChoices;
 
     public IReadOnlyList<ConnectionSettings> Connections { get; }
 
+    [ObservableProperty] private SourceCategoryOption _selectedCategory;
+
+    public IReadOnlyList<SourceChoice> Choices => SelectedCategory.IsDatabase ? _databaseChoices : _yamlChoices;
+
+    [ObservableProperty] private SourceChoice? _selectedChoice;
+
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsProjectConnection), nameof(IsTempConnection), nameof(IsProjectFolder),
-        nameof(IsOtherFolder), nameof(IsExportFile))]
-    private SourceTypeOption _selectedType;
+        nameof(IsOtherFolder), nameof(Hint), nameof(HasHint))]
+    private SourceType _selectedType;
 
-    public bool IsProjectConnection => SelectedType.Type == SourceType.ProjectConnection;
-    public bool IsTempConnection => SelectedType.Type == SourceType.TempConnection;
-    public bool IsProjectFolder => SelectedType.Type == SourceType.ProjectFolder;
-    public bool IsOtherFolder => SelectedType.Type == SourceType.OtherFolder;
-    public bool IsExportFile => SelectedType.Type == SourceType.ExportFile;
+    public bool IsProjectConnection => SelectedType == SourceType.ProjectConnection;
+    public bool IsTempConnection => SelectedType == SourceType.TempConnection;
+    public bool IsProjectFolder => SelectedType == SourceType.ProjectFolder;
+    public bool IsOtherFolder => SelectedType == SourceType.OtherFolder;
+
+    /// <summary>「選擇來源」下方的說明：專案連線的資料庫種類，或專案 YAML 資料夾的位置。</summary>
+    public string Hint => SelectedType switch
+    {
+        SourceType.ProjectConnection when SelectedConnection is { } c =>
+            "資料庫：" + (Kinds.FirstOrDefault(k => k.Kind == c.Kind)?.Label ?? c.Kind.ToString()),
+        SourceType.ProjectFolder => "位置：" + ProjectFolder,
+        _ => "",
+    };
+
+    public bool HasHint => Hint.Length > 0;
+
+    partial void OnSelectedCategoryChanged(SourceCategoryOption value)
+    {
+        // 先換清單再選第一項：ComboBox 換清單時會清除選取
+        OnPropertyChanged(nameof(Choices));
+        SelectedChoice = Choices[0];
+    }
+
+    partial void OnSelectedChoiceChanged(SourceChoice? value)
+    {
+        if (value is null)
+        {
+            return;
+        }
+
+        SelectedConnection = value.Connection;
+        SelectedType = value.Type;
+    }
 
     public string ProjectFolder => _project?.YamlFolder ?? "";
 
-    [ObservableProperty] private ConnectionSettings? _selectedConnection;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Hint), nameof(HasHint))]
+    private ConnectionSettings? _selectedConnection;
     [ObservableProperty] private string _folderPath = "";
-    [ObservableProperty] private string _exportPath = "";
 
     // 臨時連線
     public IReadOnlyList<DatabaseKindOption> Kinds => DatabaseKindOption.All;
@@ -107,32 +146,35 @@ public sealed partial class SourceEditorViewModel : ObservableObject
         _ => "Username",
     };
 
-    // 密碼：資料庫連線與加密的匯出檔
+    // 密碼：資料庫連線
     [ObservableProperty] private string _password = "";
     [ObservableProperty] private bool _showPasswordBox;
     [ObservableProperty] private bool _passwordRemembered;
 
-    public string PasswordLabel => IsExportFile ? "匯出檔的密碼" : "連線的密碼";
+    /// <summary>密碼欄的連線名稱：專案的連線為連線名稱，手動輸入為「臨時連線」。</summary>
+    private string PasswordConnectionName => IsProjectConnection ? SelectedConnection?.Name ?? "" : "臨時連線";
 
-    partial void OnSelectedTypeChanged(SourceTypeOption value)
+    public string PasswordLabel => $"{PasswordConnectionName} 的密碼";
+
+    public string PasswordRememberedText => $"✓ 已輸入 {PasswordConnectionName} 的密碼（工具開著期間記住）";
+
+    partial void OnSelectedTypeChanged(SourceType value)
     {
         Password = "";
-        ExportStatus = "";
-        OnPropertyChanged(nameof(PasswordLabel));
         RefreshPassword();
     }
 
     partial void OnSelectedConnectionChanged(ConnectionSettings? value) => RefreshPassword();
 
-    partial void OnExportPathChanged(string value) => RefreshPassword();
-
     /// <summary>依目前選擇更新密碼欄：還沒輸入過就顯示輸入框，輸入過就顯示「已輸入」。</summary>
     public void RefreshPassword()
     {
         var source = TryBuildSource(out _);
-        var isDatabase = SelectedType.Type is SourceType.ProjectConnection or SourceType.TempConnection;
+        var isDatabase = SelectedType is SourceType.ProjectConnection or SourceType.TempConnection;
         ShowPasswordBox = source is null ? isDatabase : _loader.NeedsPassword(source);
         PasswordRemembered = source is not null && _loader.HasPassword(source);
+        OnPropertyChanged(nameof(PasswordLabel));
+        OnPropertyChanged(nameof(PasswordRememberedText));
     }
 
     [RelayCommand]
@@ -156,20 +198,11 @@ public sealed partial class SourceEditorViewModel : ObservableObject
         }
     }
 
-    [RelayCommand]
-    private async Task BrowseExportAsync()
-    {
-        if (await _dialogs.PickFileAsync(ExportPath) is { } path)
-        {
-            ExportPath = path;
-        }
-    }
-
     /// <summary>目前選擇的來源；資料不完整時為 null，<paramref name="error"/> 說明原因。</summary>
     public SchemaSource? TryBuildSource(out string error)
     {
         error = "";
-        switch (SelectedType.Type)
+        switch (SelectedType)
         {
             case SourceType.ProjectConnection:
                 if (SelectedConnection is null)
@@ -215,7 +248,7 @@ public sealed partial class SourceEditorViewModel : ObservableObject
             case SourceType.ProjectFolder:
                 return new FolderSource(_project!.YamlFolder);
 
-            case SourceType.OtherFolder:
+            default:
                 if (string.IsNullOrWhiteSpace(FolderPath))
                 {
                     error = "請選擇或輸入 YAML 資料夾";
@@ -223,93 +256,7 @@ public sealed partial class SourceEditorViewModel : ObservableObject
                 }
 
                 return new FolderSource(FolderPath.Trim());
-
-            default:
-                if (string.IsNullOrWhiteSpace(ExportPath) || !File.Exists(ExportPath.Trim()))
-                {
-                    error = "請選擇存在的匯出檔";
-                    return null;
-                }
-
-                return new ExportFileSource(ExportPath.Trim());
         }
-    }
-
-    // 匯出此來源
-    [ObservableProperty] private string _exportStatus = "";
-    [ObservableProperty] private bool _exportFailed;
-    [ObservableProperty] private bool _isExporting;
-
-    /// <summary>把目前所選來源的完整 schema 匯出成單一 YAML 檔，可選擇加密。</summary>
-    [RelayCommand]
-    private async Task ExportAsync()
-    {
-        ExportStatus = "";
-        if (TryBuildSource(out var error) is not { } source)
-        {
-            SetExportError(error);
-            return;
-        }
-
-        if (_loader.NeedsPassword(source) && Password.Length == 0)
-        {
-            SetExportError($"請先輸入{PasswordLabel}");
-            return;
-        }
-
-        if (await _dialogs.AskExportOptionsAsync(DisplayName) is not { } options
-            || await _dialogs.PickSaveFileAsync(SuggestedFileName()) is not { } path)
-        {
-            return;
-        }
-
-        IsExporting = true;
-        try
-        {
-            await _export.ExportAsync(source, Password.Length == 0 ? null : Password, path, options.Password);
-            Password = "";
-            ExportFailed = false;
-            ExportStatus = options.Password is null ? $"已匯出到 {path}" : $"已加密匯出到 {path}";
-        }
-        catch (WrongPasswordException)
-        {
-            SetExportError("匯出檔密碼錯誤，不能匯出");
-        }
-        catch (PasswordRequiredException)
-        {
-            SetExportError($"請先輸入{PasswordLabel}");
-        }
-        catch (Exception ex) when (ex is not OperationCanceledException)
-        {
-            SetExportError($"匯出失敗：{ex.Message}");
-        }
-        finally
-        {
-            IsExporting = false;
-            RefreshPassword();
-        }
-    }
-
-    private void SetExportError(string message)
-    {
-        ExportFailed = true;
-        ExportStatus = message;
-    }
-
-    /// <summary>存檔視窗預設的檔名：連線名稱、資料庫名稱或資料夾名稱加上 .yaml。</summary>
-    private string SuggestedFileName()
-    {
-        var name = SelectedType.Type switch
-        {
-            SourceType.ProjectConnection => SelectedConnection?.Name,
-            SourceType.TempConnection => TempDatabase,
-            SourceType.ProjectFolder => Path.GetFileName(ProjectFolder.TrimEnd('/', '\\')),
-            SourceType.OtherFolder => Path.GetFileName(FolderPath.Trim().TrimEnd('/', '\\')),
-            _ => Path.GetFileNameWithoutExtension(ExportPath.Trim()) + "-export",
-        };
-        var invalid = Path.GetInvalidFileNameChars();
-        var safe = new string((name ?? "").Trim().Select(c => invalid.Contains(c) ? '_' : c).ToArray());
-        return (safe.Length == 0 ? "schema" : safe) + ".yaml";
     }
 
     /// <summary>暫存清單記錄的來源；資料不完整時為 null。</summary>
@@ -322,15 +269,10 @@ public sealed partial class SourceEditorViewModel : ObservableObject
 
         return new SavedSource
         {
-            Type = SelectedType.Type,
+            Type = SelectedType,
             ConnectionId = IsProjectConnection ? SelectedConnection?.Id : null,
             Connection = IsTempConnection ? ((DatabaseSource)source).Connection : null,
-            Path = source switch
-            {
-                FolderSource f when IsOtherFolder => f.Path,
-                ExportFileSource e => e.Path,
-                _ => "",
-            },
+            Path = source is FolderSource f && IsOtherFolder ? f.Path : "",
             DisplayName = DisplayName,
         };
     }
@@ -338,24 +280,22 @@ public sealed partial class SourceEditorViewModel : ObservableObject
     /// <summary>還原暫存清單記錄的來源；無法還原時（例如專案已沒有該連線）回傳原因。</summary>
     public string? Apply(SavedSource saved)
     {
-        var type = Types.FirstOrDefault(t => t.Type == saved.Type);
-        if (type is null)
+        if (_project is null && saved.Type is SourceType.ProjectConnection or SourceType.ProjectFolder)
         {
             return "目前沒有選擇專案，不能使用專案的連線或 YAML 資料夾";
         }
 
-        SelectedType = type;
+        var choice = _databaseChoices.Concat(_yamlChoices).FirstOrDefault(c => c.Type == saved.Type
+            && (saved.Type != SourceType.ProjectConnection || c.Connection?.Id == saved.ConnectionId));
+        if (choice is null)
+        {
+            return $"專案已沒有連線「{saved.DisplayName}」";
+        }
+
+        SelectedCategory = Categories[_databaseChoices.Contains(choice) ? 0 : 1];
+        SelectedChoice = choice;
         switch (saved.Type)
         {
-            case SourceType.ProjectConnection:
-                SelectedConnection = Connections.FirstOrDefault(c => c.Id == saved.ConnectionId);
-                if (SelectedConnection is null)
-                {
-                    return $"專案已沒有連線「{saved.DisplayName}」";
-                }
-
-                break;
-
             case SourceType.TempConnection when saved.Connection is { } c:
                 _tempConnectionId = c.Id;
                 TempKind = Kinds.FirstOrDefault(k => k.Kind == c.Kind) ?? Kinds[0];
@@ -370,10 +310,6 @@ public sealed partial class SourceEditorViewModel : ObservableObject
             case SourceType.OtherFolder:
                 FolderPath = saved.Path;
                 break;
-
-            case SourceType.ExportFile:
-                ExportPath = saved.Path;
-                break;
         }
 
         RefreshPassword();
@@ -381,12 +317,11 @@ public sealed partial class SourceEditorViewModel : ObservableObject
     }
 
     /// <summary>顯示在比對結果上方與錯誤訊息中的來源名稱。</summary>
-    public string DisplayName => SelectedType.Type switch
+    public string DisplayName => SelectedType switch
     {
         SourceType.ProjectConnection => $"連線 {SelectedConnection?.Name}",
         SourceType.TempConnection => $"臨時連線 {TempHost}/{TempDatabase}",
         SourceType.ProjectFolder => $"YAML {ProjectFolder}",
-        SourceType.OtherFolder => $"YAML {FolderPath}",
-        _ => $"匯出檔 {Path.GetFileName(ExportPath)}",
+        _ => $"YAML {FolderPath}",
     };
 }

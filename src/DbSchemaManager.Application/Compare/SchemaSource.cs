@@ -9,5 +9,3 @@ public abstract record SchemaSource;
 public sealed record DatabaseSource(ConnectionSettings Connection) : SchemaSource;
 
 public sealed record FolderSource(string Path) : SchemaSource;
-
-public sealed record ExportFileSource(string Path) : SchemaSource;

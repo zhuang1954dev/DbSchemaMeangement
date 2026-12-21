@@ -2,7 +2,7 @@
 /* ---------- 差異 ---------- */
 const BASE_DIFF=[
   {id:1,kind:'新增',obj:'Table',name:'dbo.OrderHistory',desc:'新增資料表',status:'ok',on:true,
-   a:'Id         int\nOrderId    int\nCreatedAt  datetime2',b:'（不存在）',note:'目標沒有此資料表，將建立。',
+   a:'Id         int NOT NULL\nOrderId    int NOT NULL\nCreatedAt  datetime2 NOT NULL',b:'（不存在）',note:'目標沒有此資料表，將建立。',
    sql:'CREATE TABLE dbo.OrderHistory (\n    Id INT NOT NULL PRIMARY KEY,\n    OrderId INT NOT NULL,\n    CreatedAt DATETIME2 NOT NULL\n);',precision:true},
   {id:2,kind:'修改',obj:'Table',name:'dbo.Customer',desc:'新增 Email 欄位',status:'ok',on:true,
    a:'CustomerId   int\nCustomerName nvarchar(100)\nEmail        nvarchar(200)\nCreatedAt    datetime2',b:'CustomerId   int\nCustomerName nvarchar(100)\nCreatedAt    datetime2',
@@ -156,7 +156,7 @@ function runCompare(keepSel){
   const a=srcOf('A'),b=srcOf('B');
   if(a.val===b.val){toast('基準與目標不能相同');return;}
   for(const [side,src] of [['A',a],['B',b]]){
-    if(src.info[1]==='db'&&!takePw(connName(src.val),'pw'+side)){if(!keepSel){toast('請輸入 '+connName(src.val)+' 的密碼');return;}}
+    if(isDbSrc(src)&&!takePw(srcConn(src),'pw'+side)){if(!keepSel){toast('請輸入 '+srcConn(src)+' 的密碼');return;}}
   }
   renderPw('A');renderPw('B');
   if(useDataset()&&!keepSel){order=[];DIFF.forEach(d=>d.on=false);}
@@ -191,7 +191,8 @@ const PROPS={
 };
 function hintOf(d){
   if(d.defA){const ops=lineOps(d.defA,d.defB);return `定義：${ops.filter(o=>o.t==='~').length} 行不同`;}
-  if(whole(d))return d.obj==='Table'?'整個 table':'';
+  if(whole(d)){const n=(d.rk==='刪除'?d.b:d.a).split('\n').filter(x=>x.trim()&&!x.startsWith('（')).length;
+    return d.obj==='Table'?`整個 table（${n} 個欄位）`:`定義 ${n} 行`;}
   const p=PROPS[d.id];
   if(p&&d.rk==='修改')return p.filter(r=>r[1]!==r[2]).map(r=>`${r[0]}：${r[2]} → ${r[1]}`).join('；');
   return d.rk==='刪除'?d.bv:d.av;

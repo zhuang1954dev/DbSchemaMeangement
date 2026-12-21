@@ -9,7 +9,7 @@ using DbSchemaManager.Desktop.Services;
 namespace DbSchemaManager.Desktop.ViewModels;
 
 public sealed record CompareDependencies(
-    CompareService Compare, SchemaSourceLoader Loader, ExportService Export, ICollectionStore Collections);
+    CompareService Compare, SchemaSourceLoader Loader, ICollectionStore Collections);
 
 /// <summary>「比對並更新」：第一步選基準與目標、第二步檢視差異並勾選、第三步收集清單。</summary>
 public sealed partial class CompareViewModel : PageViewModel
@@ -27,8 +27,8 @@ public sealed partial class CompareViewModel : PageViewModel
         _deps = deps;
         _goHome = goHome;
         _projectId = project?.Id;
-        _baseSide = new SourceEditorViewModel("基準", "要套用的結構", project, deps.Loader, deps.Export, dialogs);
-        _targetSide = new SourceEditorViewModel("目標", "要被更新的一方", project, deps.Loader, deps.Export, dialogs);
+        _baseSide = new SourceEditorViewModel("基準", "要套用的結構", project, deps.Loader, dialogs);
+        _targetSide = new SourceEditorViewModel("目標", "要被更新的一方", project, deps.Loader, dialogs);
     }
 
     public override string Title => "比對並更新";
@@ -37,7 +37,9 @@ public sealed partial class CompareViewModel : PageViewModel
     [ObservableProperty] private SourceEditorViewModel _targetSide;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsStep1), nameof(IsStep2), nameof(IsStep3), nameof(FillsHeight))]
+    [NotifyPropertyChangedFor(nameof(IsStep1), nameof(IsStep2), nameof(IsStep3), nameof(FillsHeight),
+        nameof(IsStep1Done), nameof(IsStep2Done), nameof(IsStep3Done), nameof(StepMark1), nameof(StepMark2),
+        nameof(StepMark3))]
     private int _step = 1;
 
     [ObservableProperty] private DiffViewModel? _diff;
@@ -49,6 +51,35 @@ public sealed partial class CompareViewModel : PageViewModel
     public bool IsStep1 => Step == 1;
     public bool IsStep2 => Step == 2;
     public bool IsStep3 => Step == 3;
+
+    // 步驟列：到過、但不是目前的步驟顯示 ✓，可以點選回到該步
+    private int _reached = 1;
+
+    public bool IsStep1Done => Step != 1;
+    public bool IsStep2Done => Step != 2 && _reached >= 2 && Diff is not null;
+    public bool IsStep3Done => Step != 3 && _reached >= 3 && Diff is { HasCollected: true };
+    public string StepMark1 => IsStep1Done ? "✓" : "1";
+    public string StepMark2 => IsStep2Done ? "✓" : "2";
+    public string StepMark3 => IsStep3Done ? "✓" : "3";
+
+    partial void OnStepChanging(int value) => _reached = Math.Max(_reached, value);
+
+    [RelayCommand]
+    private void GoToStep(string step)
+    {
+        switch (step)
+        {
+            case "1":
+                BackToSources();
+                break;
+            case "2" when IsStep2Done:
+                BackToDiff();
+                break;
+            case "3" when IsStep3Done:
+                GoToCollection();
+                break;
+        }
+    }
 
     public override bool FillsHeight => IsStep2;
 
@@ -164,7 +195,7 @@ public sealed partial class CompareViewModel : PageViewModel
             Notice = "";
             if (_pending is { } saved)
             {
-                var missing = diff.Restore(saved.Items, saved.Hidden);
+                var missing = diff.Restore(saved.Items);
                 restored = missing == 0;
                 if (missing > 0)
                 {
@@ -181,10 +212,6 @@ public sealed partial class CompareViewModel : PageViewModel
             Collection = new CollectionViewModel(
                 diff, _deps.Collections, _projectId, BaseSide.ToSaved()!, TargetSide.ToSaved()!, _identity, restored);
             Step = restored || Notice.Length > 0 ? 3 : 2;
-        }
-        catch (WrongPasswordException)
-        {
-            Error = "匯出檔密碼錯誤，不能比對";
         }
         catch (PasswordRequiredException)
         {

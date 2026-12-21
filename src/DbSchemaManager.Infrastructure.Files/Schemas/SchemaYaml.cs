@@ -7,7 +7,7 @@ using YamlDotNet.Serialization.NamingConventions;
 
 namespace DbSchemaManager.Infrastructure.Files.Schemas;
 
-/// <summary>YAML 資料夾與匯出檔共用的序列化設定與 Domain ↔ DTO 對應。</summary>
+/// <summary>YAML 資料夾的序列化設定與 Domain ↔ DTO 對應。</summary>
 internal static class SchemaYaml
 {
     internal static readonly ISerializer Serializer = new SerializerBuilder()

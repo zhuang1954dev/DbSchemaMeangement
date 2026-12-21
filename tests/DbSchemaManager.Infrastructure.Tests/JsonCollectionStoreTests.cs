@@ -28,7 +28,6 @@ public sealed class JsonCollectionStoreTests : IDisposable
         },
         Target = new SavedSource { Type = SourceType.OtherFolder, Path = "/schema", DisplayName = "YAML /schema" },
         Items = ["Table|dbo.Customer|Column||Email|Added"],
-        Hidden = ["View|dbo.v|Definition|||Modified"],
         SavedAt = savedAt,
     };
 
@@ -57,7 +56,6 @@ public sealed class JsonCollectionStoreTests : IDisposable
         Assert.Equal("db", read.Base.Connection!.Host);
         Assert.Equal("/schema", read.Target.Path);
         Assert.Equal(older.Items, read.Items);
-        Assert.Equal(older.Hidden, read.Hidden);
         Assert.Equal(older.SavedAt, read.SavedAt);
     }
 
