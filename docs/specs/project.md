@@ -37,7 +37,7 @@
 
 - 資料庫類型為 Oracle 時，多一個「連線方式」選項：Service Name（預設）或 SID，第三個欄位的名稱跟著顯示「Service Name」或「SID」。切換成其他資料庫類型時不顯示，也不儲存這個選項。
 - 資料庫類型為 SQL Server 時，多一個「信任伺服器憑證」勾選框，預設不勾選；勾選後連線時不驗證伺服器憑證（用於自簽憑證的 SQL Server）。切換成其他資料庫類型時不顯示，也不儲存這個選項。
-- 專案清單、連線設定、目前專案、側邊欄收合狀態存在使用者電腦的設定檔（Windows 為 `%APPDATA%\DbSchemaManager\settings.json`），不寫進 YAML 資料夾。
+- 專案清單、連線設定、目前專案、側邊欄收合狀態、文字大小存在使用者電腦的設定檔（Windows 為 `%APPDATA%\DbSchemaManager\settings.json`），不寫進 YAML 資料夾。
 - 連線設定沒有密碼欄位，設定檔內不存密碼。
 - 比對來源可從目前專案的連線、YAML 資料夾中挑選，也可臨時指定連線或任意 YAML 資料夾；臨時指定的連線不存進專案。細節見 [schema-compare.md](schema-compare.md)。
 

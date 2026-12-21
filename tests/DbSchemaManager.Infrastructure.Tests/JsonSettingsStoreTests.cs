@@ -26,6 +26,7 @@ public sealed class JsonSettingsStoreTests : IDisposable
         Assert.Empty(settings.Projects);
         Assert.Null(settings.CurrentProjectId);
         Assert.False(settings.SidebarCollapsed);
+        Assert.Equal(100, settings.TextSize);
     }
 
     [Fact]
@@ -38,7 +39,7 @@ public sealed class JsonSettingsStoreTests : IDisposable
             TrustServerCertificate = true,
             OracleConnectBy = OracleConnectBy.Sid,
         });
-        var settings = new AppSettings { CurrentProjectId = project.Id, SidebarCollapsed = true };
+        var settings = new AppSettings { CurrentProjectId = project.Id, SidebarCollapsed = true, TextSize = 80 };
         settings.Projects.Add(project);
 
         new JsonSettingsStore(FilePath).Save(settings);
@@ -47,6 +48,7 @@ public sealed class JsonSettingsStoreTests : IDisposable
         var loadedProject = Assert.Single(loaded.Projects);
         Assert.Equal(project.Id, loaded.CurrentProjectId);
         Assert.True(loaded.SidebarCollapsed);
+        Assert.Equal(80, loaded.TextSize);
         Assert.Equal(("ERP", @"D:\ERP\Schema"), (loadedProject.Name, loadedProject.YamlFolder));
         Assert.Equal(project.Connections[0], Assert.Single(loadedProject.Connections));
     }

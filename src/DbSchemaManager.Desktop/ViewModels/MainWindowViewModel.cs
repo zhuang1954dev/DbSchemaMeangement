@@ -44,6 +44,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         _compare = compare;
         _dialogs = dialogs;
         _sidebarCollapsed = projects.SidebarCollapsed;
+        _textSize = projects.TextSize;
         _currentPage = NewHome();
         RefreshProjects();
     }
@@ -63,6 +64,16 @@ public sealed partial class MainWindowViewModel : ObservableObject
     [ObservableProperty] private PageViewModel _currentPage;
     [ObservableProperty] private bool _sidebarCollapsed;
 
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(TextSizeLabel))]
+    private int _textSize;
+
+    public int MinTextSize => ProjectService.MinTextSize;
+
+    public int MaxTextSize => ProjectService.MaxTextSize;
+
+    public string TextSizeLabel => $"{TextSize}%";
+
     public bool IsHome => Page == Page.Home;
     public bool IsConnections => Page == Page.Connections;
     public bool IsGitSettings => Page == Page.GitSettings;
@@ -72,6 +83,27 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
     [RelayCommand]
     private void ToggleSidebar() => SidebarCollapsed = !SidebarCollapsed;
+
+    partial void OnTextSizeChanged(int value)
+    {
+        var clamped = Math.Clamp(value, MinTextSize, MaxTextSize);
+        if (clamped != value)
+        {
+            TextSize = clamped;
+            return;
+        }
+
+        _projects.SetTextSize(value);
+    }
+
+    [RelayCommand]
+    private void IncreaseTextSize() => TextSize = Math.Min(MaxTextSize, TextSize + 1);
+
+    [RelayCommand]
+    private void DecreaseTextSize() => TextSize = Math.Max(MinTextSize, TextSize - 1);
+
+    [RelayCommand]
+    private void ResetTextSize() => TextSize = MaxTextSize;
 
     [RelayCommand]
     private void Navigate(Page page)

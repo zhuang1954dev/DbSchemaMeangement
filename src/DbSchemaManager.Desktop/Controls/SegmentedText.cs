@@ -24,7 +24,6 @@ public sealed class SegmentedText : TextBlock
     public SegmentedText()
     {
         FontFamily = new FontFamily("Cascadia Mono, Consolas, Menlo, DejaVu Sans Mono, monospace");
-        FontSize = 12;
         TextWrapping = TextWrapping.NoWrap;
     }
 

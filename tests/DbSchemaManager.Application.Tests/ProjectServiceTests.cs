@@ -182,4 +182,28 @@ public class ProjectServiceTests
         Assert.True(store.Settings.SidebarCollapsed);
         Assert.Equal(1, store.SaveCount);
     }
+
+    [Fact]
+    public void TextSize_defaults_to_100()
+    {
+        var service = new ProjectService(new MemoryStore(), new FakeFolders());
+
+        Assert.Equal(100, service.TextSize);
+    }
+
+    [Theory]
+    [InlineData(55, 55)]
+    [InlineData(5, 10)]
+    [InlineData(120, 100)]
+    public void SetTextSize_saves_value_within_range(int percent, int expected)
+    {
+        var store = new MemoryStore();
+        var service = new ProjectService(store, new FakeFolders());
+
+        service.SetTextSize(percent);
+
+        Assert.Equal(expected, store.Settings.TextSize);
+        Assert.Equal(expected, service.TextSize);
+        Assert.Equal(1, store.SaveCount);
+    }
 }

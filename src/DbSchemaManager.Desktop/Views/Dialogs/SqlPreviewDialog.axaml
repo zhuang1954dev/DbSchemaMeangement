@@ -7,12 +7,12 @@
         Title="SQL 預覽" Width="900" SizeToContent="Height" CanResize="False"
         WindowStartupLocation="CenterOwner" Background="White">
   <StackPanel Margin="22">
-    <TextBlock Text="SQL 預覽" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,14" />
-    <TextBlock Classes="muted" FontSize="12" Text="{Binding Description}" />
+    <TextBlock Text="SQL 預覽" FontSize="{DynamicResource Fs16}" FontWeight="SemiBold" Margin="0,0,0,14" />
+    <TextBlock Classes="muted" FontSize="{DynamicResource Fs12}" Text="{Binding Description}" />
     <TextBlock Classes="label" Text="顯示方式" />
     <StackPanel Orientation="Horizontal" Spacing="18">
-      <RadioButton GroupName="pvMode" Content="全部一起顯示" IsChecked="{Binding IsAll}" FontSize="13" />
-      <RadioButton GroupName="pvMode" Content="一個檔案一個" IsChecked="{Binding IsEach}" FontSize="13" />
+      <RadioButton GroupName="pvMode" Content="全部一起顯示" IsChecked="{Binding IsAll}" FontSize="{DynamicResource Fs13}" />
+      <RadioButton GroupName="pvMode" Content="一個檔案一個" IsChecked="{Binding IsEach}" FontSize="{DynamicResource Fs13}" />
     </StackPanel>
     <Grid ColumnDefinitions="Auto,*" Margin="0,12,0,0">
       <Border Grid.Column="0" Classes="pv-files" IsVisible="{Binding IsEach}" Margin="0,0,12,0">
@@ -48,7 +48,7 @@
         </ItemsControl>
         <Border Background="#f8f7f4" CornerRadius="7" Padding="14,12">
           <ScrollViewer MaxHeight="420" HorizontalScrollBarVisibility="Auto">
-            <SelectableTextBlock Text="{Binding Text}" FontSize="12" LineHeight="20"
+            <SelectableTextBlock Text="{Binding Text}" FontSize="{DynamicResource Fs12}" LineHeight="20"
                                  FontFamily="Consolas, DejaVu Sans Mono, monospace" />
           </ScrollViewer>
         </Border>

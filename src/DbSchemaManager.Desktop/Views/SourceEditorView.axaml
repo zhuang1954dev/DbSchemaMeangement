@@ -7,7 +7,7 @@
   <StackPanel>
     <StackPanel Orientation="Horizontal" Spacing="9" Margin="0,0,0,6">
       <Border Background="{StaticResource AccentLightBrush}" CornerRadius="5" Padding="9,2">
-        <TextBlock Text="{Binding Tag}" Foreground="{StaticResource AccentBrush}" FontWeight="SemiBold" FontSize="12" />
+        <TextBlock Text="{Binding Tag}" Foreground="{StaticResource AccentBrush}" FontWeight="SemiBold" FontSize="{DynamicResource Fs12}" />
       </Border>
       <TextBlock Text="{Binding Description}" FontWeight="SemiBold" VerticalAlignment="Center" />
     </StackPanel>
@@ -85,7 +85,7 @@
       <TextBox Text="{Binding Password}" PasswordChar="●" PlaceholderText="第一次連線需要輸入" />
     </StackPanel>
     <StackPanel IsVisible="{Binding PasswordRemembered}" Orientation="Horizontal" Spacing="10" Margin="0,10,0,0">
-      <TextBlock Text="{Binding PasswordRememberedText}" Foreground="#2f7a4b" FontSize="12" VerticalAlignment="Center" />
+      <TextBlock Text="{Binding PasswordRememberedText}" Foreground="#2f7a4b" FontSize="{DynamicResource Fs12}" VerticalAlignment="Center" />
       <Button Content="重新輸入" Command="{Binding ReenterPasswordCommand}" />
     </StackPanel>
   </StackPanel>
