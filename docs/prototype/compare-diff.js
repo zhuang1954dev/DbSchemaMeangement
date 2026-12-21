@@ -3,14 +3,14 @@
 const BASE_DIFF=[
   {id:1,kind:'新增',obj:'Table',name:'dbo.OrderHistory',desc:'新增資料表',status:'ok',on:true,
    a:'Id         int NOT NULL\nOrderId    int NOT NULL\nCreatedAt  datetime2 NOT NULL',b:'（不存在）',note:'目標沒有此資料表，將建立。',
-   sql:'CREATE TABLE dbo.OrderHistory (\n    Id INT NOT NULL PRIMARY KEY,\n    OrderId INT NOT NULL,\n    CreatedAt DATETIME2 NOT NULL\n);',precision:true},
+   sql:'CREATE TABLE OrderHistory (\n    Id INT NOT NULL PRIMARY KEY,\n    OrderId INT NOT NULL,\n    CreatedAt DATETIME2 NOT NULL\n);',precision:true},
   {id:2,kind:'修改',obj:'Table',name:'dbo.Customer',desc:'新增 Email 欄位',status:'ok',on:true,
    a:'CustomerId   int\nCustomerName nvarchar(100)\nEmail        nvarchar(200)\nCreatedAt    datetime2',b:'CustomerId   int\nCustomerName nvarchar(100)\nCreatedAt    datetime2',
-   note:'新增欄位：Email，型別 nvarchar(200)，允許 NULL。',sql:'ALTER TABLE dbo.Customer\nADD Email NVARCHAR(200) NULL;'},
+   note:'新增欄位：Email，型別 nvarchar(200)，允許 NULL。',sql:'ALTER TABLE Customer\nADD Email NVARCHAR(200) NULL;'},
   {id:3,kind:'修改',obj:'Table',name:'dbo.Product',desc:'Price 型別變更',status:'ok',on:true,
-   a:'Price  decimal(18,4)',b:'Price  decimal(18,2)',note:'Price：decimal(18,2) → decimal(18,4)。',sql:'ALTER TABLE dbo.Product\nALTER COLUMN Price DECIMAL(18,4) NOT NULL;'},
+   a:'Price  decimal(18,4)',b:'Price  decimal(18,2)',note:'Price：decimal(18,2) → decimal(18,4)。',sql:'ALTER TABLE Product\nALTER COLUMN Price DECIMAL(18,4) NOT NULL;'},
   {id:4,kind:'刪除',obj:'Table',name:'dbo.TempData',desc:'基準不存在',status:'risk',on:true,
-   a:'（不存在）',b:'Id    int\nData  nvarchar(max)',note:'基準沒有此資料表，將刪除，資料會一併消失。',sql:'DROP TABLE dbo.TempData;'},
+   a:'（不存在）',b:'Id    int\nData  nvarchar(max)',note:'基準沒有此資料表，將刪除，資料會一併消失。',sql:'DROP TABLE TempData;'},
   {id:5,kind:'修改',obj:'View',name:'dbo.vw_Order',desc:'定義文字不同',status:'ok',on:false,
    a:'SELECT o.Id, o.Total, c.Email\nFROM Orders o JOIN Customer c ...',b:'SELECT o.Id, o.Total\nFROM Orders o',note:'View 定義保留基準原始文字。',sql:'ALTER VIEW dbo.vw_Order AS\nSELECT o.Id, o.Total, c.Email\nFROM Orders o JOIN Customer c ON c.CustomerId = o.CustomerId;'},
   {id:6,kind:'修改',obj:'Table',name:'dbo.EventLog',desc:'timestamp 型別轉換',status:'manual',on:false,
@@ -22,18 +22,18 @@ const BASE_DIFF=[
    sql:'CREATE FUNCTION dbo.fn_GetOrderTotal(@OrderId INT)\nRETURNS DECIMAL(18,2)\nAS\nBEGIN\n    ...\nEND;'},
   {id:9,kind:'修改',obj:'Table',name:'dbo.Orders',desc:'新增索引 IX_Orders_CustomerId',status:'ok',on:false,
    a:'INDEX IX_Orders_CustomerId (CustomerId)',b:'（無索引）',note:'新增索引 IX_Orders_CustomerId。',
-   sql:'CREATE INDEX IX_Orders_CustomerId\nON dbo.Orders (CustomerId);'},
+   sql:'CREATE INDEX IX_Orders_CustomerId\nON Orders (CustomerId);'},
   {id:10,kind:'修改',obj:'Table',name:'dbo.Customer',desc:'CustomerName 長度 100 → 150',status:'ok',on:false,
    a:'CustomerName nvarchar(150)',b:'CustomerName nvarchar(100)',note:'CustomerName：nvarchar(100) → nvarchar(150)。',
-   sql:'ALTER TABLE dbo.Customer\nALTER COLUMN CustomerName NVARCHAR(150) NOT NULL;'},
+   sql:'ALTER TABLE Customer\nALTER COLUMN CustomerName NVARCHAR(150) NOT NULL;'},
   {id:11,kind:'修改',obj:'Table',name:'dbo.Orders',desc:'新增 Status 欄位',status:'ok',on:false,
    a:'Status  tinyint NOT NULL DEFAULT 0',b:'（無此欄位）',note:'新增欄位：Status，型別 tinyint，預設 0。',
-   sql:'ALTER TABLE dbo.Orders\nADD Status TINYINT NOT NULL DEFAULT 0;'},
+   sql:'ALTER TABLE Orders\nADD Status TINYINT NOT NULL DEFAULT 0;'},
   {id:12,kind:'修改',obj:'Procedure',name:'dbo.sp_UpdateStock',desc:'定義不同',status:'ok',on:false,note:'Procedure 保留基準原始定義。',
    sql:'ALTER PROCEDURE dbo.sp_UpdateStock\n    @ProductId INT, @Qty INT, @UserId INT\nAS\n...'},
   {id:13,kind:'修改',obj:'Table',name:'dbo.Product',desc:'新增全文檢索索引',status:'ok',on:false,noTx:true,
    a:'FULLTEXT INDEX ON (ProductName)',b:'（無全文檢索索引）',note:'CREATE FULLTEXT INDEX 不能在交易中執行。',
-   sql:'CREATE FULLTEXT INDEX ON dbo.Product (ProductName)\nKEY INDEX PK_Product;'}
+   sql:'CREATE FULLTEXT INDEX ON Product (ProductName)\nKEY INDEX PK_Product;'}
 ];
 // 程式物件的完整定義（基準 / 目標）
 const DEF={

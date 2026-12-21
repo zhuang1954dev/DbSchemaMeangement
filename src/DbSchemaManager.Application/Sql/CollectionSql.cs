@@ -33,9 +33,6 @@ public sealed partial class CollectionSql
 
     public IReadOnlyList<SqlStatement> Statements => Items.SelectMany(i => i.Statements).ToList();
 
-    /// <summary>有欄位換算時間型別（跨 DB）：時間精度可能改變。</summary>
-    public bool ChangesTimePrecision => Items.Any(i => i.Warnings.Any(w => w.Contains("時間精度")));
-
     /// <summary>含有不能在交易中執行的語句的項目。</summary>
     public IReadOnlyList<ItemSql> NonTransactionalItems =>
         Items.Where(i => i.Statements.Any(s => !s.CanRunInTransaction)).ToList();
@@ -81,8 +78,14 @@ public sealed partial class CollectionSql
     private static partial Regex Unsafe();
 }
 
-/// <summary>警告區塊的一則；<see cref="IsSevere"/> 以紅色顯示。</summary>
+/// <summary>警告的一條原因；<see cref="IsSevere"/> 以紅色顯示。</summary>
 public sealed record CollectionWarning(string Text, bool IsSevere = false);
+
+/// <summary>警告區塊中一個物件的原因；有紅色原因時整個區塊為紅色。</summary>
+public sealed record CollectionWarningGroup(string ObjectName, IReadOnlyList<CollectionWarning> Reasons)
+{
+    public bool IsSevere => Reasons.Any(r => r.IsSevere);
+}
 
 /// <summary>產生、存檔與執行收集清單的 SQL。</summary>
 public sealed class CollectionSqlService(
@@ -136,46 +139,55 @@ public sealed class CollectionSqlService(
         _restorable[connection.Kind].ExecuteAsync(connection, password, statements, cancellationToken);
 
     /// <summary>
-    /// 警告區塊：時間精度、DROP 語句、不能在交易中執行的語句、未收集的項目與原因；沒有警告時為空。
+    /// 警告區塊：只看收集清單中的項目，依清單順序一個物件一組，逐條列出原因（時間精度、DROP 語句、
+    /// 不能在交易中執行）；原因屬於子項時，子項名稱寫在原因前面。沒有警告時為空。
     /// </summary>
-    public static IReadOnlyList<CollectionWarning> Warnings(CollectionSql sql, IEnumerable<DiffItem> allItems)
+    public static IReadOnlyList<CollectionWarningGroup> Warnings(IEnumerable<ItemSql> items)
     {
-        var warnings = new List<CollectionWarning>();
-        if (sql.ChangesTimePrecision)
+        var groups = new List<(string Name, List<CollectionWarning> Reasons)>();
+        foreach (var item in items)
         {
-            warnings.Add(new("注意：時間精度可能改變。請確認基準與目標資料庫的時間型別精度。"));
+            var reasons = Reasons(item);
+            if (reasons.Count == 0)
+            {
+                continue;
+            }
+
+            var name = item.Difference.ObjectName;
+            var index = groups.FindIndex(g => g.Name == name);
+            if (index < 0)
+            {
+                groups.Add((name, []));
+                index = groups.Count - 1;
+            }
+
+            groups[index].Reasons.AddRange(reasons);
         }
 
-        var drops = sql.Items.Where(i => i.Difference.Kind == DifferenceKind.Removed).Select(i => CollectionSql.Label(i.Difference)).ToList();
-        if (drops.Count > 0)
+        return groups.Select(g => new CollectionWarningGroup(g.Name, g.Reasons)).ToList();
+    }
+
+    private static List<CollectionWarning> Reasons(ItemSql item)
+    {
+        var d = item.Difference;
+        var prefix = d.ChildKind is null or SchemaChildKind.Definition ? "" : $"{d.ChildName}：";
+        var reasons = new List<CollectionWarning>();
+        if (item.Warnings.Any(w => w.Contains("時間精度")))
         {
-            warnings.Add(new($"包含 DROP 語句：{string.Join("、", drops)}。", true));
+            reasons.Add(new($"{prefix}時間精度可能改變"));
         }
 
-        var noTx = sql.NonTransactionalItems.Select(i => CollectionSql.Label(i.Difference)).ToList();
-        if (noTx.Count > 0)
+        if (d.Kind == DifferenceKind.Removed)
         {
-            warnings.Add(new(
-                "以下項目不能在交易中執行，清單含有這些項目時無法「執行更新」到 SQL Server / PostgreSQL，" +
-                $"請移出清單後改用「產生 SQL 檔案」手動執行：{string.Join("、", noTx)}。", true));
+            reasons.Add(new($"{prefix}包含 DROP 語句", true));
         }
 
-        var blocked = allItems.Where(i => i.IsBlocked).ToList();
-        var drop = blocked.Where(i => i.Difference.Restriction == DifferenceRestriction.UnsupportedDrop).ToList();
-        if (drop.Count > 0)
+        if (item.Statements.Any(s => !s.CanRunInTransaction))
         {
-            warnings.Add(new(
-                $"有 {drop.Count} 個刪除 table 或 column 的差異未收集（不支援 DROP TABLE / TRUNCATE TABLE / DROP COLUMN）：" +
-                $"{string.Join("、", drop.Select(i => CollectionSql.Label(i.Difference)))}。"));
+            reasons.Add(new(
+                $"{prefix}不能在交易中執行，無法「執行更新」到 SQL Server / PostgreSQL，請移出清單後改用「產生 SQL 檔案」", true));
         }
 
-        var manual = blocked.Where(i => i.Difference.Restriction == DifferenceRestriction.ManualHandling).ToList();
-        if (manual.Count > 0)
-        {
-            warnings.Add(new(
-                $"有 {manual.Count} 個需手動處理的項目未收集：{string.Join("、", manual.Select(i => CollectionSql.Label(i.Difference)))}。"));
-        }
-
-        return warnings;
+        return reasons;
     }
 }

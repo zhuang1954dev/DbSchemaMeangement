@@ -75,12 +75,12 @@ public sealed partial class SqlServerSqlGenerator : ISqlGenerator
         {
             var b = FindTable(baseSchema, d.ObjectName);
             var t = FindTable(targetSchema, d.ObjectName);
-            var name = Quote(t?.Name ?? d.ObjectName);
+            var name = ObjectName(t?.Name ?? d.ObjectName);
 
             switch (d.ChildKind)
             {
                 case null when d.Kind == DifferenceKind.Added:
-                    return CreateTable(b!, Quote(d.ObjectName));
+                    return CreateTable(b!, ObjectName(d.ObjectName));
                 case null:
                     // 「修改」的 table 本身沒有語句，差異在子項；刪除 table 已在 One 擋下
                     return [];
@@ -172,7 +172,7 @@ public sealed partial class SqlServerSqlGenerator : ISqlGenerator
 
         private string AddForeignKey(ForeignKey f, string table) =>
             $"ALTER TABLE {table} ADD CONSTRAINT {Quote(f.Name)} FOREIGN KEY ({ColumnList(f.Columns)}) " +
-            $"REFERENCES {Quote(ReferencedName(f.ReferencedTable))} ({ColumnList(f.ReferencedColumns)});";
+            $"REFERENCES {ObjectName(ReferencedName(f.ReferencedTable))} ({ColumnList(f.ReferencedColumns)});";
 
         private static string DropConstraint(string table, string name) => $"ALTER TABLE {table} DROP CONSTRAINT {Quote(name)};";
 
@@ -307,7 +307,7 @@ public sealed partial class SqlServerSqlGenerator : ISqlGenerator
         {
             if (d.Kind == DifferenceKind.Removed)
             {
-                return [$"DROP {Keyword(d.ObjectKind)} {Quote(d.ObjectName)};"];
+                return [$"DROP {Keyword(d.ObjectKind)} {ObjectName(d.ObjectName)};"];
             }
 
             var definition = d.BaseText!.Trim();
@@ -319,7 +319,7 @@ public sealed partial class SqlServerSqlGenerator : ISqlGenerator
             // type 不能 ALTER：先 DROP 再 CREATE
             if (d.ObjectKind == SchemaObjectKind.Type)
             {
-                return [$"DROP TYPE {Quote(d.ObjectName)};", definition];
+                return [$"DROP TYPE {ObjectName(d.ObjectName)};", definition];
             }
 
             return [LeadingCreate().Replace(definition, "${lead}CREATE OR ALTER", 1)];
@@ -338,9 +338,11 @@ public sealed partial class SqlServerSqlGenerator : ISqlGenerator
 
     private static string ColumnList(IEnumerable<string> columns) => string.Join(", ", columns.Select(Quote));
 
-    /// <summary><c>dbo.Customer</c> → <c>[dbo].[Customer]</c>。</summary>
-    private static string Quote(string name) =>
-        string.Join('.', name.Split('.').Select(p => "[" + p.Replace("]", "]]") + "]"));
+    /// <summary><c>Customer</c> → <c>[Customer]</c>。</summary>
+    private static string Quote(string name) => "[" + name.Replace("]", "]]") + "]";
+
+    /// <summary>物件名稱不加 schema（ADR 0006）：<c>dbo.Customer</c> → <c>[Customer]</c>。</summary>
+    private static string ObjectName(string name) => Quote(Unqualified(name));
 
     private static string Unqualified(string name) => name[(name.LastIndexOf('.') + 1)..];
 }

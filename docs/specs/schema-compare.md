@@ -23,7 +23,7 @@
 - 相同種類的資料庫之間依 `dbType`（原始型別）比對；種類不同時依 `type`（通用型別）比對，物件名稱以不含 schema 前綴、不分大小寫的名稱配對（例如 `dbo.Customer` 對 `public.customer`）。例如 SQL Server 的 `nvarchar(200)` 與 PostgreSQL 的 `varchar(200)` 視為相同。
 - view、stored procedure、function、trigger、type 比對定義的文字差異（換行格式與結尾空白不算差異），跨 DB 也照樣比對。
 - 第二步的畫面分成三塊：上方一行工具列（新增、刪除、修改、需手動處理／不支援的數量，新增／刪除／修改的方向說明，搜尋，差異類型與物件類型篩選，「全選」「取消」「展開」「收合」）、左側差異樹、右側選取項目的明細；不顯示頁面標題與說明文字，只保留步驟列。統計數字一律依完整的比對結果計算，不受篩選影響。
-- 差異樹依「物件類型 → 物件 → 分類 → 子項」分層。分類有 Columns、Keys（Primary Key、Foreign Key）、Indexes、Constraints（Check、Default、Unique，名稱後註明種類）。物件類型與分類預設展開，物件預設收合；「展開」展開全部物件，「收合」收合全部物件。
+- 差異樹依「物件類型 → 物件 → 分類 → 子項」分層。分類有 Columns、Keys（Primary Key、Foreign Key）、Indexes、Constraints（Check、Default、Unique，名稱後註明種類）。進入第二步時全部收合，只看得到物件類型；「展開」展開到物件（列出每個物件，物件底下的分類與子項不展開）；「收合」全部收合到物件類型。物件展開時，底下的分類預設展開。
 - table 整個新增或刪除、程式物件（view、stored procedure、function、trigger、type）只有一個差異項目，物件那一列本身就是項目，不能展開。
 - 物件名稱不顯示 schema，例如 `dbo.PARAMETER_DAT` 顯示為 `PARAMETER_DAT`；比對、配對與搜尋仍使用完整名稱。
 - 每個節點顯示勾選框、名稱、差異數（可展開的節點）、差異類型標籤（新增、刪除、修改）與一句差異說明。差異說明的內容：

@@ -260,8 +260,8 @@ public sealed partial class OracleSqlGenerator : ISqlGenerator
         /// </summary>
         private string Name(string name) => _cross ? Unqualified(name) : "\"" + name.Replace("\"", "\"\"") + "\"";
 
-        private string TableName(string name) =>
-            _cross ? Unqualified(name) : string.Join('.', name.Split('.').Select(p => "\"" + p.Replace("\"", "\"\"") + "\""));
+        /// <summary>物件名稱不加 schema（ADR 0006）。</summary>
+        private string TableName(string name) => Name(Unqualified(name));
 
         private string ColumnList(IEnumerable<string> columns) => string.Join(", ", columns.Select(Name));
 
