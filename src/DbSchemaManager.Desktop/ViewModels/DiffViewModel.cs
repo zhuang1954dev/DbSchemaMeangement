@@ -23,7 +23,7 @@ public sealed partial class DiffViewModel : ObservableObject
     private static readonly IBrush OnlyBase = Brush.Parse("#e1f0e6");
     private static readonly IBrush OnlyTarget = Brush.Parse("#f6e1de");
 
-    // 物件類型與分類預設展開；物件預設收合
+    // 進入第二步時全部收合，只看得到物件類型；物件展開時分類預設展開
     private readonly HashSet<string> _collapsed = [];
     private readonly HashSet<string> _expanded = [];
     private readonly Dictionary<int, LineDiffResult> _lineDiffs = [];
@@ -50,6 +50,7 @@ public sealed partial class DiffViewModel : ObservableObject
         ];
         _selectedKind = KindFilters[0];
         _selectedObject = ObjectFilters[0];
+        CollapseObjectKinds();
         Rebuild();
     }
 
@@ -159,23 +160,34 @@ public sealed partial class DiffViewModel : ObservableObject
         Rebuild();
     }
 
+    /// <summary>展開到物件：列出每個物件，物件底下的分類與子項不展開。</summary>
     [RelayCommand]
     private void ExpandAll()
     {
-        _collapsed.Clear();
-        foreach (var item in Selection.Items)
+        foreach (var kind in Enum.GetValues<SchemaObjectKind>())
         {
-            _expanded.Add(ObjectKey(item));
+            _collapsed.Remove(kind.ToString());
         }
 
+        _expanded.Clear();
         Rebuild();
     }
 
+    /// <summary>全部收合到物件類型。</summary>
     [RelayCommand]
     private void CollapseAll()
     {
         _expanded.Clear();
+        CollapseObjectKinds();
         Rebuild();
+    }
+
+    private void CollapseObjectKinds()
+    {
+        foreach (var kind in Enum.GetValues<SchemaObjectKind>())
+        {
+            _collapsed.Add(kind.ToString());
+        }
     }
 
     public void Select(ObjectRow row)

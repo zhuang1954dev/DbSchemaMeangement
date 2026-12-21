@@ -252,8 +252,8 @@
                 </ComboBox>
                 <Button Content="全選" Command="{Binding SelectVisibleCommand}" />
                 <Button Content="取消" Command="{Binding ClearVisibleCommand}" />
-                <Button Content="展開" Command="{Binding ExpandAllCommand}" ToolTip.Tip="展開全部" />
-                <Button Content="收合" Command="{Binding CollapseAllCommand}" ToolTip.Tip="收合全部" />
+                <Button Content="展開" Command="{Binding ExpandAllCommand}" ToolTip.Tip="展開到物件" />
+                <Button Content="收合" Command="{Binding CollapseAllCommand}" ToolTip.Tip="全部收合" />
               </StackPanel>
               <TextBox DockPanel.Dock="Right" Width="220" Margin="8,0,0,0" Text="{Binding Search}" PlaceholderText="搜尋名稱或差異說明..." />
               <TextBlock Classes="muted" FontSize="11" VerticalAlignment="Center" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"
