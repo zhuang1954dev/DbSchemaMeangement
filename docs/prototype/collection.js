@@ -40,18 +40,22 @@ function renderOutput(){
   bindDrag();
   document.getElementById('colCount').textContent=sel.length;
   document.getElementById('sqlText').textContent=sel.map(d=>'-- '+d.name+(d.item.startsWith('（')?'':'.'+d.item)+'\n'+d.sql).join('\n\n');
-  const notes=[];
-  if(sel.some(d=>d.precision))notes.push('<div class="notice">注意：時間精度可能改變。請確認基準與目標資料庫的時間型別精度。</div>');
-  if(sel.some(d=>d.kind==='刪除'))notes.push('<div class="notice red">包含 DROP 語句：'+sel.filter(d=>d.kind==='刪除').map(d=>d.name).join('、')+'。</div>');
-  const ntx=sel.filter(d=>d.noTx);
-  if(ntx.length)notes.push('<div class="notice red">以下項目不能在交易中執行，清單含有這些項目時無法「執行更新」到 SQL Server / PostgreSQL，請移出清單後改用「產生 SQL 檔案」手動執行：'+ntx.map(d=>d.name+'.'+d.item).join('、')+'。</div>');
-  const manual=DIFF.filter(d=>d.status==='manual');
-  const uns=DIFF.filter(d=>d.status==='unsupported');
-  if(uns.length)notes.push('<div class="notice">有 '+uns.length+' 個刪除 table 或 column 的差異未收集（不支援 DROP TABLE / TRUNCATE TABLE / DROP COLUMN）：'+uns.map(d=>d.name).join('、')+'。</div>');
-  if(manual.length)notes.push('<div class="notice">有 '+manual.length+' 個需手動處理的項目未收集：'+manual.map(d=>d.name+'.'+d.item).join('、')+'。</div>');
-  document.getElementById('warnBody').innerHTML=notes.join('');
-  document.getElementById('warnPanel').style.display=notes.length?'':'none';
-  document.getElementById('warnCount').textContent=notes.length+' 則';
+  // 警告：只看收集清單中的項目，同一個物件一個區塊，依清單順序列出原因
+  const groups=[];
+  sel.forEach(d=>{
+    const sub=d.item.startsWith('（')?'':d.item+'：',rs=[];
+    if(d.precision)rs.push({t:sub+'時間精度可能改變',red:false});
+    if(d.kind==='刪除')rs.push({t:sub+'包含 DROP 語句',red:true});
+    if(d.noTx)rs.push({t:sub+'不能在交易中執行，無法「執行更新」到 SQL Server / PostgreSQL，請移出清單後改用「產生 SQL 檔案」',red:true});
+    if(!rs.length)return;
+    let g=groups.find(x=>x.name===d.name);
+    if(!g)groups.push(g={name:d.name,rs:[]});
+    g.rs.push(...rs);
+  });
+  document.getElementById('warnBody').innerHTML=groups.map(g=>`<div class="notice${g.rs.some(r=>r.red)?' red':''}"><strong>${g.name}</strong>`+
+    g.rs.map(r=>`<div style="margin-top:4px">・${r.t}</div>`).join('')+'</div>').join('');
+  document.getElementById('warnPanel').style.display=groups.length?'':'none';
+  document.getElementById('warnCount').textContent=groups.length+' 個物件';
   const dirty=isDirty(),st=document.getElementById('saveState');
   st.innerHTML=savedSig===null?'<span class="dirty">● 尚未暫存</span>':dirty?'<span class="dirty">● 已變更，尚未暫存</span>':`<span class="saved">✓ 已暫存 ${savedAt}</span>`;
   document.getElementById('saveBtn').disabled=!sel.length||!dirty;
