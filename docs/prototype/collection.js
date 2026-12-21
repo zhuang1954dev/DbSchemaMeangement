@@ -1,4 +1,4 @@
-/* 比對第三步：收集清單、暫存、警告、SQL 預覽、未收集的項目（collection.md） */
+/* 比對第三步：收集清單、暫存、警告、SQL 預覽視窗（collection.md） */
 let savedSig=null,savedAt='';
 const isDirty=()=>savedSig!==JSON.stringify(order)||(document.getElementById('listName')?.value.trim()||savedName)!==savedName;
 let curSaved=null,savedName='';
@@ -23,9 +23,6 @@ function loadSaved(id){
 }
 /* ---------- SQL ---------- */
 function toSql(){
-  const skip=DIFF.filter(blocked);
-  document.getElementById('skipPanel').style.display=skip.length?'':'none';
-  document.getElementById('skipBody').innerHTML=skip.map(d=>`<tr><td>${d.obj}</td><td>${d.name}</td><td><span class="pill ${d.status==='manual'?'manual':'delete'}">${d.status==='manual'?'需手動處理':'不支援'}</span> ${d.reason}</td></tr>`).join('');
   document.getElementById('resultPanel').style.display='none';
   setStep('c',3);renderOutput();
 }
@@ -39,7 +36,6 @@ function renderOutput(){
     ||'<tr><td colspan="6" class="muted">沒有收集的項目，請回到差異勾選</td></tr>';
   bindDrag();
   document.getElementById('colCount').textContent=sel.length;
-  document.getElementById('sqlText').textContent=sel.map(d=>'-- '+d.name+(d.item.startsWith('（')?'':'.'+d.item)+'\n'+d.sql).join('\n\n');
   // 警告：只看收集清單中的項目，同一個物件一個區塊，依清單順序列出原因
   const groups=[];
   sel.forEach(d=>{
@@ -61,6 +57,21 @@ function renderOutput(){
   document.getElementById('saveBtn').disabled=!sel.length||!dirty;
   document.getElementById('needSave').style.display=dirty?'':'none';
   document.querySelectorAll('.action.act').forEach(b=>b.disabled=dirty||!sel.length);
+  document.getElementById('previewBtn').disabled=!sel.length;
+}
+// SQL 預覽視窗：全部一起顯示，或依清單順序一個檔案一個（檔名同「產生 SQL 檔案」的一個項目一個檔案）
+let pvMode='all',pvIdx=0;
+const sqlLabel=d=>'-- '+d.name+(d.item.startsWith('（')?'':'.'+d.item)+'\n'+d.sql;
+function openPreview(){
+  pvMode='all';pvIdx=0;document.querySelector('input[name="pvMode"]').checked=true;
+  document.getElementById('pvDesc').textContent=`依清單順序產生 ${selected().length} 段 SQL（${srcOf('B').val}）。`;
+  renderPreview();document.getElementById('pvBg').classList.add('show');
+}
+function renderPreview(){
+  const sel=selected(),each=pvMode==='each',files=document.getElementById('pvFiles');
+  files.style.display=each?'':'none';
+  files.innerHTML=sel.map((d,i)=>`<div class="pv-file ${i===pvIdx?'sel':''}" onclick="pvIdx=${i};renderPreview()">${String(i+1).padStart(3,'0')}_${slug(d)}.sql</div>`).join('');
+  document.getElementById('pvText').textContent=each?sel[pvIdx].sql:sel.map(sqlLabel).join('\n\n');
 }
 function move(id,dir){const i=order.indexOf(id),j=i+dir;[order[i],order[j]]=[order[j],order[i]];renderOutput();}
 function removeItem(id){setOn(id,false);renderOutput();}

@@ -105,7 +105,7 @@
         <div class="panel-body" id="warnBody" style="padding-top:5px"></div>
       </div>
       <div class="panel">
-        <div class="panel-header"><strong>對收集清單執行</strong><span class="muted" style="font-size:11px">每個功能執行時各自選擇目標，可重複執行</span></div>
+        <div class="panel-header"><strong>對收集清單執行</strong><span style="display:flex;align-items:center;gap:10px"><span class="muted" style="font-size:11px">每個功能執行時各自選擇目標，可重複執行</span><button class="btn btn-sm" id="previewBtn" onclick="openPreview()">SQL 預覽</button></span></div>
         <div class="panel-body"><div class="notice" id="needSave" style="margin:0 0 14px">收集清單尚未暫存，請先按「暫存清單」。</div><div class="actions">
           <button class="action act" onclick="openAction('sql')"><i>⤓</i><b>產生 SQL 檔案</b><span>選擇資料庫類型，輸出成單一檔案或每個項目一個檔案</span></button>
           <button class="action act" onclick="openAction('exec')"><i>▶</i><b>執行更新</b><span>選擇資料庫連線，依清單順序執行；失敗時可還原到執行前狀態</span></button>
@@ -116,19 +116,6 @@
       <div class="panel" id="resultPanel" style="display:none">
         <div class="panel-header"><strong id="resultTitle">執行結果</strong><span id="resultSummary" style="font-size:12px"></span></div>
         <div class="panel-body" id="resultBody"></div>
-      </div>
-      <div class="panel">
-        <div class="panel-header">
-          <strong>SQL 預覽</strong>
-          <button class="btn" onclick="toast('已複製 SQL')">複製</button>
-        </div>
-        <div class="panel-body">
-          <pre class="code" id="sqlText"></pre>
-        </div>
-      </div>
-      <div class="panel" id="skipPanel">
-        <div class="panel-header"><strong>未收集的項目</strong></div>
-        <div class="panel-body"><table><thead><tr><th>物件</th><th>名稱</th><th>原因</th></tr></thead><tbody id="skipBody"></tbody></table></div>
       </div>
       <div class="step-actions">
         <button class="btn" onclick="setStep('c',2)">← 回到差異</button>
@@ -152,6 +139,24 @@
     <div class="modal-actions">
       <button class="btn" onclick="closeAction()">取消</button>
       <button class="btn btn-primary" id="actGo" onclick="runAction()"></button>
+    </div>
+  </div>
+</div>
+<!-- SQL 預覽視窗 -->
+<div class="modal-bg" id="pvBg">
+  <div class="modal" style="width:min(900px,94vw)">
+    <h3>SQL 預覽</h3>
+    <div class="muted" style="font-size:12px" id="pvDesc"></div>
+    <div class="field"><label>顯示方式</label><div class="radio">
+      <label><input type="radio" name="pvMode" checked onchange="pvMode='all';renderPreview()">全部一起顯示</label>
+      <label><input type="radio" name="pvMode" onchange="pvMode='each';renderPreview()">一個檔案一個</label></div></div>
+    <div style="display:flex;gap:12px;margin-top:12px">
+      <div id="pvFiles" class="pv-files" style="display:none"></div>
+      <pre class="code" id="pvText" style="flex:1;margin:0;max-height:420px;overflow:auto"></pre>
+    </div>
+    <div class="modal-actions">
+      <button class="btn" onclick="toast('已複製 SQL')">複製</button>
+      <button class="btn btn-primary" onclick="document.getElementById('pvBg').classList.remove('show')">關閉</button>
     </div>
   </div>
 </div>

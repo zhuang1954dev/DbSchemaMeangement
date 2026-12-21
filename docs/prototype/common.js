@@ -1,6 +1,12 @@
 /* 共用：側邊欄、頂部列、頁尾、提示訊息、確認視窗、密碼視窗 */
 const PAGES={home:['首頁','home.html'],compare:['比對並更新','compare.html'],browser:['瀏覽 Schema','browse.html'],connections:['資料庫連線','connections.html'],gitset:['Git 設定','git-settings.html'],settings:['專案設定','project-settings.html']};
 function go(id){location.href=PAGES[id][1];}
+// 文字大小：80%～150%，每次 10%
+const ZOOMS=[80,90,100,110,120,130,140,150];
+let zoom=100;
+function applyZoom(){document.body.style.zoom=zoom/100;const a=document.querySelector('.app');if(a){a.style.width=(10000/zoom)+'vw';a.style.height=(10000/zoom)+'vh';}const v=document.getElementById('zoomVal');if(v)v.textContent=zoom+'%';}
+function zoomBy(step){const i=ZOOMS.indexOf(zoom);zoom=step===0?100:ZOOMS[Math.min(ZOOMS.length-1,Math.max(0,i+step))];applyZoom();}
+document.addEventListener('keydown',e=>{if(!e.ctrlKey)return;if(e.key==='+'||e.key==='='){e.preventDefault();zoomBy(1);}else if(e.key==='-'){e.preventDefault();zoomBy(-1);}else if(e.key==='0'){e.preventDefault();zoomBy(0);}});
 function renderShell(){
   const page=document.body.dataset.page,nav=(id,icon)=>`<div title="${PAGES[id][0]}" class="nav ${id===page?'active':''}" data-page="${id}" onclick="go('${id}')"><span class="nav-icon">${icon}</span><span class="label">${PAGES[id][0]}</span></div>`;
   document.getElementById('sidebar').innerHTML=`
@@ -16,7 +22,8 @@ function renderShell(){
   ${nav('connections','◉')}${nav('gitset','⑂')}${nav('settings','⚙')}
   <div class="nav collapse-btn" onclick="toggleSidebar()" title="收合／展開側邊欄"><span class="nav-icon" id="sbIcon">«</span><span class="label">收合側邊欄</span></div>`;
   document.getElementById('topbar').innerHTML=`<span class="crumb" onclick="go('home')">ERP 系統專案</span><span class="muted">/</span><strong id="crumb">${PAGES[page][0]}</strong>`;
-  document.getElementById('footer').innerHTML='<span>DbSchemaManager</span><span>Local Workspace · Prototype v2（草稿）</span>';
+  document.getElementById('footer').innerHTML='<span>DbSchemaManager</span><span class="zoom" title="文字大小（Ctrl + 放大、Ctrl - 縮小、Ctrl 0 恢復）"><button class="btn btn-sm" onclick="zoomBy(-1)">−</button><span id="zoomVal">100%</span><button class="btn btn-sm" onclick="zoomBy(1)">+</button></span>';
+  applyZoom();
   document.body.insertAdjacentHTML('beforeend',`
 <div class="modal-bg" id="cfBg">
   <div class="modal" style="width:min(400px,90vw)">
