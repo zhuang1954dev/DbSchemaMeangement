@@ -28,5 +28,8 @@ public interface IDialogService
 
     Task ShowSqlPreviewAsync(ViewModels.SqlPreviewDialogViewModel dialog);
 
+    /// <returns>建立成功時為 true。</returns>
+    Task<bool> ShowBaselineYamlAsync(ViewModels.BaselineYamlDialogViewModel dialog);
+
     Task CopyAsync(string text);
 }

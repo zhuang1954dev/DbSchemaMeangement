@@ -1,3 +1,4 @@
+using DbSchemaManager.Application.Browse;
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -30,13 +31,15 @@ public sealed partial class MainWindowViewModel : ObservableObject
     private readonly IDialogService _dialogs;
     private readonly CompareDependencies _compare;
     private readonly ISchemaFolderStore _folders;
+    private readonly BaselineYamlService _baseline;
 
     public MainWindowViewModel(
         ProjectService projects, ConnectionTestService tester, CompareDependencies compare,
-        ISchemaFolderStore folders, IDialogService dialogs)
+        ISchemaFolderStore folders, BaselineYamlService baseline, IDialogService dialogs)
     {
         _projects = projects;
         _folders = folders;
+        _baseline = baseline;
         _tester = tester;
         _compare = compare;
         _dialogs = dialogs;
@@ -79,7 +82,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
             (Page.Connections, { } id) => new ConnectionsViewModel(_projects, _tester, _dialogs, id),
             (Page.Compare, _) => new CompareViewModel(
                 _projects.CurrentProject, _compare, _dialogs, () => Navigate(Page.Home)),
-            (Page.Browse, _) => new BrowseViewModel(_projects.CurrentProject, _folders),
+            (Page.Browse, _) => new BrowseViewModel(_projects.CurrentProject, _folders, _baseline, _dialogs),
             (Page.GitSettings, not null) => new GitSettingsViewModel(),
             (Page.ProjectSettings, { } id) => new ProjectSettingsViewModel(
                 _projects, _dialogs, id, RefreshProjects, OnProjectDeleted),
