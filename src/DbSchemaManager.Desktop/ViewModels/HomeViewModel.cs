@@ -17,18 +17,16 @@ public sealed record SavedCollectionRow(SavedCollection Collection)
 public sealed partial class HomeViewModel : PageViewModel
 {
     private readonly Action _startCompare;
-    private readonly Action _startBrowse;
     private readonly Func<SavedCollection, Task> _load;
     private readonly ICollectionStore _store;
     private readonly Guid? _projectId;
     private readonly IDialogService _dialogs;
 
     public HomeViewModel(
-        Action startCompare, Action startBrowse, Func<SavedCollection, Task> load,
+        Action startCompare, Func<SavedCollection, Task> load,
         ICollectionStore store, Guid? projectId, IDialogService dialogs)
     {
         _startCompare = startCompare;
-        _startBrowse = startBrowse;
         _load = load;
         _store = store;
         _projectId = projectId;
@@ -44,9 +42,6 @@ public sealed partial class HomeViewModel : PageViewModel
 
     [RelayCommand]
     private void StartCompare() => _startCompare();
-
-    [RelayCommand]
-    private void StartBrowse() => _startBrowse();
 
     [RelayCommand]
     private Task LoadAsync(SavedCollectionRow row) => _load(row.Collection);

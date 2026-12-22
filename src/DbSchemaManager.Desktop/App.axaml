@@ -23,7 +23,6 @@
     <DataTemplate DataType="vm:BrowseViewModel"><views:BrowseView /></DataTemplate>
     <DataTemplate DataType="vm:SourceEditorViewModel"><views:SourceEditorView /></DataTemplate>
     <DataTemplate DataType="vm:ConnectionsViewModel"><views:ConnectionsView /></DataTemplate>
-    <DataTemplate DataType="vm:GitSettingsViewModel"><views:GitSettingsView /></DataTemplate>
     <DataTemplate DataType="vm:ProjectSettingsViewModel"><views:ProjectSettingsView /></DataTemplate>
   </Application.DataTemplates>
 

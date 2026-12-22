@@ -30,21 +30,20 @@
 - 第三步的「警告」只針對收集清單中的項目，一個物件一個區塊，逐條列出原因（時間精度、DROP 語句、不能在交易中執行）。
 - 讀取資料庫、產生 SQL 與執行更新目前只支援 SQL Server 與 Oracle。
 
-### 瀏覽 Schema
+### 專案 Schema
 
-- 首頁按「瀏覽 Schema」：左側依物件類型列出專案 YAML 資料夾的物件與數量，按類型名稱展開或收合；選取 table 時右側顯示欄位的 Column、Type、Nullable、Key（PK、FK）。
+- 側邊欄按「專案 Schema」：和比對第二步相同的樹狀與明細，左側依「物件類型 → 物件 → 分類（Columns、Keys、Indexes、Constraints）→ 子項」列出專案 YAML 資料夾的內容；上方工具列可搜尋名稱與內容、依物件類型篩選、展開或收合。右側明細：子項為「屬性｜值」表，table 為 Column、Type、Nullable、Key，程式物件為附行號的完整定義；可按「在新視窗開啟」。
 - 從資料庫建立基準版 YAML：專案 YAML 資料夾還沒有 schema 時，按「從資料庫建立基準版 YAML」，選資料庫連線、輸入密碼後按「建立」，讀取資料庫結構存到 YAML 資料夾。
 
 ### 畫面
 
-- 首頁顯示「比對並更新」「瀏覽 Schema」兩張任務卡與暫存的收集清單。
+- 首頁顯示「比對並更新」任務卡與暫存的收集清單。
 - 收合側邊欄：按左下角「收合側邊欄」，只顯示圖示；重新開啟工具後維持收合狀態。
 - 文字大小：頁尾右側按「−」「＋」或拖曳滑桿，一次 1%，範圍 10%～100%，只改變字體大小；快捷鍵 `Ctrl +`、`Ctrl -`、`Ctrl 0`（恢復 100%）。重新開啟工具後維持上次的文字大小。
 
 ## 目前限制
 
 - 測試連線只支援 SQL Server 與 Oracle，MySQL/MariaDB、PostgreSQL 尚未支援。
-- Git 設定頁只有說明文字。
 - 產生 SQL 與執行更新尚未支援 MySQL/MariaDB、PostgreSQL。
 - 讀取 MySQL/MariaDB、PostgreSQL 的 schema 尚未支援。
 

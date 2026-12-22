@@ -3,18 +3,21 @@
         xmlns:vm="using:DbSchemaManager.Desktop.ViewModels"
         xmlns:views="using:DbSchemaManager.Desktop.Views"
         x:Class="DbSchemaManager.Desktop.Views.DetailWindow"
-        x:DataType="vm:DiffViewModel"
+        x:DataType="vm:IDetailSource"
         Width="900" Height="600" MinWidth="400" MinHeight="240"
         Title="{Binding DetailWindowTitle}"
         Background="White">
   <Panel>
     <TextBlock Classes="muted" Text="選取左側的項目查看明細" Margin="16" IsVisible="{Binding HasNoDetail}" />
     <ContentControl Content="{Binding Detail}">
-      <ContentControl.ContentTemplate>
-        <DataTemplate x:DataType="vm:DetailViewModel">
+      <ContentControl.DataTemplates>
+        <DataTemplate DataType="vm:DetailViewModel">
           <views:DetailView />
         </DataTemplate>
-      </ContentControl.ContentTemplate>
+        <DataTemplate DataType="vm:BrowseDetailViewModel">
+          <views:BrowseDetailView />
+        </DataTemplate>
+      </ContentControl.DataTemplates>
     </ContentControl>
   </Panel>
 </Window>

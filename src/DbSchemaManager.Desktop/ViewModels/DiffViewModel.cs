@@ -12,7 +12,7 @@ public sealed record KindFilterOption(string Label, DifferenceKind? Value);
 public sealed record ObjectFilterOption(string Label, SchemaObjectKind? Value);
 
 /// <summary>比對第二步：差異清單、篩選與勾選。</summary>
-public sealed partial class DiffViewModel : ObservableObject
+public sealed partial class DiffViewModel : ObservableObject, IDetailSource
 {
     private static readonly IBrush Transparent = Brush.Parse("#00ffffff");
     private static readonly IBrush BaseTint = Brush.Parse("#e6f2ea");
@@ -133,6 +133,8 @@ public sealed partial class DiffViewModel : ObservableObject
 
     /// <summary>明細視窗的標題。</summary>
     public string DetailWindowTitle => Detail is null ? "明細" : $"明細 — {Detail.Title}";
+
+    object? IDetailSource.Detail => Detail;
 
     partial void OnDetailChanged(DetailViewModel? value)
     {

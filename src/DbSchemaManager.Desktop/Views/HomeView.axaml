@@ -6,7 +6,7 @@
   <StackPanel>
     <TextBlock Classes="heading" Text="要做什麼？" />
     <TextBlock Classes="description"
-               Text="所有變更都要先經過比對與人工勾選。例如要把資料庫的結構存進專案 YAML，請以資料庫為基準、專案 YAML 為目標進行比對。" />
+               Text="所有變更都要先經過比對與人工勾選。" />
     <Grid ColumnDefinitions="*,16,*">
       <Button Grid.Column="0" Classes="card" Command="{Binding StartCompareCommand}">
       <Border Classes="task">
@@ -20,22 +20,6 @@
           <TextBlock Classes="muted" Text="比較兩個來源的結構，人工檢視並勾選差異，再產生 SQL、執行更新、套用到 YAML 或 Commit。" />
           <Border Background="#f6f4ef" CornerRadius="6" Padding="9,7">
             <TextBlock Text="選基準與目標 → 檢視差異並勾選 → 收集清單與執行" FontSize="{DynamicResource Fs11}" Foreground="#6f6c65" />
-          </Border>
-        </StackPanel>
-      </Border>
-      </Button>
-      <Button Grid.Column="2" Classes="card" Command="{Binding StartBrowseCommand}">
-      <Border Classes="task">
-        <StackPanel Spacing="8">
-          <Border Width="38" Height="38" CornerRadius="10" Background="{StaticResource AccentLightBrush}"
-                  HorizontalAlignment="Left" Margin="0,0,0,6">
-            <TextBlock Text="▤" FontSize="{DynamicResource Fs19}" Foreground="{StaticResource AccentBrush}"
-                       HorizontalAlignment="Center" VerticalAlignment="Center" />
-          </Border>
-          <TextBlock Text="瀏覽 Schema" FontSize="{DynamicResource Fs16}" FontWeight="SemiBold" />
-          <TextBlock Classes="muted" Text="瀏覽專案 YAML 保存的資料表、View、Procedure 等物件。" />
-          <Border Background="#f6f4ef" CornerRadius="6" Padding="9,7">
-            <TextBlock Text="單一頁面" FontSize="{DynamicResource Fs11}" Foreground="#6f6c65" />
           </Border>
         </StackPanel>
       </Border>
