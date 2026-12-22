@@ -17,6 +17,17 @@
       <Setter Property="Padding" Value="0" />
       <Setter Property="HorizontalContentAlignment" Value="Center" />
     </Style>
+    <!-- 整列可點：點任何位置都顯示明細或展開收合；底色只由 tree-row 標示 -->
+    <Style Selector="Button.row">
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="CornerRadius" Value="0" />
+    </Style>
+    <Style Selector="Button.row:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="Button.row:pressed /template/ ContentPresenter">
+      <Setter Property="Background" Value="Transparent" />
+    </Style>
   </UserControl.Styles>
 
   <Panel>
@@ -28,9 +39,6 @@
     <Border Classes="panel" VerticalAlignment="Top" IsVisible="{Binding IsEmptySchema}">
       <StackPanel Margin="20,48" HorizontalAlignment="Center">
         <SelectableTextBlock Foreground="{StaticResource MutedBrush}" FontSize="{DynamicResource Fs14}" Text="{Binding Message}" TextWrapping="Wrap" TextAlignment="Center" />
-        <TextBlock Classes="muted" FontSize="{DynamicResource Fs14}" Margin="0,6,0,0" Text="或直接從資料庫建立基準版 YAML：" HorizontalAlignment="Center" />
-        <Button Classes="primary" Margin="0,16,0,0" HorizontalAlignment="Center"
-                Content="從資料庫建立基準版 YAML" Command="{Binding CreateBaselineCommand}" />
       </StackPanel>
     </Border>
 
@@ -75,37 +83,38 @@
               <ItemsControl.DataTemplates>
                 <DataTemplate DataType="vm:BrowseFolderRow">
                   <Border Classes="tree-row">
-                    <StackPanel Orientation="Horizontal" Spacing="4" Margin="{Binding Indent}" Height="28">
-                      <Button Classes="flat caret" Content="{Binding Caret}" Command="{Binding ToggleCommand}" />
-                      <Button Classes="flat" Command="{Binding ToggleCommand}" Padding="2,0">
-                        <StackPanel Orientation="Horizontal" Spacing="6">
+                    <Button Classes="flat row" Command="{Binding ToggleCommand}">
+                      <StackPanel Orientation="Horizontal" Spacing="4" Margin="{Binding Indent}" Height="28">
+                        <Button Classes="flat caret" Content="{Binding Caret}" Command="{Binding ToggleCommand}" />
+                        <StackPanel Orientation="Horizontal" Spacing="6" Margin="2,0">
                           <TextBlock Text="{Binding Title}" FontWeight="SemiBold" Classes.muted="{Binding !IsTop}" VerticalAlignment="Center" />
                           <TextBlock Text="{Binding Count}" Classes="muted" FontSize="{DynamicResource Fs11}" VerticalAlignment="Center" />
                         </StackPanel>
-                      </Button>
-                    </StackPanel>
+                      </StackPanel>
+                    </Button>
                   </Border>
                 </DataTemplate>
 
                 <DataTemplate DataType="vm:BrowseObjectRow">
                   <Border Classes="tree-row" Classes.selected="{Binding IsSelected}">
-                    <StackPanel Orientation="Horizontal" Spacing="4" Margin="{Binding Indent}" Height="28">
-                      <Button Classes="flat caret" Content="{Binding Caret}" Command="{Binding ToggleCommand}" IsHitTestVisible="{Binding HasChildren}" />
-                      <Button Classes="flat" Command="{Binding SelectCommand}" Padding="2,0" ToolTip.Tip="{Binding FullName}">
-                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold" VerticalAlignment="Center" />
-                      </Button>
-                    </StackPanel>
+                    <Button Classes="flat row" Command="{Binding SelectCommand}" ToolTip.Tip="{Binding FullName}">
+                      <StackPanel Orientation="Horizontal" Spacing="4" Margin="{Binding Indent}" Height="28">
+                        <Button Classes="flat caret" Content="{Binding Caret}" Command="{Binding ToggleCommand}" IsVisible="{Binding HasChildren}" />
+                        <Border Width="18" IsVisible="{Binding !HasChildren}" />
+                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold" VerticalAlignment="Center" Margin="2,0" />
+                      </StackPanel>
+                    </Button>
                   </Border>
                 </DataTemplate>
 
                 <DataTemplate DataType="vm:BrowseItemRow">
                   <Border Classes="tree-row" Classes.selected="{Binding IsSelected}">
-                    <StackPanel Orientation="Horizontal" Spacing="4" Margin="{Binding Indent}" Height="28">
-                      <Border Width="18" />
-                      <Button Classes="flat" Command="{Binding SelectCommand}" Padding="2,0">
-                        <TextBlock Text="{Binding Name}" VerticalAlignment="Center" />
-                      </Button>
-                    </StackPanel>
+                    <Button Classes="flat row" Command="{Binding SelectCommand}">
+                      <StackPanel Orientation="Horizontal" Spacing="4" Margin="{Binding Indent}" Height="28">
+                        <Border Width="18" />
+                        <TextBlock Text="{Binding Name}" VerticalAlignment="Center" Margin="2,0" />
+                      </StackPanel>
+                    </Button>
                   </Border>
                 </DataTemplate>
               </ItemsControl.DataTemplates>

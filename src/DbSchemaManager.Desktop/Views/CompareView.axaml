@@ -133,6 +133,17 @@
       <Setter Property="Padding" Value="0" />
       <Setter Property="HorizontalContentAlignment" Value="Center" />
     </Style>
+    <!-- 整列可點：點任何位置都顯示明細或展開收合；底色只由 tree-row 標示 -->
+    <Style Selector="Button.row">
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="CornerRadius" Value="0" />
+    </Style>
+    <Style Selector="Button.row:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="Button.row:pressed /template/ ContentPresenter">
+      <Setter Property="Background" Value="Transparent" />
+    </Style>
   </UserControl.Styles>
 
   <DockPanel>
@@ -287,26 +298,26 @@
                 <ItemsControl.DataTemplates>
                   <DataTemplate DataType="vm:FolderRow">
                     <Border Classes="tree-row">
-                      <StackPanel Orientation="Horizontal" Spacing="4" Margin="{Binding Indent}" Height="28">
-                        <Button Classes="flat caret" Content="{Binding Caret}" Command="{Binding ToggleCommand}" />
-                        <CheckBox IsThreeState="{Binding IsThreeState}" IsChecked="{Binding CheckState}" IsEnabled="{Binding IsPickable}" />
-                        <Button Classes="flat" Command="{Binding ToggleCommand}" Padding="2,0">
-                          <StackPanel Orientation="Horizontal" Spacing="6">
+                      <Button Classes="flat row" Command="{Binding ToggleCommand}">
+                        <StackPanel Orientation="Horizontal" Spacing="4" Margin="{Binding Indent}" Height="28">
+                          <Button Classes="flat caret" Content="{Binding Caret}" Command="{Binding ToggleCommand}" />
+                          <CheckBox IsThreeState="{Binding IsThreeState}" IsChecked="{Binding CheckState}" IsEnabled="{Binding IsPickable}" />
+                          <StackPanel Orientation="Horizontal" Spacing="6" Margin="2,0">
                             <TextBlock Text="{Binding Title}" FontWeight="SemiBold" Classes.muted="{Binding !IsTop}" VerticalAlignment="Center" />
                             <TextBlock Text="{Binding Count}" Classes="muted" FontSize="{DynamicResource Fs11}" VerticalAlignment="Center" />
                           </StackPanel>
-                        </Button>
-                      </StackPanel>
+                        </StackPanel>
+                      </Button>
                     </Border>
                   </DataTemplate>
 
                   <DataTemplate DataType="vm:ObjectRow">
                     <Border Classes="tree-row" Classes.selected="{Binding IsSelected}">
-                      <StackPanel Orientation="Horizontal" Spacing="4" Margin="{Binding Indent}" Height="28">
-                        <Button Classes="flat caret" Content="{Binding Caret}" Command="{Binding ToggleCommand}" />
-                        <CheckBox IsThreeState="{Binding IsThreeState}" IsChecked="{Binding CheckState}" IsEnabled="{Binding IsPickable}" />
-                        <Button Classes="flat" Command="{Binding SelectCommand}" Padding="2,0">
-                          <StackPanel Orientation="Horizontal" Spacing="6">
+                      <Button Classes="flat row" Command="{Binding SelectCommand}">
+                        <StackPanel Orientation="Horizontal" Spacing="4" Margin="{Binding Indent}" Height="28">
+                          <Button Classes="flat caret" Content="{Binding Caret}" Command="{Binding ToggleCommand}" />
+                          <CheckBox IsThreeState="{Binding IsThreeState}" IsChecked="{Binding CheckState}" IsEnabled="{Binding IsPickable}" />
+                          <StackPanel Orientation="Horizontal" Spacing="6" Margin="2,0">
                             <TextBlock Text="{Binding Name}" FontWeight="SemiBold" Classes.muted="{Binding IsBlocked}" VerticalAlignment="Center" />
                             <TextBlock Text="{Binding Count}" Classes="muted" FontSize="{DynamicResource Fs11}" VerticalAlignment="Center" />
                             <Border Background="{Binding Kind.Background}" CornerRadius="9" Padding="6,0" VerticalAlignment="Center">
@@ -318,17 +329,17 @@
                             </Border>
                             <TextBlock Text="{Binding Hint}" Classes="muted" FontSize="{DynamicResource Fs11}" VerticalAlignment="Center" />
                           </StackPanel>
-                        </Button>
-                      </StackPanel>
+                        </StackPanel>
+                      </Button>
                     </Border>
                   </DataTemplate>
 
                   <DataTemplate DataType="vm:ItemRow">
                     <Border Classes="tree-row" Classes.selected="{Binding IsSelected}">
-                      <StackPanel Orientation="Horizontal" Spacing="4" Margin="{Binding Indent}" Height="28">
-                        <CheckBox IsChecked="{Binding IsChecked}" IsEnabled="{Binding IsEnabled}" />
-                        <Button Classes="flat" Command="{Binding SelectCommand}" Padding="2,0">
-                          <StackPanel Orientation="Horizontal" Spacing="6">
+                      <Button Classes="flat row" Command="{Binding SelectCommand}">
+                        <StackPanel Orientation="Horizontal" Spacing="4" Margin="{Binding Indent}" Height="28">
+                          <CheckBox IsChecked="{Binding IsChecked}" IsEnabled="{Binding IsEnabled}" />
+                          <StackPanel Orientation="Horizontal" Spacing="6" Margin="2,0">
                             <TextBlock Text="{Binding Name}" Classes.muted="{Binding IsBlocked}" VerticalAlignment="Center" />
                             <Border Background="{Binding Kind.Background}" CornerRadius="9" Padding="6,0" VerticalAlignment="Center">
                               <TextBlock Text="{Binding Kind.Text}" Foreground="{Binding Kind.Foreground}" FontSize="{DynamicResource Fs11}" />
@@ -339,8 +350,8 @@
                             </Border>
                             <TextBlock Text="{Binding Hint}" Classes="muted" FontSize="{DynamicResource Fs11}" VerticalAlignment="Center" />
                           </StackPanel>
-                        </Button>
-                      </StackPanel>
+                        </StackPanel>
+                      </Button>
                     </Border>
                   </DataTemplate>
                 </ItemsControl.DataTemplates>

@@ -32,7 +32,7 @@
 #### 情境：YAML 資料夾不在 git repo 內
 - 前提：專案的 YAML 資料夾不在任何 git repo 內。
 - 操作：看第三步的 Commit 卡片。
-- 結果：卡片停用，說明改成「專案 YAML 資料夾不在 git repo 內，不能 Commit」；不會執行 `git init`。
+- 結果：卡片停用，說明改成「專案 YAML 資料夾不在 git repo 內，不能 Commit」；比對時不會執行 `git init`，要建立 repo 時到專案設定按「git init 並 commit」。
 
 ## 不包含
 

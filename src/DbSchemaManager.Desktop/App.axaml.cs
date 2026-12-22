@@ -32,6 +32,7 @@ public partial class App : Avalonia.Application
             var tester = new ConnectionTestService(
                 [new SqlServerConnectionTester(), new OracleConnectionTester()], passwords);
             var folders = new YamlSchemaFolderStore();
+            var git = new GitService();
             var loader = new SchemaSourceLoader(
                 [new SqlServerSchemaReader(), new OracleSchemaReader()],
                 folders, passwords);
@@ -42,9 +43,9 @@ public partial class App : Avalonia.Application
                     [new SqlServerSqlGenerator(), new OracleSqlGenerator()],
                     [new SqlServerSqlExecutor()], [new OracleSqlExecutor()], new SqlFileWriter()),
                 passwords,
-                new YamlApplyService(folders, new GitService()));
+                new YamlApplyService(folders, git));
             var main = new MainWindowViewModel(
-                projects, tester, compare, folders, new BaselineYamlService(loader, folders), new DialogService(() => window));
+                projects, tester, compare, folders, new BaselineYamlService(loader, folders), git, new DialogService(() => window));
             main.PropertyChanged += (_, e) =>
             {
                 if (e.PropertyName == nameof(MainWindowViewModel.TextSize))

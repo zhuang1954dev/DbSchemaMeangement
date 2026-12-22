@@ -101,4 +101,32 @@ public sealed class GitServiceCommitTests : IDisposable
     {
         Assert.False(_git.IsInRepository(Path.Combine(_repo.Root, "missing")));
     }
+
+    [Fact]
+    public void Init_and_commit_creates_repository_in_the_folder_with_all_files()
+    {
+        using var plain = new GitTestRepo(init: false);
+        var folder = plain.Folder("schema");
+        File.WriteAllText(Path.Combine(folder, "database.yaml"), "dbKind: sqlServer\n");
+        Directory.CreateDirectory(Path.Combine(folder, "tables"));
+        File.WriteAllText(Path.Combine(folder, "tables", "dbo.A.yaml"), "name: dbo.A\n");
+
+        var result = _git.InitAndCommit(folder, "建立 schema YAML");
+
+        Assert.NotNull(result.Hash);
+        Assert.Equal(Path.GetFullPath(folder), _git.RepositoryRoot(folder));
+        Assert.Equal("建立 schema YAML", GitTestRepo.Git(folder, "log", "-1", "--format=%s"));
+        Assert.Equal(
+            ["database.yaml", "tables/dbo.A.yaml"],
+            GitTestRepo.Git(folder, "ls-files").Split('\n').Order());
+    }
+
+    [Fact]
+    public void Init_and_commit_inside_a_repository_throws()
+    {
+        var folder = _repo.Folder("schema");
+
+        Assert.Throws<InvalidOperationException>(() => _git.InitAndCommit(folder, "x"));
+        Assert.False(Directory.Exists(Path.Combine(folder, ".git")));
+    }
 }

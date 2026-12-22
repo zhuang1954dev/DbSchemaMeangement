@@ -46,6 +46,17 @@ public sealed class GitService : IGitService
         return new GitCommitResult(GitCli.Run(folder, "rev-parse", "HEAD"));
     }
 
+    public GitCommitResult InitAndCommit(string folder, string message)
+    {
+        if (IsInRepository(folder))
+        {
+            throw new InvalidOperationException($"資料夾已經在 git repo 內：{folder}");
+        }
+
+        GitCli.Run(folder, "init");
+        return Commit(folder, message);
+    }
+
     private void EnsureInRepository(string folder)
     {
         if (!IsInRepository(folder))

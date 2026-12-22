@@ -36,6 +36,8 @@ public sealed class YamlApplyServiceTests : IDisposable
             Commits.Add(message);
             return new GitCommitResult("abc1234");
         }
+
+        public GitCommitResult InitAndCommit(string folder, string message) => throw new NotSupportedException();
     }
 
     private static Column Col(string name) => new(name, new ColumnType("int", GenericType.Int), false);
