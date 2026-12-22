@@ -1,3 +1,4 @@
+using DbSchemaManager.Application.Schemas;
 using DbSchemaManager.Domain.Compare;
 using DbSchemaManager.Domain.Schema;
 
@@ -21,7 +22,6 @@ public sealed record DefinitionDetail(string? Base, string? Target) : DiffDetail
 public sealed class DiffDetails(DatabaseSchema baseSchema, DatabaseSchema targetSchema)
 {
     public const string Missing = "（不存在）";
-    private const string None = "—";
 
     private readonly bool _cross = baseSchema.Kind != targetSchema.Kind;
 
@@ -75,14 +75,14 @@ public sealed class DiffDetails(DatabaseSchema baseSchema, DatabaseSchema target
         var name = d.ChildName ?? "";
         return d.ChildKind switch
         {
-            SchemaChildKind.Column => Rows(Find(b?.Columns, name, c => c.Name), Find(t?.Columns, name, c => c.Name), ColumnProps),
-            SchemaChildKind.Index => Rows(Find(b?.Indexes, name, i => i.Name), Find(t?.Indexes, name, i => i.Name), IndexProps),
-            SchemaChildKind.PrimaryKey => Rows(b?.PrimaryKey, t?.PrimaryKey, k => [("Columns", Columns(k.Columns))]),
-            SchemaChildKind.ForeignKey => Rows(Find(b?.ForeignKeys, name, f => f.Name), Find(t?.ForeignKeys, name, f => f.Name), ForeignKeyProps),
+            SchemaChildKind.Column => Rows(Find(b?.Columns, name, c => c.Name), Find(t?.Columns, name, c => c.Name), SchemaProperties.Of),
+            SchemaChildKind.Index => Rows(Find(b?.Indexes, name, i => i.Name), Find(t?.Indexes, name, i => i.Name), SchemaProperties.Of),
+            SchemaChildKind.PrimaryKey => Rows(b?.PrimaryKey, t?.PrimaryKey, SchemaProperties.Of),
+            SchemaChildKind.ForeignKey => Rows(Find(b?.ForeignKeys, name, f => f.Name), Find(t?.ForeignKeys, name, f => f.Name), f => SchemaProperties.Of(f, _cross)),
             _ => Rows(
                 Find(b?.Constraints.Where(c => c.Kind == d.ConstraintType), name, c => c.Name),
                 Find(t?.Constraints.Where(c => c.Kind == d.ConstraintType), name, c => c.Name),
-                ConstraintProps),
+                SchemaProperties.Of),
         };
     }
 
@@ -112,34 +112,6 @@ public sealed class DiffDetails(DatabaseSchema baseSchema, DatabaseSchema target
 
         return !Names.Equals(b, t);
     }
-
-    private IReadOnlyList<(string, string)> ColumnProps(Column c) =>
-    [
-        ("dbType", c.DataType.DbType),
-        ("type", c.DataType.Type.ToString().ToLowerInvariant()),
-        ("Length", c.DataType.Length?.ToString() ?? None),
-        ("Precision", c.DataType.Precision?.ToString() ?? None),
-        ("Scale", c.DataType.Scale?.ToString() ?? None),
-        ("Unicode", c.DataType.Unicode switch { true => "是", false => "否", null => None }),
-        ("Nullable", c.IsNullable ? "NULL" : "NOT NULL"),
-    ];
-
-    private static IReadOnlyList<(string, string)> IndexProps(TableIndex i) =>
-        [("Columns", Columns(i.Columns)), ("Unique", i.IsUnique ? "是" : "否")];
-
-    private IReadOnlyList<(string, string)> ForeignKeyProps(ForeignKey f) =>
-    [
-        ("Columns", Columns(f.Columns)),
-        ("參照 table", _cross ? Unqualified(f.ReferencedTable) : f.ReferencedTable),
-        ("參照欄位", Columns(f.ReferencedColumns)),
-    ];
-
-    private static IReadOnlyList<(string, string)> ConstraintProps(TableConstraint c) =>
-    [
-        ("種類", c.Kind.ToString()),
-        ("Columns", c.Columns.Count == 0 ? None : Columns(c.Columns)),
-        ("運算式", string.IsNullOrWhiteSpace(c.Expression) ? None : c.Expression.Replace("\r\n", "\n").TrimEnd()),
-    ];
 
     private static TableOutlineDetail Outline(Table table)
     {
@@ -175,7 +147,7 @@ public sealed class DiffDetails(DatabaseSchema baseSchema, DatabaseSchema target
     private T? Find<T>(IEnumerable<T>? items, string name, Func<T, string> key) where T : class =>
         items?.FirstOrDefault(x => Names.Equals(key(x), name));
 
-    private static string Columns(IReadOnlyList<string> columns) => "(" + string.Join(", ", columns) + ")";
+    private static string Columns(IReadOnlyList<string> columns) => SchemaProperties.Columns(columns);
 
-    private static string Unqualified(string name) => name[(name.LastIndexOf('.') + 1)..];
+    private static string Unqualified(string name) => SchemaProperties.Unqualified(name);
 }

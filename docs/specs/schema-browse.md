@@ -12,12 +12,19 @@
 
 ### 行為
 
-- 讀取目前專案的 YAML 資料夾，左側「資料庫物件」依物件類型分組列出：Tables、Views、Procedures、Functions、Triggers、Types，類型後面寫出數量，例如 `Tables (24)`；沒有物件的類型也列出，數量為 0。
-- 物件依名稱排序，名稱不顯示 schema（例如 `dbo.Customer` 顯示為 `Customer`），滑鼠移上去顯示完整名稱。
-- 按類型名稱展開或收合；進入頁面時只展開 Tables，並選取第一個 table。
-- 選取的物件上底色，右側標題顯示完整名稱：
+- 畫面和比對第二步相同的樹狀與明細，不含差異相關的呈現（差異標籤、勾選框、基準／目標對照、統計數字、方向說明、差異類型篩選、「全選」「取消」），不顯示頁面標題與說明。
+- 上方工具列：搜尋（比對名稱與內容，不分大小寫）、物件類型篩選（全部物件、Table、View、Procedure、Function、Trigger、Type）、「展開」「收合」。
+- 左側樹依「物件類型 → 物件 → 分類 → 子項」分層：
+  - 物件類型後寫出物件數，例如「Table 3 個物件」；沒有物件的類型不列出。沒有符合搜尋或篩選的物件時顯示「沒有符合條件的物件」。
+  - 物件依名稱排序，名稱不顯示 schema（例如 `dbo.Customer` 顯示為 `Customer`），滑鼠移上去顯示完整名稱。
+  - table 的分類為 Columns、Keys、Indexes、Constraints，分類後寫出子項數，沒有子項的分類不列出；key 與 constraint 名稱後註明種類，例如「FK_Orders_Customer（Foreign Key）」「DF_Orders_Status（Default）」。
+  - 進入時全部收合，只看得到物件類型；「展開」只展開到物件，「收合」全部收合到物件類型；按物件類型、物件前的 ▸ 或分類名稱展開或收合。
+- 右側明細：沒有選取時顯示「選取左側的項目查看明細」。選取的項目上底色，明細標題為「類型  名稱」，例如「Column  Email」「Table  dbo.Customer」：
+  - 子項：「屬性｜值」表，例如 Email：dbType `nvarchar`、Nullable `NULL`。
   - table：列出每個欄位的 Column、Type、Nullable、Key。Type 為原始型別加上長度或精度，例如 `nvarchar(100)`、`decimal(18,2)`；Nullable 為 `Yes`／`No`；Key 為 `PK`（primary key 的欄位）、`FK`（foreign key 的欄位）、兩者都是時為 `PK, FK`，都不是時為 `-`。
-  - 其他物件：顯示「只有 table 會顯示欄位」。
+  - view、stored procedure、function、trigger、type：完整定義，附行號。
+  - 文字不換行，超過寬度時可以左右捲動。
+- 明細標題列有「在新視窗開啟」，行為同比對第二步；離開專案 Schema 頁時，明細視窗自動關閉。
 
 #### 情境：無法瀏覽
 - 前提：沒有選擇專案、專案沒有設定 YAML 資料夾，或 YAML 資料夾沒有 schema。
@@ -41,8 +48,3 @@
 ## 限制
 
 - 資料夾已經有 schema 時，不提供「從資料庫建立基準版 YAML」。
-
-## 不包含
-
-- view、stored procedure、function、trigger、type 的定義內容。
-- table 的 index、foreign key 參照、constraint 明細。

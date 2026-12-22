@@ -1,0 +1,135 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:DbSchemaManager.Desktop.ViewModels"
+             xmlns:app="using:DbSchemaManager.Application.Browse"
+             xmlns:ctl="using:DbSchemaManager.Desktop.Controls"
+             xmlns:views="using:DbSchemaManager.Desktop.Views"
+             x:Class="DbSchemaManager.Desktop.Views.BrowseDetailView"
+             x:DataType="vm:BrowseDetailViewModel">
+  <UserControl.Resources>
+    <SolidColorBrush x:Key="GridLineBrush" Color="#dcd9d1" />
+    <FontFamily x:Key="MonoFont">Cascadia Mono, Consolas, Menlo, DejaVu Sans Mono, monospace</FontFamily>
+    <ctl:FillWidthConverter x:Key="FillWidth" />
+  </UserControl.Resources>
+
+  <UserControl.Styles>
+    <!-- 明細表格的儲存格：右、下框線，搭配外框的上、左框線組成格線 -->
+    <Style Selector="Border.cell">
+      <Setter Property="BorderBrush" Value="{StaticResource GridLineBrush}" />
+      <Setter Property="BorderThickness" Value="0,0,1,1" />
+      <Setter Property="Padding" Value="8,5" />
+      <Setter Property="ClipToBounds" Value="True" />
+    </Style>
+    <Style Selector="Border.cell > TextBlock">
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="SelectableTextBlock.mono">
+      <Setter Property="FontFamily" Value="{StaticResource MonoFont}" />
+      <Setter Property="FontSize" Value="{DynamicResource Fs12}" />
+    </Style>
+  </UserControl.Styles>
+
+  <DockPanel>
+    <Border DockPanel.Dock="Top" Padding="14,10" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1">
+      <DockPanel>
+        <ContentPresenter DockPanel.Dock="Right" VerticalAlignment="Top" Margin="10,0,0,0"
+                          Content="{Binding $parent[views:BrowseDetailView].HeaderContent}" />
+        <SelectableTextBlock Text="{Binding Title}" FontWeight="SemiBold" FontSize="{DynamicResource Fs14}" VerticalAlignment="Center" />
+      </DockPanel>
+    </Border>
+    <Panel>
+      <!-- 表格：內容超過寬度時左右捲動，文字不換行 -->
+      <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto" IsVisible="{Binding !HasLines}">
+        <StackPanel Margin="14,12" HorizontalAlignment="Left">
+          <!-- 子項：屬性｜值 -->
+          <Border BorderBrush="{StaticResource GridLineBrush}" BorderThickness="1,1,0,0" HorizontalAlignment="Left" IsVisible="{Binding HasProperties}">
+            <StackPanel Grid.IsSharedSizeScope="True">
+              <Grid Background="#f7f6f2">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="Auto" SharedSizeGroup="p0" />
+                  <ColumnDefinition Width="Auto" SharedSizeGroup="p1" />
+                </Grid.ColumnDefinitions>
+                <Border Classes="cell" MinWidth="100"><TextBlock Classes="muted" Text="屬性" /></Border>
+                <Border Classes="cell" Grid.Column="1" MinWidth="{Binding $parent[ScrollViewer].Viewport.Width, Converter={StaticResource FillWidth}, ConverterParameter='130;1;100'}"><TextBlock Classes="muted" Text="值" /></Border>
+              </Grid>
+              <ItemsControl ItemsSource="{Binding Properties}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="app:BrowseProperty">
+                    <Grid>
+                      <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" SharedSizeGroup="p0" />
+                        <ColumnDefinition Width="Auto" SharedSizeGroup="p1" />
+                      </Grid.ColumnDefinitions>
+                      <Border Classes="cell" MinWidth="100"><SelectableTextBlock Text="{Binding Name}" /></Border>
+                      <Border Classes="cell" Grid.Column="1" MinWidth="{Binding $parent[ScrollViewer].Viewport.Width, Converter={StaticResource FillWidth}, ConverterParameter='130;1;100'}"><SelectableTextBlock Classes="mono" Text="{Binding Value}" /></Border>
+                    </Grid>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+          </Border>
+
+          <!-- table：每個欄位的 Column、Type、Nullable、Key -->
+          <Border BorderBrush="{StaticResource GridLineBrush}" BorderThickness="1,1,0,0" HorizontalAlignment="Left" IsVisible="{Binding HasColumns}">
+            <StackPanel Grid.IsSharedSizeScope="True">
+              <Grid Background="#f7f6f2">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="Auto" SharedSizeGroup="c0" />
+                  <ColumnDefinition Width="Auto" SharedSizeGroup="c1" />
+                  <ColumnDefinition Width="Auto" SharedSizeGroup="c2" />
+                  <ColumnDefinition Width="Auto" SharedSizeGroup="c3" />
+                </Grid.ColumnDefinitions>
+                <Border Classes="cell" MinWidth="{Binding $parent[ScrollViewer].Viewport.Width, Converter={StaticResource FillWidth}, ConverterParameter='270;0.4;120'}"><TextBlock Classes="muted" Text="Column" /></Border>
+                <Border Classes="cell" Grid.Column="1" MinWidth="{Binding $parent[ScrollViewer].Viewport.Width, Converter={StaticResource FillWidth}, ConverterParameter='270;0.6;120'}"><TextBlock Classes="muted" Text="Type" /></Border>
+                <Border Classes="cell" Grid.Column="2" MinWidth="90"><TextBlock Classes="muted" Text="Nullable" /></Border>
+                <Border Classes="cell" Grid.Column="3" MinWidth="100"><TextBlock Classes="muted" Text="Key" /></Border>
+              </Grid>
+              <ItemsControl ItemsSource="{Binding Columns}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="app:BrowseColumn">
+                    <Grid>
+                      <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" SharedSizeGroup="c0" />
+                        <ColumnDefinition Width="Auto" SharedSizeGroup="c1" />
+                        <ColumnDefinition Width="Auto" SharedSizeGroup="c2" />
+                        <ColumnDefinition Width="Auto" SharedSizeGroup="c3" />
+                      </Grid.ColumnDefinitions>
+                      <Border Classes="cell" MinWidth="{Binding $parent[ScrollViewer].Viewport.Width, Converter={StaticResource FillWidth}, ConverterParameter='270;0.4;120'}"><SelectableTextBlock Text="{Binding Name}" /></Border>
+                      <Border Classes="cell" Grid.Column="1" MinWidth="{Binding $parent[ScrollViewer].Viewport.Width, Converter={StaticResource FillWidth}, ConverterParameter='270;0.6;120'}"><SelectableTextBlock Classes="mono" Text="{Binding Type}" /></Border>
+                      <Border Classes="cell" Grid.Column="2" MinWidth="90"><TextBlock Text="{Binding Nullable}" /></Border>
+                      <Border Classes="cell" Grid.Column="3" MinWidth="100"><TextBlock Text="{Binding Key}" /></Border>
+                    </Grid>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+          </Border>
+        </StackPanel>
+      </ScrollViewer>
+
+      <!-- 程式物件：完整定義附行號，不換行，可以左右捲動 -->
+      <Border Margin="14,12" BorderBrush="{StaticResource GridLineBrush}" BorderThickness="1" IsVisible="{Binding HasLines}">
+        <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
+          <ItemsControl ItemsSource="{Binding Lines}" Margin="0,4" Grid.IsSharedSizeScope="True">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:BrowseLineViewModel">
+                <Grid Height="18">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" SharedSizeGroup="n" />
+                    <ColumnDefinition Width="Auto" />
+                  </Grid.ColumnDefinitions>
+                  <Border Padding="6,0">
+                    <TextBlock Text="{Binding Number}" Classes="muted" TextAlignment="Right" MinWidth="26" VerticalAlignment="Center" />
+                  </Border>
+                  <Border Grid.Column="1" Padding="4,0">
+                    <SelectableTextBlock Classes="mono" Text="{Binding Text}" TextWrapping="NoWrap" VerticalAlignment="Center" />
+                  </Border>
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </ScrollViewer>
+      </Border>
+    </Panel>
+  </DockPanel>
+</UserControl>

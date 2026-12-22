@@ -32,7 +32,7 @@
 
 ### 專案 Schema
 
-- 側邊欄按「專案 Schema」：左側依物件類型列出專案 YAML 資料夾的物件與數量，按類型名稱展開或收合；選取 table 時右側顯示欄位的 Column、Type、Nullable、Key（PK、FK）。
+- 側邊欄按「專案 Schema」：和比對第二步相同的樹狀與明細，左側依「物件類型 → 物件 → 分類（Columns、Keys、Indexes、Constraints）→ 子項」列出專案 YAML 資料夾的內容；上方工具列可搜尋名稱與內容、依物件類型篩選、展開或收合。右側明細：子項為「屬性｜值」表，table 為 Column、Type、Nullable、Key，程式物件為附行號的完整定義；可按「在新視窗開啟」。
 - 從資料庫建立基準版 YAML：專案 YAML 資料夾還沒有 schema 時，按「從資料庫建立基準版 YAML」，選資料庫連線、輸入密碼後按「建立」，讀取資料庫結構存到 YAML 資料夾。
 
 ### 畫面
