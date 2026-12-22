@@ -155,8 +155,8 @@ pre.code.def{white-space:pre;overflow-x:auto;padding:12px 8px}
 .dpanel{background:#fff;border:1px solid var(--border);border-radius:12px;overflow:hidden}
 .dbar{display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid var(--border);font-size:calc(12px*var(--fs));white-space:nowrap}
 .dbar .st b{margin-left:4px}.dbar .sep{color:#d8d5cd}
-.dbar .lg{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;color:var(--muted);font-size:calc(11px*var(--fs))}
-.dbar input{width:220px;margin:0}.dbar select{width:110px;margin:0}
+.dbar .lg{flex:1;color:var(--muted);font-size:calc(11px*var(--fs))}
+.dbar input{width:220px;min-width:0;margin:0}.dbar select{width:110px;margin:0}
 .dmain{display:flex;height:calc(100vh - 340px);min-height:360px}
 .dtree{width:480px;min-width:280px;flex:none;overflow:auto;padding:6px 0}
 .dsplit{width:5px;flex:none;background:var(--border);cursor:col-resize}.dsplit:hover{background:#cfcbc1}
