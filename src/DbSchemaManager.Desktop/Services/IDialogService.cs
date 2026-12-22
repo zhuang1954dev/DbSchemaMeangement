@@ -31,5 +31,8 @@ public interface IDialogService
     /// <returns>建立成功時為 true。</returns>
     Task<bool> ShowBaselineYamlAsync(ViewModels.BaselineYamlDialogViewModel dialog);
 
+    /// <returns>git init 並 commit 完成時為 true。</returns>
+    Task<bool> ShowGitInitAsync(ViewModels.GitInitDialogViewModel dialog);
+
     Task CopyAsync(string text);
 }

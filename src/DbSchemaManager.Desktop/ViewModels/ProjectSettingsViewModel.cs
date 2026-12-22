@@ -1,7 +1,9 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using DbSchemaManager.Desktop.Services;
+using DbSchemaManager.Application.Git;
 using DbSchemaManager.Application.Projects;
+using DbSchemaManager.Application.Schemas;
 
 namespace DbSchemaManager.Desktop.ViewModels;
 
@@ -12,11 +14,16 @@ public sealed partial class ProjectSettingsViewModel : PageViewModel
     private readonly Guid _projectId;
     private readonly Action _projectsChanged;
     private readonly Action _projectDeleted;
+    private readonly ISchemaFolderStore _folders;
+    private readonly IGitService _git;
 
     public ProjectSettingsViewModel(
-        ProjectService projects, IDialogService dialogs, Guid projectId, Action projectsChanged, Action projectDeleted)
+        ProjectService projects, IDialogService dialogs, Guid projectId, Action projectsChanged, Action projectDeleted,
+        ISchemaFolderStore folders, IGitService git)
     {
         _projects = projects;
+        _folders = folders;
+        _git = git;
         _dialogs = dialogs;
         _projectId = projectId;
         _projectsChanged = projectsChanged;
@@ -24,6 +31,7 @@ public sealed partial class ProjectSettingsViewModel : PageViewModel
         var project = projects.Projects.First(p => p.Id == projectId);
         _name = project.Name;
         _yamlFolder = project.YamlFolder;
+        _ = RefreshFolderAsync();
     }
 
     public override string Title => "專案設定";
@@ -31,6 +39,69 @@ public sealed partial class ProjectSettingsViewModel : PageViewModel
     [ObservableProperty] private string _name;
     [ObservableProperty] private string _yamlFolder;
     [ObservableProperty] private string _status = "";
+
+    /// <summary>YAML 資料夾還沒有 schema：「git init 並 commit」停用。</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanInit), nameof(InitHint))]
+    private bool _isEmptySchema;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowInit))]
+    private bool _isInRepository = true;
+
+    [ObservableProperty] private string _repository = "";
+
+    /// <summary>不在 git repo 內時才顯示「git init 並 commit」。</summary>
+    public bool ShowInit => !IsInRepository;
+
+    public bool CanInit => !IsEmptySchema;
+
+    public string InitHint => IsEmptySchema ? "YAML 資料夾還沒有 schema，請先建立基準版 YAML" : "";
+
+    private string SavedFolder => _projects.Projects.First(p => p.Id == _projectId).YamlFolder;
+
+    /// <summary>依已儲存的 YAML 資料夾讀取 schema 是否存在與 git repo 位置。</summary>
+    private async Task RefreshFolderAsync()
+    {
+        var folder = SavedFolder;
+        var (empty, root) = await Task.Run(() =>
+        {
+            if (string.IsNullOrWhiteSpace(folder))
+            {
+                return (false, (string?)null);
+            }
+
+            bool noSchema;
+            try
+            {
+                noSchema = _folders.Read(folder) is null;
+            }
+            catch (Exception)
+            {
+                // 讀取失敗（例如 YAML 格式錯誤）時資料夾不是空的
+                noSchema = false;
+            }
+
+            return (noSchema, _git.RepositoryRoot(folder));
+        });
+        IsEmptySchema = empty;
+        IsInRepository = root is not null;
+        Repository = GitRepositoryText.Of(root, folder);
+    }
+
+    [RelayCommand]
+    private async Task InitGitAsync()
+    {
+        if (!CanInit || IsInRepository)
+        {
+            return;
+        }
+
+        if (await _dialogs.ShowGitInitAsync(new GitInitDialogViewModel(_git, SavedFolder)))
+        {
+            await RefreshFolderAsync();
+        }
+    }
 
     [RelayCommand]
     private void Save()
@@ -53,6 +124,7 @@ public sealed partial class ProjectSettingsViewModel : PageViewModel
 
         Status = "已儲存";
         _projectsChanged();
+        _ = RefreshFolderAsync();
     }
 
     [RelayCommand]

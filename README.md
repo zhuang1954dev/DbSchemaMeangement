@@ -8,6 +8,7 @@
 
 - 建立專案：側邊欄專案卡片按「切換專案」→「＋ 新增專案」，輸入專案名稱與 YAML 資料夾（可按「瀏覽…」選擇）；資料夾不存在時自動建立。
 - 切換專案：側邊欄專案卡片按「切換專案」，從下拉選單選擇；目前專案前有 ✓。
+- Git：側邊欄「專案設定」的「Git」區塊顯示 YAML 資料夾所在的 git repo；不在 repo 內時，可按「git init 並 commit」在 YAML 資料夾建立 repo 並 commit 所有檔案（YAML 資料夾要先有 schema）。
 - 修改、刪除專案：側邊欄「專案設定」，修改後按「儲存設定」（YAML 資料夾不存在時自動建立）；按「刪除專案」並確認後刪除（不會刪除 YAML 資料夾內的檔案）。
 - 專案清單、連線設定、側邊欄收合狀態與文字大小存在使用者電腦的設定檔（Windows 為 `%APPDATA%\DbSchemaManager\settings.json`）。
 
@@ -26,7 +27,7 @@
 - 產生 SQL 檔案：第三步暫存清單後按「產生 SQL 檔案」，選資料庫類型（SQL Server、Oracle）與輸出方式（集中在同一個檔案，或一個項目一個檔案、檔名以清單順序為前綴），按「產生檔案」。按「對收集清單執行」右側的「SQL 預覽」開啟預覽視窗，可選「全部一起顯示」或「一個檔案一個」，有警告的檔名前標示 ⚠，可按「複製」。產生的 SQL 中物件名稱不加 schema（例如 `CREATE TABLE [Customer]`），view、stored procedure 等程式物件的定義照原樣輸出。
 - 執行更新：第三步暫存清單後按「執行更新」，選連線並輸入連線名稱確認後按「執行」。SQL Server 在同一個交易中執行，失敗時可「Rollback 全部」或「Commit 已成功的 N 條」（資料庫已自動 Rollback 時只顯示結果）；Oracle 的 DDL 會自動 commit，執行前顯示還原腳本預覽，失敗時可「執行還原腳本」或「保留已執行的 N 條」。
 - 套用到 YAML：第三步暫存清單後按「套用到 YAML」，選 YAML 資料夾，確認異動的檔案（Added、Modified、Deleted）後按「套用」；收集項目改成基準的內容，其他內容不變。
-- Commit：第三步暫存清單後按「Commit」，確認檔案與 Commit Message 後按「套用並 Commit」；套用到專案 YAML，只 commit 這個資料夾內的檔案。專案 YAML 不在 git repo 內時不能 Commit。
+- Commit：第三步暫存清單後按「Commit」，確認檔案與 Commit Message 後按「套用並 Commit」；套用到專案 YAML，只 commit 這個資料夾內的檔案。專案 YAML 不在 git repo 內時不能 Commit，要先到專案設定按「git init 並 commit」。
 - 第三步的「警告」只針對收集清單中的項目，一個物件一個區塊，逐條列出原因（時間精度、DROP 語句、不能在交易中執行）。
 - 讀取資料庫、產生 SQL 與執行更新目前只支援 SQL Server 與 Oracle。
 

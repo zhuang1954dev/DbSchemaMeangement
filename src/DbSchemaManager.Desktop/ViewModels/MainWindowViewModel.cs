@@ -5,6 +5,7 @@ using CommunityToolkit.Mvvm.Input;
 using DbSchemaManager.Desktop.Services;
 using DbSchemaManager.Application.Collections;
 using DbSchemaManager.Application.Connections;
+using DbSchemaManager.Application.Git;
 using DbSchemaManager.Application.Projects;
 using DbSchemaManager.Application.Schemas;
 using DbSchemaManager.Application.Settings;
@@ -31,11 +32,13 @@ public sealed partial class MainWindowViewModel : ObservableObject
     private readonly CompareDependencies _compare;
     private readonly ISchemaFolderStore _folders;
     private readonly BaselineYamlService _baseline;
+    private readonly IGitService _git;
 
     public MainWindowViewModel(
         ProjectService projects, ConnectionTestService tester, CompareDependencies compare,
-        ISchemaFolderStore folders, BaselineYamlService baseline, IDialogService dialogs)
+        ISchemaFolderStore folders, BaselineYamlService baseline, IGitService git, IDialogService dialogs)
     {
+        _git = git;
         _projects = projects;
         _folders = folders;
         _baseline = baseline;
@@ -115,7 +118,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
                 _projects.CurrentProject, _compare, _dialogs, () => Navigate(Page.Home)),
             (Page.Browse, _) => new BrowseViewModel(_projects.CurrentProject, _folders, _baseline, _dialogs),
             (Page.ProjectSettings, { } id) => new ProjectSettingsViewModel(
-                _projects, _dialogs, id, RefreshProjects, OnProjectDeleted),
+                _projects, _dialogs, id, RefreshProjects, OnProjectDeleted, _folders, _git),
             _ => NewHome(),
         };
         Page = CurrentPage is HomeViewModel ? Page.Home : page;

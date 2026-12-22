@@ -9,7 +9,7 @@
 
 - 側邊欄專案卡片的「切換專案」：下拉選單列出所有專案（目前專案前有 ✓），最後一項是「＋ 新增專案」。側邊欄收合時，按專案圖示開啟同一個選單。
 - 側邊欄「資料庫連線」：連線清單與新增／編輯表單。
-- 側邊欄「專案設定」：專案名稱、YAML 資料夾、刪除專案。
+- 側邊欄「專案設定」：專案名稱、YAML 資料夾、刪除專案、Git。
 
 ### 行為
 
@@ -39,12 +39,19 @@
 - 資料庫類型為 SQL Server 時，多一個「信任伺服器憑證」勾選框，預設不勾選；勾選後連線時不驗證伺服器憑證（用於自簽憑證的 SQL Server）。切換成其他資料庫類型時不顯示，也不儲存這個選項。
 - 專案清單、連線設定、目前專案、側邊欄收合狀態、文字大小存在使用者電腦的設定檔（Windows 為 `%APPDATA%\DbSchemaManager\settings.json`），不寫進 YAML 資料夾。
 - 連線設定沒有密碼欄位，設定檔內不存密碼。
+- 專案設定頁「Git」區塊的「Git Repository」顯示自動偵測的結果（依已儲存的 YAML 資料夾）：在 repo 內為「<repo 根目錄>（YAML：<相對路徑>）」，例如「D:\Projects\ERP\Schema（YAML：.）」；不在 repo 內為「YAML 資料夾不在 git repo 內」。
+- 「git init 並 commit」只在 YAML 資料夾不在 git repo 內時顯示；YAML 資料夾還沒有 schema 時停用，旁邊說明「YAML 資料夾還沒有 schema，請先建立基準版 YAML」。
 - 比對來源可從目前專案的連線、YAML 資料夾中挑選，也可臨時指定連線或任意 YAML 資料夾；臨時指定的連線不存進專案。細節見 [schema-compare.md](schema-compare.md)。
 
 #### 情境：刪除專案
 - 前提：在專案設定頁。
 - 操作：按「刪除專案」並在確認視窗按「確定」。
 - 結果：專案從清單移除，回到首頁並切換到剩下的第一個專案；沒有其他專案時顯示「尚未選擇專案」。YAML 資料夾內的檔案不會被刪除。按「取消」則不刪除。
+
+#### 情境：git init 並 commit
+- 前提：YAML 資料夾不在 git repo 內，且已經有 schema。
+- 操作：按「git init 並 commit」，在視窗確認 Commit Message（預設「建立 schema YAML」，留白時不能送出），按「git init 並 commit」。
+- 結果：在 YAML 資料夾執行 `git init`，commit 資料夾內所有檔案，Git Repository 改為 YAML 資料夾，例如「D:\Projects\ERP\Schema（YAML：.）」，按鈕消失。執行失敗時（例如電腦沒有安裝 git）視窗不關閉，顯示錯誤訊息。
 
 #### 情境：刪除連線
 - 前提：在資料庫連線頁。

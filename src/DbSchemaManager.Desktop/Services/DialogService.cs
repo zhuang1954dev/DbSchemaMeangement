@@ -33,6 +33,9 @@ public sealed class DialogService(Func<Window> owner) : IDialogService
     public Task<bool> ShowBaselineYamlAsync(BaselineYamlDialogViewModel dialog) =>
         new BaselineYamlDialog { DataContext = dialog }.ShowDialog<bool>(owner());
 
+    public Task<bool> ShowGitInitAsync(GitInitDialogViewModel dialog) =>
+        new GitInitDialog { DataContext = dialog }.ShowDialog<bool>(owner());
+
     public async Task CopyAsync(string text)
     {
         if (owner().Clipboard is { } clipboard)

@@ -22,4 +22,20 @@ public interface IGitService
     /// <exception cref="NotInGitRepositoryException"/>
     /// <exception cref="GitCommandException"/>
     GitCommitResult Commit(string folder, string message);
+
+    /// <summary>在 <paramref name="folder"/> 執行 <c>git init</c>，並 commit 資料夾內所有檔案。</summary>
+    /// <exception cref="InvalidOperationException">資料夾已經在 git repo 內。</exception>
+    /// <exception cref="GitCommandException"/>
+    GitCommitResult InitAndCommit(string folder, string message);
+}
+
+public static class GitRepositoryText
+{
+    public const string NotInRepository = "YAML 資料夾不在 git repo 內";
+
+    /// <summary>專案設定頁「Git Repository」顯示的文字，例如「D:\Projects\ERP\Schema（YAML：.）」。</summary>
+    public static string Of(string? repositoryRoot, string yamlFolder) =>
+        repositoryRoot is null
+            ? NotInRepository
+            : $"{repositoryRoot}（YAML：{Path.GetRelativePath(repositoryRoot, Path.GetFullPath(yamlFolder))}）";
 }
