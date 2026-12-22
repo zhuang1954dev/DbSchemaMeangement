@@ -16,6 +16,7 @@ internal static class GitCli
             RedirectStandardOutput = true,
             RedirectStandardError = true,
             UseShellExecute = false,
+            CreateNoWindow = true,
         };
         // 路徑不跳脫成 "\344\275..."，輸出語言固定，錯誤訊息才好辨識
         info.ArgumentList.Add("-c");
