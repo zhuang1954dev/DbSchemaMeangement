@@ -20,7 +20,6 @@ public enum Page
     Connections,
     Compare,
     Browse,
-    GitSettings,
     ProjectSettings,
 }
 
@@ -58,7 +57,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
     public string CurrentProjectFolder => _projects.CurrentProject?.YamlFolder ?? "";
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsHome), nameof(IsConnections), nameof(IsGitSettings), nameof(IsProjectSettings))]
+    [NotifyPropertyChangedFor(nameof(IsHome), nameof(IsBrowse), nameof(IsConnections), nameof(IsProjectSettings))]
     private Page _page = Page.Home;
 
     [ObservableProperty] private PageViewModel _currentPage;
@@ -75,8 +74,8 @@ public sealed partial class MainWindowViewModel : ObservableObject
     public string TextSizeLabel => $"{TextSize}%";
 
     public bool IsHome => Page == Page.Home;
+    public bool IsBrowse => Page == Page.Browse;
     public bool IsConnections => Page == Page.Connections;
-    public bool IsGitSettings => Page == Page.GitSettings;
     public bool IsProjectSettings => Page == Page.ProjectSettings;
 
     partial void OnSidebarCollapsedChanged(bool value) => _projects.SetSidebarCollapsed(value);
@@ -115,7 +114,6 @@ public sealed partial class MainWindowViewModel : ObservableObject
             (Page.Compare, _) => new CompareViewModel(
                 _projects.CurrentProject, _compare, _dialogs, () => Navigate(Page.Home)),
             (Page.Browse, _) => new BrowseViewModel(_projects.CurrentProject, _folders, _baseline, _dialogs),
-            (Page.GitSettings, not null) => new GitSettingsViewModel(),
             (Page.ProjectSettings, { } id) => new ProjectSettingsViewModel(
                 _projects, _dialogs, id, RefreshProjects, OnProjectDeleted),
             _ => NewHome(),
@@ -124,7 +122,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
     }
 
     private HomeViewModel NewHome() => new(
-        () => Navigate(Page.Compare), () => Navigate(Page.Browse), LoadCollectionAsync, _compare.Collections, _projects.CurrentProject?.Id, _dialogs);
+        () => Navigate(Page.Compare), LoadCollectionAsync, _compare.Collections, _projects.CurrentProject?.Id, _dialogs);
 
     /// <summary>首頁載入暫存清單：開啟比對頁並還原來源、勾選、順序與隱藏狀態。</summary>
     private async Task LoadCollectionAsync(SavedCollection saved)

@@ -90,18 +90,18 @@
           </Button>
           <TextBlock Text="PROJECT" Classes="muted" FontSize="{DynamicResource Fs11}" Margin="10,14,0,8"
                      IsVisible="{Binding !SidebarCollapsed}" />
+          <Button Classes="nav" Classes.active="{Binding IsBrowse}" ToolTip.Tip="專案 Schema"
+                  Command="{Binding NavigateCommand}" CommandParameter="{x:Static vm:Page.Browse}">
+            <StackPanel Orientation="Horizontal" Spacing="11">
+              <TextBlock Classes="icon" Text="▤" />
+              <TextBlock Text="專案 Schema" IsVisible="{Binding !SidebarCollapsed}" />
+            </StackPanel>
+          </Button>
           <Button Classes="nav" Classes.active="{Binding IsConnections}" ToolTip.Tip="資料庫連線"
                   Command="{Binding NavigateCommand}" CommandParameter="{x:Static vm:Page.Connections}">
             <StackPanel Orientation="Horizontal" Spacing="11">
               <TextBlock Classes="icon" Text="◉" />
               <TextBlock Text="資料庫連線" IsVisible="{Binding !SidebarCollapsed}" />
-            </StackPanel>
-          </Button>
-          <Button Classes="nav" Classes.active="{Binding IsGitSettings}" ToolTip.Tip="Git 設定"
-                  Command="{Binding NavigateCommand}" CommandParameter="{x:Static vm:Page.GitSettings}">
-            <StackPanel Orientation="Horizontal" Spacing="11">
-              <TextBlock Classes="icon" Text="⑂" />
-              <TextBlock Text="Git 設定" IsVisible="{Binding !SidebarCollapsed}" />
             </StackPanel>
           </Button>
           <Button Classes="nav" Classes.active="{Binding IsProjectSettings}" ToolTip.Tip="專案設定"

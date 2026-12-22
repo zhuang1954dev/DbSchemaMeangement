@@ -67,7 +67,7 @@ public sealed partial class BrowseViewModel : PageViewModel
         _ = LoadAsync();
     }
 
-    public override string Title => "瀏覽 Schema";
+    public override string Title => "專案 Schema";
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasPlainMessage))]

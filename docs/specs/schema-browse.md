@@ -1,4 +1,4 @@
-# 瀏覽 Schema
+# 專案 Schema
 
 - 涉及模組：Application, Infrastructure.Files, Infrastructure.SqlServer, Infrastructure.Oracle, App
 - 原型：[browse.html](../prototype/browse.html)
@@ -7,7 +7,7 @@
 
 ### 入口
 
-- 首頁的「瀏覽 Schema」任務卡。
+- 側邊欄 PROJECT 區第一項「專案 Schema」。
 - 「從資料庫建立基準版 YAML」：YAML 資料夾還沒有 schema 時，顯示在提示下方。
 
 ### 行為
@@ -21,7 +21,7 @@
 
 #### 情境：無法瀏覽
 - 前提：沒有選擇專案、專案沒有設定 YAML 資料夾，或 YAML 資料夾沒有 schema。
-- 操作：按首頁的「瀏覽 Schema」。
+- 操作：按側邊欄的「專案 Schema」。
 - 結果：不顯示物件清單，改顯示原因：
   - 沒有選擇專案：「尚未選擇專案」。
   - 沒有設定 YAML 資料夾：「專案沒有設定 YAML 資料夾，請到「專案設定」設定」。
