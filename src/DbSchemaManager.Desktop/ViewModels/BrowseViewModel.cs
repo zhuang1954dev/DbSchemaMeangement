@@ -4,7 +4,6 @@ using CommunityToolkit.Mvvm.Input;
 using DbSchemaManager.Application.Browse;
 using DbSchemaManager.Application.Schemas;
 using DbSchemaManager.Application.Settings;
-using DbSchemaManager.Desktop.Services;
 using DbSchemaManager.Domain.Compare;
 
 namespace DbSchemaManager.Desktop.ViewModels;
@@ -87,18 +86,13 @@ public sealed partial class BrowseViewModel : PageViewModel, IDetailSource
     private readonly HashSet<string> _expanded = [];
     private readonly ProjectSettings? _project;
     private readonly ISchemaFolderStore _folders;
-    private readonly BaselineYamlService _baseline;
-    private readonly IDialogService _dialogs;
     private IReadOnlyList<BrowseObject> _objects = [];
     private string? _selectedKey;
 
-    public BrowseViewModel(
-        ProjectSettings? project, ISchemaFolderStore folders, BaselineYamlService baseline, IDialogService dialogs)
+    public BrowseViewModel(ProjectSettings? project, ISchemaFolderStore folders)
     {
         _project = project;
         _folders = folders;
-        _baseline = baseline;
-        _dialogs = dialogs;
         ObjectFilters =
         [
             new("全部物件", null),
@@ -129,7 +123,7 @@ public sealed partial class BrowseViewModel : PageViewModel, IDetailSource
     [NotifyPropertyChangedFor(nameof(HasPlainMessage))]
     private string _message = "讀取中…";
 
-    /// <summary>YAML 資料夾還沒有 schema：可以從資料庫建立基準版 YAML。</summary>
+    /// <summary>YAML 資料夾還沒有 schema。</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasPlainMessage))]
     private bool _isEmptySchema;
@@ -180,7 +174,7 @@ public sealed partial class BrowseViewModel : PageViewModel, IDetailSource
 
         if (schema is null)
         {
-            Message = "YAML 資料夾還沒有 schema。請以資料庫為基準、專案 YAML 為目標進行比對，把結構存進 YAML。";
+            Message = "YAML 資料夾還沒有 schema。";
             IsEmptySchema = true;
             return;
         }
@@ -188,20 +182,6 @@ public sealed partial class BrowseViewModel : PageViewModel, IDetailSource
         _objects = SchemaBrowser.Objects(schema);
         Message = "";
         Rebuild();
-    }
-
-    [RelayCommand]
-    private async Task CreateBaselineAsync()
-    {
-        if (!IsEmptySchema || _project is null)
-        {
-            return;
-        }
-
-        if (await _dialogs.ShowBaselineYamlAsync(new BaselineYamlDialogViewModel(_baseline, _project)))
-        {
-            await LoadAsync();
-        }
     }
 
     public static string KeyOf(BrowseObject item) => $"O|{item.Kind}|{item.Name}";

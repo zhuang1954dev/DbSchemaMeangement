@@ -116,9 +116,9 @@ public sealed partial class MainWindowViewModel : ObservableObject
             (Page.Connections, { } id) => new ConnectionsViewModel(_projects, _tester, _dialogs, id),
             (Page.Compare, _) => new CompareViewModel(
                 _projects.CurrentProject, _compare, _dialogs, () => Navigate(Page.Home)),
-            (Page.Browse, _) => new BrowseViewModel(_projects.CurrentProject, _folders, _baseline, _dialogs),
+            (Page.Browse, _) => new BrowseViewModel(_projects.CurrentProject, _folders),
             (Page.ProjectSettings, { } id) => new ProjectSettingsViewModel(
-                _projects, _dialogs, id, RefreshProjects, OnProjectDeleted, _folders, _git),
+                _projects, _dialogs, id, RefreshProjects, OnProjectDeleted, _folders, _baseline, _git),
             _ => NewHome(),
         };
         Page = CurrentPage is HomeViewModel ? Page.Home : page;

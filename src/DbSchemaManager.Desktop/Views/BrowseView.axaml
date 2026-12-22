@@ -39,9 +39,6 @@
     <Border Classes="panel" VerticalAlignment="Top" IsVisible="{Binding IsEmptySchema}">
       <StackPanel Margin="20,48" HorizontalAlignment="Center">
         <SelectableTextBlock Foreground="{StaticResource MutedBrush}" FontSize="{DynamicResource Fs14}" Text="{Binding Message}" TextWrapping="Wrap" TextAlignment="Center" />
-        <TextBlock Classes="muted" FontSize="{DynamicResource Fs14}" Margin="0,6,0,0" Text="或直接從資料庫建立基準版 YAML：" HorizontalAlignment="Center" />
-        <Button Classes="primary" Margin="0,16,0,0" HorizontalAlignment="Center"
-                Content="從資料庫建立基準版 YAML" Command="{Binding CreateBaselineCommand}" />
       </StackPanel>
     </Border>
 

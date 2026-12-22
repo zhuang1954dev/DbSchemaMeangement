@@ -1,6 +1,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using DbSchemaManager.Desktop.Services;
+using DbSchemaManager.Application.Browse;
 using DbSchemaManager.Application.Git;
 using DbSchemaManager.Application.Projects;
 using DbSchemaManager.Application.Schemas;
@@ -15,14 +16,16 @@ public sealed partial class ProjectSettingsViewModel : PageViewModel
     private readonly Action _projectsChanged;
     private readonly Action _projectDeleted;
     private readonly ISchemaFolderStore _folders;
+    private readonly BaselineYamlService _baseline;
     private readonly IGitService _git;
 
     public ProjectSettingsViewModel(
         ProjectService projects, IDialogService dialogs, Guid projectId, Action projectsChanged, Action projectDeleted,
-        ISchemaFolderStore folders, IGitService git)
+        ISchemaFolderStore folders, BaselineYamlService baseline, IGitService git)
     {
         _projects = projects;
         _folders = folders;
+        _baseline = baseline;
         _git = git;
         _dialogs = dialogs;
         _projectId = projectId;
@@ -40,7 +43,7 @@ public sealed partial class ProjectSettingsViewModel : PageViewModel
     [ObservableProperty] private string _yamlFolder;
     [ObservableProperty] private string _status = "";
 
-    /// <summary>YAML 資料夾還沒有 schema：「git init 並 commit」停用。</summary>
+    /// <summary>YAML 資料夾還沒有 schema：顯示「基準版 YAML」區塊，「git init 並 commit」停用。</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CanInit), nameof(InitHint))]
     private bool _isEmptySchema;
@@ -78,7 +81,7 @@ public sealed partial class ProjectSettingsViewModel : PageViewModel
             }
             catch (Exception)
             {
-                // 讀取失敗（例如 YAML 格式錯誤）時資料夾不是空的
+                // 讀取失敗（例如 YAML 格式錯誤）時資料夾不是空的，不提供建立基準版 YAML
                 noSchema = false;
             }
 
@@ -87,6 +90,21 @@ public sealed partial class ProjectSettingsViewModel : PageViewModel
         IsEmptySchema = empty;
         IsInRepository = root is not null;
         Repository = GitRepositoryText.Of(root, folder);
+    }
+
+    [RelayCommand]
+    private async Task CreateBaselineAsync()
+    {
+        if (!IsEmptySchema)
+        {
+            return;
+        }
+
+        var project = _projects.Projects.First(p => p.Id == _projectId);
+        if (await _dialogs.ShowBaselineYamlAsync(new BaselineYamlDialogViewModel(_baseline, project)))
+        {
+            await RefreshFolderAsync();
+        }
     }
 
     [RelayCommand]
