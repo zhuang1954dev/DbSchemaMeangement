@@ -19,7 +19,7 @@
   - table 的分類為 Columns、Keys、Indexes、Constraints，分類後寫出子項數，沒有子項的分類不列出；key 與 constraint 名稱後註明種類，例如「FK_Orders_Customer（Foreign Key）」「DF_Orders_Status（Default）」。
   - 進入時全部收合，只看得到物件類型；「展開」只展開到物件，「收合」全部收合到物件類型。整列都可以點：按物件類型或分類那一列的任何位置展開或收合；按物件或子項那一列的任何位置顯示明細；按物件前的 ▸ 展開或收合物件。
 - 右側明細：沒有選取時顯示「選取左側的項目查看明細」。選取的項目上底色，明細標題為「類型  名稱」，例如「Column  Email」「Table  dbo.Customer」：
-  - 子項：「屬性｜值」表，例如 Email：dbType `nvarchar`、Nullable `NULL`。
+  - 子項：「屬性｜值」表，例如 Email：dbType `nvarchar`、Nullable `NULL`、描述 `客戶電子郵件`；沒有描述時顯示 `—`。
   - table：列出每個欄位的 Column、Type、Nullable、Key。Type 為原始型別加上長度或精度，例如 `nvarchar(100)`、`decimal(18,2)`；Nullable 為 `Yes`／`No`；Key 為 `PK`（primary key 的欄位）、`FK`（foreign key 的欄位）、兩者都是時為 `PK, FK`，都不是時為 `-`。
   - view、stored procedure、function、trigger、type：完整定義，附行號。
   - 文字不換行，超過寬度時可以左右捲動。

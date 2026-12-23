@@ -6,6 +6,7 @@ namespace DbSchemaManager.Application.Schemas;
 public static class SchemaProperties
 {
     public const string None = "—";
+    public const string Description = "描述";
 
     public static IReadOnlyList<(string Name, string Value)> Of(Column c) =>
     [
@@ -16,6 +17,7 @@ public static class SchemaProperties
         ("Scale", c.DataType.Scale?.ToString() ?? None),
         ("Unicode", c.DataType.Unicode switch { true => "是", false => "否", null => None }),
         ("Nullable", c.IsNullable ? "NULL" : "NOT NULL"),
+        (Description, c.Description ?? None),
     ];
 
     public static IReadOnlyList<(string Name, string Value)> Of(TableIndex i) =>

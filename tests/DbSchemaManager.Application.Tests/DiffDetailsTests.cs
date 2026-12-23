@@ -23,9 +23,33 @@ public class DiffDetailsTests
 
         var rows = Assert.IsType<PropertyDetail>(details.Of(column)).Rows;
 
-        Assert.Equal(["dbType", "type", "Length", "Precision", "Scale", "Unicode", "Nullable"], rows.Select(r => r.Name));
+        Assert.Equal(["dbType", "type", "Length", "Precision", "Scale", "Unicode", "Nullable", "描述"], rows.Select(r => r.Name));
         Assert.Equal(["Length", "Nullable"], rows.Where(r => r.IsDifferent).Select(r => r.Name));
         Assert.Equal("Length：100 → 200；Nullable：NULL → NOT NULL", details.Hint(column));
+    }
+
+    [Fact]
+    public void Changed_description_is_marked_and_hinted_on_one_line()
+    {
+        var b = new DatabaseSchema(DatabaseKind.SqlServer, [new Table("dbo.T", [Col("V", "int", GenericType.Int) with { Description = "客戶\n電子郵件" }])]);
+        var t = new DatabaseSchema(DatabaseKind.SqlServer, [new Table("dbo.T", [Col("V", "int", GenericType.Int) with { Description = "信箱" }])]);
+        var (details, diffs) = Compare(b, t);
+        var column = diffs.Single(d => d.ChildKind == SchemaChildKind.Column);
+
+        var row = Assert.Single(Assert.IsType<PropertyDetail>(details.Of(column)).Rows, r => r.IsDifferent);
+
+        Assert.Equal(("描述", "客戶\n電子郵件", "信箱"), (row.Name, row.Base, row.Target));
+        Assert.Equal("描述：信箱 → 客戶 電子郵件", details.Hint(column));
+    }
+
+    [Fact]
+    public void Cross_database_description_differing_only_in_case_is_marked()
+    {
+        var b = new DatabaseSchema(DatabaseKind.SqlServer, [new Table("dbo.T", [Col("V", "int", GenericType.Int) with { Description = "Email" }])]);
+        var t = new DatabaseSchema(DatabaseKind.Oracle, [new Table("T", [Col("V", "NUMBER", GenericType.Int) with { Description = "EMAIL" }])]);
+        var (details, diffs) = Compare(b, t);
+
+        Assert.Equal("描述：EMAIL → Email", details.Hint(diffs.Single(d => d.ChildKind == SchemaChildKind.Column)));
     }
 
     [Fact]

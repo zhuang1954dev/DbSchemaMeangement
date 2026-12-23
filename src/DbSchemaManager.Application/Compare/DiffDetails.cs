@@ -67,8 +67,11 @@ public sealed class DiffDetails(DatabaseSchema baseSchema, DatabaseSchema target
         }
 
         var rows = Properties(d, FindTable(baseSchema, d.ObjectName), FindTable(targetSchema, d.ObjectName));
-        return string.Join("；", rows.Where(r => r.IsDifferent).Select(r => $"{r.Name}：{r.Target} → {r.Base}"));
+        return string.Join("；", rows.Where(r => r.IsDifferent).Select(r => $"{r.Name}：{OneLine(r.Target)} → {OneLine(r.Base)}"));
     }
+
+    /// <summary>描述可能有多行；差異說明只有一行。</summary>
+    private static string OneLine(string text) => text.ReplaceLineEndings(" ");
 
     private List<PropertyRow> Properties(SchemaDifference d, Table? b, Table? t)
     {
@@ -108,6 +111,11 @@ public sealed class DiffDetails(DatabaseSchema baseSchema, DatabaseSchema target
         {
             return (bc.DataType.Type == GenericType.Other || tc.DataType.Type == GenericType.Other)
                    && !string.Equals(b, t, StringComparison.OrdinalIgnoreCase);
+        }
+
+        if (name == SchemaProperties.Description && bo is Column { Description: var bd } && to is Column { Description: var td })
+        {
+            return bd != td;
         }
 
         return !Names.Equals(b, t);

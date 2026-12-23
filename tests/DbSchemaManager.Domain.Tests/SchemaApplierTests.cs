@@ -63,6 +63,17 @@ public class SchemaApplierTests
     }
 
     [Fact]
+    public void Collected_description_is_applied()
+    {
+        var b = new DatabaseSchema(DatabaseKind.SqlServer, [new Table("dbo.T", [Col("Email") with { Description = "客戶電子郵件" }])]);
+        var t = new DatabaseSchema(DatabaseKind.SqlServer, [new Table("dbo.T", [Col("Email") with { Description = "信箱" }])]);
+
+        var applied = SchemaApplier.Apply(b, t, SchemaComparer.Compare(b, t).Where(d => d.ChildKind == SchemaChildKind.Column));
+
+        Assert.Equal("客戶電子郵件", applied.Tables.Single().Columns.Single().Description);
+    }
+
+    [Fact]
     public void Removed_program_object_and_index_are_removed_from_the_target()
     {
         var removed = Selectable().Where(d => d.Kind == DifferenceKind.Removed).ToList();
