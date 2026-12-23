@@ -51,16 +51,24 @@ public sealed class YamlApplyService(ISchemaFolderStore folders, IGitService git
 
         var result = SchemaApplier.Apply(baseSchema, current, items);
         var changed = SchemaComparer.Compare(result, current).Select(d => (d.ObjectKind, d.ObjectName)).ToHashSet();
+        var before = Paths(current);
+        var after = Paths(result);
+        // 新增或移除只差大小寫的物件時，其他物件（包含沒有收集的）也可能改檔名
+        var renamed = before.Where(p => after.TryGetValue(p.Key, out var path) && path != p.Value).ToList();
         var files = items
             .Select(d => (d.ObjectKind, d.ObjectName))
             .Distinct()
-            .Where(changed.Contains)
-            .Select(o => new FileChange(
-                folders.RelativePath(o.ObjectKind, o.ObjectName),
-                Exists(current, o.ObjectKind, o.ObjectName)
-                    ? Exists(result, o.ObjectKind, o.ObjectName) ? FileChangeKind.Modified : FileChangeKind.Deleted
-                    : FileChangeKind.Added))
+            .Where(o => changed.Contains(o) && renamed.All(p => p.Key != o))
+            .Select(o => after.TryGetValue(o, out var path)
+                ? new FileChange(path, before.ContainsKey(o) ? FileChangeKind.Modified : FileChangeKind.Added)
+                : new FileChange(before[o], FileChangeKind.Deleted))
             .ToList();
+        foreach (var (key, path) in renamed)
+        {
+            files.Add(new FileChange(path, FileChangeKind.Deleted));
+            files.Add(new FileChange(after[key], FileChangeKind.Added));
+        }
+
         return new ApplyPlan(folder, result, files);
     }
 
@@ -91,13 +99,18 @@ public sealed class YamlApplyService(ISchemaFolderStore folders, IGitService git
         return git.Commit(plan.Folder, message);
     }
 
-    private static bool Exists(DatabaseSchema schema, SchemaObjectKind kind, string name) => kind switch
+    private Dictionary<(SchemaObjectKind Kind, string Name), string> Paths(DatabaseSchema schema) =>
+        Enum.GetValues<SchemaObjectKind>()
+            .SelectMany(kind => folders.RelativePaths(kind, Names(schema, kind)).Select(p => (Key: (kind, p.Key), p.Value)))
+            .ToDictionary(p => p.Key, p => p.Value);
+
+    private static IEnumerable<string> Names(DatabaseSchema schema, SchemaObjectKind kind) => kind switch
     {
-        SchemaObjectKind.Table => schema.Tables.Any(t => t.Name == name),
-        SchemaObjectKind.View => schema.Views.Any(o => o.Name == name),
-        SchemaObjectKind.Procedure => schema.Procedures.Any(o => o.Name == name),
-        SchemaObjectKind.Function => schema.Functions.Any(o => o.Name == name),
-        SchemaObjectKind.Trigger => schema.Triggers.Any(o => o.Name == name),
-        _ => schema.Types.Any(o => o.Name == name),
+        SchemaObjectKind.Table => schema.Tables.Select(t => t.Name),
+        SchemaObjectKind.View => schema.Views.Select(o => o.Name),
+        SchemaObjectKind.Procedure => schema.Procedures.Select(o => o.Name),
+        SchemaObjectKind.Function => schema.Functions.Select(o => o.Name),
+        SchemaObjectKind.Trigger => schema.Triggers.Select(o => o.Name),
+        _ => schema.Types.Select(o => o.Name),
     };
 }

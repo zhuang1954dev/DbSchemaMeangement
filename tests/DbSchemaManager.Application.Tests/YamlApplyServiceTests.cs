@@ -20,7 +20,7 @@ public sealed class YamlApplyServiceTests : IDisposable
 
         public DatabaseSchema? Read(string folder) => Schemas.GetValueOrDefault(folder);
 
-        public string RelativePath(SchemaObjectKind kind, string name) => $"{kind.ToString().ToLowerInvariant()}s/{name}.yaml";
+        public IReadOnlyDictionary<string, string> RelativePaths(SchemaObjectKind kind, IEnumerable<string> names) => names.ToDictionary(n => n, n => $"{kind.ToString().ToLowerInvariant()}s/{n}.yaml");
     }
 
     private sealed class Git(bool inRepository) : IGitService

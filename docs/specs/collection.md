@@ -34,6 +34,7 @@
 - 「對收集清單執行」的功能每次執行時各自選擇目標，可重複執行；「產生 SQL 檔案」「執行更新」的規則見 [sql-generate.md](sql-generate.md)，「Commit」見 [git-history.md](git-history.md)。
 - 套用到 YAML：按「套用到 YAML」開啟視窗，選擇「YAML 資料夾」：「目前專案 YAML（<路徑>）」、第一步指定的其他資料夾，或「指定其他資料夾...」（輸入路徑或按「瀏覽…」）。預設選目標的 YAML 資料夾，目標是資料庫時選基準的 YAML 資料夾，兩邊都是資料庫時選專案 YAML。
 - 視窗列出會異動的檔案與狀態，一個物件一個檔案，路徑相對於 YAML 資料夾，例如 `tables/dbo.Customer.yaml`：Added（綠色，資料夾沒有這個物件）、Modified（黃色）、Deleted（紅色，例如基準沒有的 view）。內容已與基準相同的物件不列出。
+- 新增或移除名稱只差大小寫的物件，使其他物件的檔名改變時（檔名規則見 [schema-file.md](schema-file.md)），被改名的檔案列為舊檔名 Deleted、新檔名 Added。例如資料夾已有 `Orders`，套用新增的 `ORDERS` 時，列出 `tables/ORDERS.yaml` Added、`tables/Orders.yaml` Deleted、`tables/Orders%2.yaml` Added。
 - 按「套用」後，收集項目在資料夾中改成基準的內容，清單以外的物件與子項不變；例如只收集 `dbo.Customer`／`Email`，檔案 `tables/dbo.Customer.yaml` 只有 `Email` 欄位改成基準的定義，其他欄位不變。結果面板標題為「套用到 YAML 結果」，顯示「完成 N」與每個檔案。
 
 #### 情境：清單尚未暫存

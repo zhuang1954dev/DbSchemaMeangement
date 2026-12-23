@@ -11,6 +11,7 @@
 - 沒有物件的類型不建立資料夾；MySQL/MariaDB 沒有 type，不會有 `types/`。
 - 只存結構，不存資料與連線資訊（主機、帳號、密碼）。
 - 檔名以物件名稱命名；名稱含檔名不能用的字元與 `%` 時，該字元寫成 `%` 加兩位十六進位（例如 `a/b` 存成 `a%2Fb.yaml`）。
+- 同一類型中名稱只差大小寫的物件，依字元順序（大寫在前）從第二個起在檔名後面加 `%2`、`%3`，例如 `ORDERS` 存成 `ORDERS.yaml`、`Orders` 存成 `Orders%2.yaml`（[ADR 0008](../adr/0008-numbered-file-names-for-case-only-differences.md)）。
 - column 存 `dbType`（讀到的原始型別）與 `type`（通用型別，依對照表換算）；`length` 只用於字串與二進位型別，`precision`、`scale` 只用於數值型別，不存小數秒精度；字串型別另存 `unicode`。
 - column 的描述存成 `description`，例如 `description: 客戶電子郵件`；沒有描述時不寫這一行。描述讀自 SQL Server 的 extended property `MS_Description`、Oracle 的欄位 comment。
 - 對照表沒有的型別，`type` 記成 `other`。
@@ -21,6 +22,11 @@
 - 前提：資料夾內已有 `tables/dbo.Customer.yaml`。
 - 操作：以不含 `dbo.Customer` 的 schema 存檔。
 - 結果：`tables/dbo.Customer.yaml` 被刪除；該類型已沒有任何物件時，資料夾一併移除。
+
+#### 情境：物件名稱只改大小寫
+- 前提：資料夾內已有 `tables/Orders.yaml`。
+- 操作：以名稱改為 `ORDERS` 的 schema 存檔。
+- 結果：`tables/Orders.yaml` 被刪除，建立 `tables/ORDERS.yaml`。
 
 #### 情境：讀取沒有 database.yaml 的資料夾
 - 前提：資料夾不存在或是空的。

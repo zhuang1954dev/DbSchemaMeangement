@@ -15,6 +15,9 @@ public interface ISchemaFolderStore
     /// <summary>讀取資料夾裡的 schema；資料夾沒有 database.yaml（例如空資料夾）時回傳 null。</summary>
     DatabaseSchema? Read(string folder);
 
-    /// <summary>物件的 YAML 檔相對於資料夾的路徑，例如 <c>tables/dbo.Customer.yaml</c>。</summary>
-    string RelativePath(SchemaObjectKind kind, string name);
+    /// <summary>
+    /// 同一類型所有物件的 YAML 檔相對於資料夾的路徑，例如 <c>tables/dbo.Customer.yaml</c>。
+    /// 名稱只差大小寫的物件會影響彼此的檔名，所以要傳入全部名稱。
+    /// </summary>
+    IReadOnlyDictionary<string, string> RelativePaths(SchemaObjectKind kind, IEnumerable<string> names);
 }

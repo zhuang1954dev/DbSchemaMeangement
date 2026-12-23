@@ -27,7 +27,7 @@ public class BaselineYamlServiceTests
 
         public DatabaseSchema? Read(string folder) => Schemas.GetValueOrDefault(folder);
 
-        public string RelativePath(SchemaObjectKind kind, string name) => $"{kind}/{name}.yaml";
+        public IReadOnlyDictionary<string, string> RelativePaths(SchemaObjectKind kind, IEnumerable<string> names) => names.ToDictionary(n => n, n => $"{kind}/{n}.yaml");
     }
 
     private static readonly DatabaseSchema Db = new(DatabaseKind.SqlServer,
