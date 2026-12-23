@@ -15,7 +15,7 @@ public class SchemaBrowserTests
             [
                 new Column("OrderId", new ColumnType("int", GenericType.Int), false),
                 new Column("ProductId", new ColumnType("int", GenericType.Int), false),
-                new Column("Note", new ColumnType("nvarchar", GenericType.String, Length: 100, Unicode: true), true),
+                new Column("Note", new ColumnType("nvarchar", GenericType.String, Length: 100, Unicode: true), true, "備註"),
                 new Column("Price", new ColumnType("decimal", GenericType.Decimal, Precision: 18, Scale: 2), false),
             ],
             new PrimaryKey("PK_OrderLine", ["OrderId", "ProductId"]),
@@ -25,10 +25,10 @@ public class SchemaBrowserTests
 
         Assert.Equal(
             [
-                new BrowseColumn("OrderId", "int", "No", "PK, FK"),
-                new BrowseColumn("ProductId", "int", "No", "PK"),
-                new BrowseColumn("Note", "nvarchar(100)", "Yes", "-"),
-                new BrowseColumn("Price", "decimal(18,2)", "No", "-"),
+                new BrowseColumn("OrderId", "int", "No", "PK, FK", "-"),
+                new BrowseColumn("ProductId", "int", "No", "PK", "-"),
+                new BrowseColumn("Note", "nvarchar(100)", "Yes", "-", "備註"),
+                new BrowseColumn("Price", "decimal(18,2)", "No", "-", "-"),
             ],
             columns);
     }

@@ -72,13 +72,13 @@ public class DiffDetailsTests
     public void Whole_new_table_outlines_its_columns_and_keys()
     {
         var b = new DatabaseSchema(DatabaseKind.SqlServer,
-            [new Table("dbo.LOG", [Col("ID", "bigint", GenericType.BigInt, nullable: false), Col("NO", "varchar", GenericType.String, 20)], new PrimaryKey("PK_LOG", ["ID"]))]);
+            [new Table("dbo.LOG", [Col("ID", "bigint", GenericType.BigInt, nullable: false) with { Description = "編號" }, Col("NO", "varchar", GenericType.String, 20)], new PrimaryKey("PK_LOG", ["ID"]))]);
         var (details, diffs) = Compare(b, new DatabaseSchema(DatabaseKind.SqlServer));
         var table = Assert.Single(diffs);
 
         var outline = Assert.IsType<TableOutlineDetail>(details.Of(table));
 
-        Assert.Equal([("ID", "bigint NOT NULL"), ("NO", "varchar(20) NULL")], outline.Columns.Select(c => (c.Name, c.Base)));
+        Assert.Equal([("ID", "bigint NOT NULL，描述：編號"), ("NO", "varchar(20) NULL")], outline.Columns.Select(c => (c.Name, c.Base)));
         Assert.Equal(["Primary Key：PK_LOG (ID)"], outline.Others);
         Assert.Equal("整個 table（2 個欄位）", details.Hint(table));
     }

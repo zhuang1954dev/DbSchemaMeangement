@@ -145,7 +145,8 @@ public sealed class DiffDetails(DatabaseSchema baseSchema, DatabaseSchema target
             : type.Precision is { } p ? (type.Scale is { } s ? $"({p},{s})" : $"({p})")
             : "";
         var name = type.DbType.Contains('(') ? type.DbType : type.DbType + size;
-        return $"{name} {(c.IsNullable ? "NULL" : "NOT NULL")}";
+        var description = c.Description is null ? "" : $"，描述：{c.Description}";
+        return $"{name} {(c.IsNullable ? "NULL" : "NOT NULL")}{description}";
     }
 
     private Table? FindTable(DatabaseSchema schema, string name) =>

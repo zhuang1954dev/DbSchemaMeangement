@@ -69,7 +69,7 @@
             </StackPanel>
           </Border>
 
-          <!-- table：每個欄位的 Column、Type、Nullable、Key -->
+          <!-- table：每個欄位的 Column、Type、Nullable、Key、描述 -->
           <Border BorderBrush="{StaticResource GridLineBrush}" BorderThickness="1,1,0,0" HorizontalAlignment="Left" IsVisible="{Binding HasColumns}">
             <StackPanel Grid.IsSharedSizeScope="True">
               <Grid Background="#f7f6f2">
@@ -78,11 +78,13 @@
                   <ColumnDefinition Width="Auto" SharedSizeGroup="c1" />
                   <ColumnDefinition Width="Auto" SharedSizeGroup="c2" />
                   <ColumnDefinition Width="Auto" SharedSizeGroup="c3" />
+                  <ColumnDefinition Width="Auto" SharedSizeGroup="c4" />
                 </Grid.ColumnDefinitions>
-                <Border Classes="cell" MinWidth="{Binding $parent[ScrollViewer].Viewport.Width, Converter={StaticResource FillWidth}, ConverterParameter='270;0.4;120'}"><TextBlock Classes="muted" Text="Column" /></Border>
-                <Border Classes="cell" Grid.Column="1" MinWidth="{Binding $parent[ScrollViewer].Viewport.Width, Converter={StaticResource FillWidth}, ConverterParameter='270;0.6;120'}"><TextBlock Classes="muted" Text="Type" /></Border>
+                <Border Classes="cell" MinWidth="{Binding $parent[ScrollViewer].Viewport.Width, Converter={StaticResource FillWidth}, ConverterParameter='270;0.3;120'}"><TextBlock Classes="muted" Text="Column" /></Border>
+                <Border Classes="cell" Grid.Column="1" MinWidth="{Binding $parent[ScrollViewer].Viewport.Width, Converter={StaticResource FillWidth}, ConverterParameter='270;0.35;120'}"><TextBlock Classes="muted" Text="Type" /></Border>
                 <Border Classes="cell" Grid.Column="2" MinWidth="90"><TextBlock Classes="muted" Text="Nullable" /></Border>
                 <Border Classes="cell" Grid.Column="3" MinWidth="100"><TextBlock Classes="muted" Text="Key" /></Border>
+                <Border Classes="cell" Grid.Column="4" MinWidth="{Binding $parent[ScrollViewer].Viewport.Width, Converter={StaticResource FillWidth}, ConverterParameter='270;0.35;120'}"><TextBlock Classes="muted" Text="描述" /></Border>
               </Grid>
               <ItemsControl ItemsSource="{Binding Columns}">
                 <ItemsControl.ItemTemplate>
@@ -93,11 +95,13 @@
                         <ColumnDefinition Width="Auto" SharedSizeGroup="c1" />
                         <ColumnDefinition Width="Auto" SharedSizeGroup="c2" />
                         <ColumnDefinition Width="Auto" SharedSizeGroup="c3" />
+                        <ColumnDefinition Width="Auto" SharedSizeGroup="c4" />
                       </Grid.ColumnDefinitions>
-                      <Border Classes="cell" MinWidth="{Binding $parent[ScrollViewer].Viewport.Width, Converter={StaticResource FillWidth}, ConverterParameter='270;0.4;120'}"><SelectableTextBlock Text="{Binding Name}" /></Border>
-                      <Border Classes="cell" Grid.Column="1" MinWidth="{Binding $parent[ScrollViewer].Viewport.Width, Converter={StaticResource FillWidth}, ConverterParameter='270;0.6;120'}"><SelectableTextBlock Classes="mono" Text="{Binding Type}" /></Border>
+                      <Border Classes="cell" MinWidth="{Binding $parent[ScrollViewer].Viewport.Width, Converter={StaticResource FillWidth}, ConverterParameter='270;0.3;120'}"><SelectableTextBlock Text="{Binding Name}" /></Border>
+                      <Border Classes="cell" Grid.Column="1" MinWidth="{Binding $parent[ScrollViewer].Viewport.Width, Converter={StaticResource FillWidth}, ConverterParameter='270;0.35;120'}"><SelectableTextBlock Classes="mono" Text="{Binding Type}" /></Border>
                       <Border Classes="cell" Grid.Column="2" MinWidth="90"><TextBlock Text="{Binding Nullable}" /></Border>
                       <Border Classes="cell" Grid.Column="3" MinWidth="100"><TextBlock Text="{Binding Key}" /></Border>
+                      <Border Classes="cell" Grid.Column="4" MinWidth="{Binding $parent[ScrollViewer].Viewport.Width, Converter={StaticResource FillWidth}, ConverterParameter='270;0.35;120'}"><SelectableTextBlock Text="{Binding Description}" /></Border>
                     </Grid>
                   </DataTemplate>
                 </ItemsControl.ItemTemplate>

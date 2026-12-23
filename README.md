@@ -34,7 +34,7 @@
 
 ### 專案 Schema
 
-- 側邊欄按「專案 Schema」：和比對第二步相同的樹狀與明細，左側依「物件類型 → 物件 → 分類（Columns、Keys、Indexes、Constraints）→ 子項」列出專案 YAML 資料夾的內容；上方工具列可搜尋名稱與內容、依物件類型篩選、展開或收合。右側明細：子項為「屬性｜值」表，table 為 Column、Type、Nullable、Key，程式物件為附行號的完整定義；可按「在新視窗開啟」。
+- 側邊欄按「專案 Schema」：和比對第二步相同的樹狀與明細，左側依「物件類型 → 物件 → 分類（Columns、Keys、Indexes、Constraints）→ 子項」列出專案 YAML 資料夾的內容；上方工具列可搜尋名稱與內容、依物件類型篩選、展開或收合。右側明細：子項為「屬性｜值」表，table 為 Column、Type、Nullable、Key、描述，程式物件為附行號的完整定義；可按「在新視窗開啟」。
 
 ### 畫面
 
