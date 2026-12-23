@@ -156,6 +156,11 @@ pre.code.def{white-space:pre;overflow-x:auto;padding:12px 8px}
 .dbar{display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid var(--border);font-size:calc(12px*var(--fs));white-space:nowrap}
 .dbar .st b{margin-left:4px}.dbar .sep{color:#d8d5cd}
 .dbar .lg{flex:1;color:var(--muted);font-size:calc(11px*var(--fs))}
+.dbar .info{position:relative}
+.dbar .info .tip{display:none;position:absolute;top:100%;left:0;z-index:10;background:#fff;border:1px solid var(--border);border-radius:8px;box-shadow:0 4px 12px #0002;padding:8px 12px;color:var(--text)}
+.dbar .info:hover .tip{display:block}
+.dbar .info .row{display:flex;align-items:center;gap:8px;padding:3px 0}
+.dbar .info .tag{border-radius:9px;padding:1px 8px}.dbar .info .a{background:#edf5ef;color:#2f7a4b}.dbar .info .r{background:#f9eeec;color:#a8453d}.dbar .info .c{background:#f8f3e8;color:#8a6414}
 .dbar input{width:220px;min-width:0;margin:0}.dbar select{width:110px;margin:0}
 .dmain{display:flex;height:calc(100vh - 340px);min-height:360px}
 .dtree{width:480px;min-width:280px;flex:none;overflow:auto;padding:6px 0}
