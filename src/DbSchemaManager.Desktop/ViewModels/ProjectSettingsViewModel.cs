@@ -40,8 +40,14 @@ public sealed partial class ProjectSettingsViewModel : PageViewModel
     public override string Title => "專案設定";
 
     [ObservableProperty] private string _name;
-    [ObservableProperty] private string _yamlFolder;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanOpenFolder))]
+    private string _yamlFolder;
+
     [ObservableProperty] private string _status = "";
+
+    public bool CanOpenFolder => !string.IsNullOrWhiteSpace(YamlFolder);
 
     /// <summary>YAML 資料夾還沒有 schema：顯示「基準版 YAML」區塊，「git init 並 commit」停用。</summary>
     [ObservableProperty]
@@ -152,6 +158,25 @@ public sealed partial class ProjectSettingsViewModel : PageViewModel
         {
             YamlFolder = path;
         }
+    }
+
+    /// <summary>開啟欄位中的路徑（不必先儲存）；資料夾不存在時只顯示訊息，不建立。</summary>
+    [RelayCommand]
+    private async Task OpenFolderAsync()
+    {
+        if (!CanOpenFolder)
+        {
+            return;
+        }
+
+        var path = YamlFolder.Trim();
+        if (!Directory.Exists(path))
+        {
+            Status = $"YAML 資料夾不存在：{path}";
+            return;
+        }
+
+        Status = await _dialogs.OpenFolderAsync(path) ? "" : $"無法開啟資料夾：{path}";
     }
 
     [RelayCommand]
