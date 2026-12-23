@@ -6,7 +6,11 @@ namespace DbSchemaManager.Desktop.Views.Dialogs;
 
 public partial class GitInitDialog : Window
 {
-    public GitInitDialog() => InitializeComponent();
+    public GitInitDialog()
+    {
+        InitializeComponent();
+        ScreenBounds.Keep(this);
+    }
 
     protected override void OnDataContextChanged(EventArgs e)
     {

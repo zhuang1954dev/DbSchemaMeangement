@@ -9,7 +9,7 @@
 
 - 工具呼叫電腦上的 `git` 指令；電腦沒有安裝 git 時，操作失敗並顯示「無法執行 git，請確認電腦已安裝 git」。
 - 工具不提供 pull、push、merge；衝突由使用者用自己的 git 工具處理。
-- 比對第三步按「Commit」開啟視窗：「Repository」顯示「<repo 根目錄>（YAML：<專案 YAML 相對路徑>）」，列出會異動的檔案與狀態（規則同「套用到 YAML」，見 [collection.md](collection.md)），「Commit Message」預設為「依比對結果更新 schema（<基準>）」，例如「依比對結果更新 schema（ERP Development）」，可以修改；留白時不能按「套用並 Commit」。
+- 比對第三步按「Commit」開啟視窗：「Repository」顯示「<repo 根目錄>（YAML：<專案 YAML 相對路徑>）」，列出會異動的檔案與狀態（規則同「套用到 YAML」，見 [collection.md](collection.md)），「Commit Message」預設為「依比對結果更新 schema（<基準>）」，例如「依比對結果更新 schema（ERP Development）」，可以修改；輸入框可以輸入多行，按 Enter 換行、不會送出；預設高度 3 行，隨輸入內容增高，視窗到達螢幕高度後改在框內捲動；留白時不能按「套用並 Commit」。
 - Commit 一律套用到專案 YAML，不能選其他資料夾。
 - 結果面板標題為「Commit 結果」，顯示「完成 N」、「commit <hash 前 7 碼>」與每個檔案。
 - 沒有選擇專案時，Commit 卡片停用，說明改成「沒有選擇專案，不能 Commit」。

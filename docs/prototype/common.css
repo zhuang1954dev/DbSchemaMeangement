@@ -5,7 +5,7 @@
 }
 *{box-sizing:border-box}
 body{margin:0;color:var(--text);background:var(--bg);font-family:Arial,"Microsoft JhengHei",sans-serif;font-size:calc(14px*var(--fs))}
-button,input,select{font:inherit}button{cursor:pointer}
+button,input,select,textarea{font:inherit}button{cursor:pointer}
 .app{display:flex;height:100vh;overflow:hidden}
 .sidebar{width:230px;flex-shrink:0;transition:width .18s;overflow:hidden;background:var(--sidebar);display:flex;flex-direction:column;padding:20px 13px;border-right:1px solid var(--border)}
 .nav.collapse-btn{margin-top:auto}
@@ -66,8 +66,8 @@ button,input,select{font:inherit}button{cursor:pointer}
 .source-top small{font-weight:400;color:var(--muted);margin-left:auto;font-size:calc(11px*var(--fs))}
 .tag{font-size:calc(11px*var(--fs));padding:3px 7px;border-radius:5px;background:var(--accent-light);color:var(--accent);font-weight:600}
 .source label,.field label{display:block;color:var(--muted);font-size:calc(12px*var(--fs));margin:13px 0 6px}
-select,input[type=text],input[type=password]{width:100%;border:1px solid #e6e3dc;background:#fff;padding:10px 11px;border-radius:6px;color:var(--text);outline:none;font-size:calc(12px*var(--fs))}
-select:focus,input:focus{border-color:var(--accent)}
+select,input[type=text],input[type=password],textarea{width:100%;border:1px solid #e6e3dc;background:#fff;padding:10px 11px;border-radius:6px;color:var(--text);outline:none;font-size:calc(12px*var(--fs))}
+select:focus,input:focus,textarea:focus{border-color:var(--accent)}
 .swap{display:grid;place-items:center;color:var(--muted);font-size:calc(20px*var(--fs))}
 .swap button{border:1px solid var(--border);background:#fff;border-radius:50%;width:36px;height:36px;color:var(--muted)}
 .hint{font-size:calc(11px*var(--fs));color:var(--muted);margin-top:9px}

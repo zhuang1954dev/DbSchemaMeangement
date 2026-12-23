@@ -44,7 +44,7 @@ const ACT={
   commit:{title:'Commit',label:'Repository',go:'套用並 Commit',
        opts:()=>['D:\\Projects\\ERP（YAML：Schema）'],
        desc:n=>`把清單中 ${n} 個物件套用到專案 YAML，並 commit 以下檔案：`,
-       extra:()=>fileTable(selected())+`<div class="field"><label>Commit Message</label><input type="text" value="依比對結果更新 schema（${srcOf('A').val}）"></div>`}
+       extra:()=>fileTable(selected())+`<div class="field"><label>Commit Message</label><textarea rows="3" style="resize:none" oninput="document.getElementById('actGo').disabled=!this.value.trim();autoGrow(this)">依比對結果更新 schema（${srcOf('A').val}）</textarea></div>`}
 };
 let act=null,sqlMode='single';
 const slug=d=>(d.item.startsWith('（')?d.name:d.name+'_'+d.item).replace(/[^\w.]+/g,'_');

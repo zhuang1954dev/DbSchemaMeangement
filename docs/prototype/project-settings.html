@@ -22,7 +22,9 @@
     <div class="description">專案名稱與 YAML 資料夾位置。</div>
     <div class="panel"><div class="panel-body">
       <div class="field"><label>專案名稱</label><input type="text" value="ERP 系統專案"></div>
-      <div class="field"><label>YAML 資料夾</label><input type="text" value="D:\Projects\ERP\Schema"></div>
+      <div class="field"><label>YAML 資料夾</label><div style="display:flex;gap:8px"><input type="text" id="yamlDir" value="D:\Projects\ERP\Schema" style="flex:1" oninput="document.getElementById('openDir').disabled=!this.value.trim()"><button class="btn" onclick="toast('選擇 YAML 資料夾')">瀏覽…</button><button class="btn" id="openDir" onclick="openDir()">開啟資料夾</button></div></div>
+      <!-- 資料夾不存在時顯示；示範：把欄位改成其他路徑再按「開啟資料夾」 -->
+      <div class="muted" id="dirMsg" style="margin-top:10px"></div>
     </div></div>
 
     <!-- YAML 資料夾還沒有 schema 時才顯示 -->
@@ -73,7 +75,7 @@
   <div class="modal" style="width:min(480px,92vw)">
     <h3>git init 並 commit</h3>
     <div class="muted" style="font-size:12px">在 D:\Projects\ERP\Schema 執行 git init，並 commit 資料夾內所有檔案。</div>
-    <div class="field"><label>Commit Message</label><input type="text" id="initMsg" oninput="document.getElementById('initGo').disabled=!this.value.trim()"></div>
+    <div class="field"><label>Commit Message</label><textarea id="initMsg" rows="3" style="resize:none" oninput="document.getElementById('initGo').disabled=!this.value.trim();autoGrow(this)"></textarea></div>
     <div class="modal-actions">
       <button class="btn" onclick="document.getElementById('initBg').classList.remove('show')">取消</button>
       <button class="btn btn-primary" id="initGo" onclick="runInit()">git init 並 commit</button>
@@ -91,6 +93,11 @@ function render(){
   document.getElementById('initBtn').disabled=s==='empty';
   document.getElementById('initHint').textContent=s==='empty'?'YAML 資料夾還沒有 schema，請先建立基準版 YAML':'';
 }
+function openDir(){
+  const v=document.getElementById('yamlDir').value.trim(),ok=v==='D:\\Projects\\ERP\\Schema';
+  document.getElementById('dirMsg').textContent=ok?'':'YAML 資料夾不存在：'+v;
+  if(ok)toast('以檔案總管開啟 '+v);
+}
 function renderBasePw(){document.getElementById('basePw').innerHTML=pwField(connName(document.getElementById('baseConn').value),'basePw');}
 function openBase(){renderBasePw();document.getElementById('baseErr').style.display='none';document.getElementById('baseBg').classList.add('show');}
 function createBase(){
@@ -102,7 +109,7 @@ function createBase(){
   history.replaceState(null,'','#norepo');render();
   toast('已從 '+conn+' 建立基準版 YAML（24 個 table、8 個 view…）');
 }
-function openInit(){const m=document.getElementById('initMsg');m.value='建立 schema YAML';document.getElementById('initGo').disabled=false;document.getElementById('initBg').classList.add('show');}
+function openInit(){const m=document.getElementById('initMsg');m.value='建立 schema YAML';m.style.height='';document.getElementById('initGo').disabled=false;document.getElementById('initBg').classList.add('show');}
 function runInit(){
   document.getElementById('initBg').classList.remove('show');
   history.replaceState(null,'',location.pathname);render();

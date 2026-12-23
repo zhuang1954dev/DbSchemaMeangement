@@ -7,21 +7,23 @@ let zoom=Math.min(100,Math.max(10,+localStorage.getItem('dsm.zoom')||100));
 function applyZoom(){localStorage.setItem('dsm.zoom',zoom);document.documentElement.style.setProperty('--fs',zoom/100);const v=document.getElementById('zoomVal');if(v)v.textContent=zoom+'%';const r=document.getElementById('zoomRange');if(r)r.value=zoom;}
 function zoomBy(step){zoom=step===0?100:Math.min(100,Math.max(10,zoom+step));applyZoom();}
 document.addEventListener('keydown',e=>{if(!e.ctrlKey)return;if(e.key==='+'||e.key==='='){e.preventDefault();zoomBy(1);}else if(e.key==='-'){e.preventDefault();zoomBy(-1);}else if(e.key==='0'){e.preventDefault();zoomBy(0);}});
+// home.html#noproject 示範剛開啟工具、還沒選擇專案的狀態
+const noProject=()=>location.hash==='#noproject';
 function renderShell(){
   const page=document.body.dataset.page,nav=(id,icon)=>`<div title="${PAGES[id][0]}" class="nav ${id===page?'active':''}" data-page="${id}" onclick="go('${id}')"><span class="nav-icon">${icon}</span><span class="label">${PAGES[id][0]}</span></div>`;
   document.getElementById('sidebar').innerHTML=`
   <div class="brand"><div class="brand-icon">⌘</div><span class="label">DbSchemaManager</span></div>
-  <div class="pc-mini nav" title="ERP 系統專案（點選切換專案）" onclick="toast('切換專案')"><span class="nav-icon">▰</span></div>
+  <div class="pc-mini nav" title="ERP 系統專案（點選切換專案）" id="pcMini" onclick="switchProject()"><span class="nav-icon">▰</span></div>
   <div class="project-card">
-    <strong>▰ ERP 系統專案</strong>
-    <p>D:\\Projects\\ERP\\Schema</p>
-    <button class="btn" style="width:100%" onclick="toast('切換專案')">切換專案 ⌄</button>
+    <strong id="pcName">▰ ERP 系統專案</strong>
+    <p id="pcDir">D:\\Projects\\ERP\\Schema</p>
+    <button class="btn" style="width:100%" onclick="switchProject()">切換專案 ⌄</button>
   </div>
   ${nav('home','⌂')}
   <div class="nav-title">PROJECT</div>
   ${nav('browser','▤')}${nav('connections','◉')}${nav('settings','⚙')}
   <div class="nav collapse-btn" onclick="toggleSidebar()" title="收合／展開側邊欄"><span class="nav-icon" id="sbIcon">«</span><span class="label">收合側邊欄</span></div>`;
-  document.getElementById('topbar').innerHTML=`<span class="crumb" onclick="go('home')">ERP 系統專案</span><span class="muted">/</span><strong id="crumb">${PAGES[page][0]}</strong>`;
+  document.getElementById('topbar').innerHTML=`<span class="crumb" id="crumbProject" onclick="go('home')">ERP 系統專案</span><span class="muted">/</span><strong id="crumb">${PAGES[page][0]}</strong>`;
   document.getElementById('footer').innerHTML='<span>DbSchemaManager</span><span class="zoom" title="文字大小：拖曳調整，最大 100%">文字大小<button class="btn btn-sm" onclick="zoomBy(-1)">−</button><input type="range" id="zoomRange" min="10" max="100" step="1" value="100" oninput="zoom=+this.value;applyZoom()"><button class="btn btn-sm" onclick="zoomBy(1)">+</button><span id="zoomVal">100%</span></span>';
   applyZoom();
   document.body.insertAdjacentHTML('beforeend',`
@@ -39,6 +41,19 @@ function renderShell(){
   </div>
 </div>
 <div id="toast"></div>`);
+}
+function renderProject(){
+  const none=noProject(),name=none?'尚未選擇專案':'ERP 系統專案';
+  document.getElementById('pcName').textContent='▰ '+name;document.getElementById('pcDir').style.display=none?'none':'';document.getElementById('pcName').style.cssText=none?'display:block;margin-bottom:8px':'';
+  document.getElementById('pcMini').title=name+'（點選切換專案）';document.getElementById('crumbProject').textContent=name;
+}
+function switchProject(){
+  if(noProject()){history.replaceState(null,'',location.pathname);renderProject();toast('已切換到 ERP 系統專案');}else toast('切換專案');
+}
+// 多行輸入框：預設 3 行（rows），隨內容增高；視窗到達畫面高度後改在框內捲動
+function autoGrow(t){
+  t.style.height='';const rest=t.closest('.modal').offsetHeight-t.offsetHeight,border=t.offsetHeight-t.clientHeight;
+  t.style.height=Math.min(Math.max(t.offsetHeight,t.scrollHeight+border),innerHeight-rest)+'px';
 }
 let toastTimer;
 function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),1800);}
@@ -75,5 +90,5 @@ function takePw(conn,id){
 }
 const loadStore=()=>{try{return JSON.parse(localStorage.getItem('dsm.saved')||'[]');}catch(e){return [];}};
 const putStore=v=>localStorage.setItem('dsm.saved',JSON.stringify(v));
-renderShell();
+renderShell();renderProject();window.addEventListener('hashchange',renderProject);
 if(localStorage.getItem('dsm.sb')==='1'){document.querySelector('.app').classList.add('sb-collapsed');document.getElementById('sbIcon').textContent='»';}

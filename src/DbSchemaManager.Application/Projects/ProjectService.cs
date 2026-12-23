@@ -7,6 +7,7 @@ public sealed class ProjectService
     private readonly ISettingsStore _store;
     private readonly IFolderCreator _folders;
     private readonly AppSettings _settings;
+    private Guid? _currentProjectId;
 
     public ProjectService(ISettingsStore store, IFolderCreator folders)
     {
@@ -17,8 +18,9 @@ public sealed class ProjectService
 
     public IReadOnlyList<ProjectSettings> Projects => _settings.Projects;
 
+    /// <summary>只在工具開著期間記住，不存進設定檔；開啟工具時為 null。</summary>
     public ProjectSettings? CurrentProject =>
-        _settings.Projects.FirstOrDefault(p => p.Id == _settings.CurrentProjectId);
+        _settings.Projects.FirstOrDefault(p => p.Id == _currentProjectId);
 
     public bool SidebarCollapsed => _settings.SidebarCollapsed;
 
@@ -31,7 +33,7 @@ public sealed class ProjectService
     {
         var project = new ProjectSettings { Name = RequireName(name), YamlFolder = PrepareFolder(yamlFolder) };
         _settings.Projects.Add(project);
-        _settings.CurrentProjectId = project.Id;
+        _currentProjectId = project.Id;
         Save();
         return project;
     }
@@ -48,19 +50,15 @@ public sealed class ProjectService
     public void DeleteProject(Guid projectId)
     {
         _settings.Projects.Remove(GetProject(projectId));
-        if (_settings.CurrentProjectId == projectId)
+        if (_currentProjectId == projectId)
         {
-            _settings.CurrentProjectId = _settings.Projects.FirstOrDefault()?.Id;
+            _currentProjectId = _settings.Projects.FirstOrDefault()?.Id;
         }
 
         Save();
     }
 
-    public void SwitchProject(Guid projectId)
-    {
-        _settings.CurrentProjectId = GetProject(projectId).Id;
-        Save();
-    }
+    public void SwitchProject(Guid projectId) => _currentProjectId = GetProject(projectId).Id;
 
     public void SaveConnection(Guid projectId, ConnectionSettings connection)
     {

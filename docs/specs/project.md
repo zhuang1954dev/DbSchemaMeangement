@@ -37,12 +37,21 @@
 
 - 資料庫類型為 Oracle 時，多一個「連線方式」選項：Service Name（預設）或 SID，第三個欄位的名稱跟著顯示「Service Name」或「SID」。切換成其他資料庫類型時不顯示，也不儲存這個選項。
 - 資料庫類型為 SQL Server 時，多一個「信任伺服器憑證」勾選框，預設不勾選；勾選後連線時不驗證伺服器憑證（用於自簽憑證的 SQL Server）。切換成其他資料庫類型時不顯示，也不儲存這個選項。
-- 專案清單、連線設定、目前專案、側邊欄收合狀態、文字大小存在使用者電腦的設定檔（Windows 為 `%APPDATA%\DbSchemaManager\settings.json`），不寫進 YAML 資料夾。
+- 每次開啟工具都不選專案，專案卡片與上方列顯示「尚未選擇專案」；由使用者按「切換專案」選擇，選擇的專案只在工具開著期間有效。
+- 專案清單、連線設定、側邊欄收合狀態、文字大小存在使用者電腦的設定檔（Windows 為 `%APPDATA%\DbSchemaManager\settings.json`），不寫進 YAML 資料夾。
 - 連線設定沒有密碼欄位，設定檔內不存密碼。
 - YAML 資料夾還沒有 schema 時，專案設定頁顯示「基準版 YAML」區塊：「YAML 資料夾還沒有 schema。」與「從資料庫建立基準版 YAML」；已經有 schema 時不顯示這個區塊。
 - 專案設定頁「Git」區塊的「Git Repository」顯示自動偵測的結果（依已儲存的 YAML 資料夾）：在 repo 內為「<repo 根目錄>（YAML：<相對路徑>）」，例如「D:\Projects\ERP\Schema（YAML：.）」；不在 repo 內為「YAML 資料夾不在 git repo 內」。
 - 「git init 並 commit」只在 YAML 資料夾不在 git repo 內時顯示；YAML 資料夾還沒有 schema 時停用，旁邊說明「YAML 資料夾還沒有 schema，請先建立基準版 YAML」。
 - 比對來源可從目前專案的連線、YAML 資料夾中挑選，也可臨時指定連線或任意 YAML 資料夾；臨時指定的連線不存進專案。細節見 [schema-compare.md](schema-compare.md)。
+
+#### 情境：開啟 YAML 資料夾
+- 前提：在專案設定頁，YAML 資料夾欄位填了路徑，例如 `D:\Projects\ERP\Schema`。欄位留白時「開啟資料夾」不能按。
+- 操作：按「瀏覽…」旁的「開啟資料夾」。
+- 結果：
+  - 用系統的檔案總管開啟欄位中的路徑，不必先儲存設定。
+  - 資料夾不存在時顯示「YAML 資料夾不存在：<路徑>」，不建立資料夾。
+  - 系統無法開啟時顯示「無法開啟資料夾：<路徑>」。
 
 #### 情境：刪除專案
 - 前提：在專案設定頁。
@@ -61,7 +70,7 @@
 
 #### 情境：git init 並 commit
 - 前提：YAML 資料夾不在 git repo 內，且已經有 schema。
-- 操作：按「git init 並 commit」，在視窗確認 Commit Message（預設「建立 schema YAML」，留白時不能送出），按「git init 並 commit」。
+- 操作：按「git init 並 commit」，在視窗確認 Commit Message（多行輸入框，按 Enter 換行、不會送出；預設高度 3 行，隨輸入內容增高，視窗到達螢幕高度後改在框內捲動；預設「建立 schema YAML」，留白時不能送出），按「git init 並 commit」。
 - 結果：在 YAML 資料夾執行 `git init`，commit 資料夾內所有檔案，Git Repository 改為 YAML 資料夾，例如「D:\Projects\ERP\Schema（YAML：.）」，按鈕消失。執行失敗時（例如電腦沒有安裝 git）視窗不關閉，顯示錯誤訊息。
 
 #### 情境：刪除連線

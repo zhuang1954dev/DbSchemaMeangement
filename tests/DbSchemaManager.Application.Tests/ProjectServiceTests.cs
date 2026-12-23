@@ -111,6 +111,18 @@ public class ProjectServiceTests
     }
 
     [Fact]
+    public void Reopening_selects_no_project()
+    {
+        var store = new MemoryStore();
+        new ProjectService(store, new FakeFolders()).CreateProject("A", "");
+
+        var reopened = new ProjectService(store, new FakeFolders());
+
+        Assert.Single(reopened.Projects);
+        Assert.Null(reopened.CurrentProject);
+    }
+
+    [Fact]
     public void UpdateProject_changes_name_and_folder()
     {
         var service = new ProjectService(new MemoryStore(), new FakeFolders());

@@ -17,6 +17,10 @@ public interface IDialogService
     /// <returns>使用者取消時為 null。</returns>
     Task<string?> PickFolderAsync(string? currentPath);
 
+    /// <summary>用系統的檔案總管開啟資料夾。</summary>
+    /// <returns>系統無法開啟時為 false。</returns>
+    Task<bool> OpenFolderAsync(string path);
+
     /// <returns>使用者按「產生檔案」時為 true。</returns>
     Task<bool> ShowSqlFileAsync(ViewModels.SqlFileDialogViewModel dialog);
 
