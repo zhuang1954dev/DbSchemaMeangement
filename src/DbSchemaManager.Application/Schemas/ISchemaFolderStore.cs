@@ -10,6 +10,7 @@ public interface ISchemaFolderStore
     /// 把 schema 寫入資料夾：每個物件一個 YAML 檔；schema 已沒有的物件，對應的 YAML 檔會被移除。
     /// 資料夾不存在時建立。
     /// </summary>
+    /// <exception cref="InvalidOperationException">有名稱只差大小寫的物件；不寫入任何檔案。</exception>
     void Write(string folder, DatabaseSchema schema);
 
     /// <summary>讀取資料夾裡的 schema；資料夾沒有 database.yaml（例如空資料夾）時回傳 null。</summary>

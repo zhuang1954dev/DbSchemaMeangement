@@ -25,8 +25,11 @@ const restoreScript=list=>[...list].reverse().map(restoreOf).join('\n');
 const DIR={Table:'tables',View:'views',Procedure:'procedures',Function:'functions',Trigger:'triggers',Type:'types'};
 const FST={'新增':['Added','ready'],'刪除':['Deleted','risk'],'修改':['Modified','']};
 const fileOf=d=>DIR[d.obj]+'/'+d.name+'.yaml';
+// compare.html#case 示範收集的 ORDERS 與 YAML 資料夾現有的 Orders 只差大小寫
+const caseDemo=()=>location.hash==='#case';
+const caseRow=()=>caseDemo()?'<tr><td>tables/ORDERS.yaml<br>tables/Orders.yaml</td><td style="color:var(--yellow)">選擇保留一個</td></tr>':'';
 const fileTable=sel=>'<table style="margin-top:12px"><thead><tr><th>檔案</th><th>狀態</th></tr></thead><tbody>'+
-  sel.map(d=>`<tr><td>${fileOf(d)}</td><td class="${FST[d.kind][1]}" style="${FST[d.kind][1]?'':'color:var(--yellow)'}">${FST[d.kind][0]}</td></tr>`).join('')+'</tbody></table>';
+  sel.map(d=>`<tr><td>${fileOf(d)}</td><td class="${FST[d.kind][1]}" style="${FST[d.kind][1]?'':'color:var(--yellow)'}">${FST[d.kind][0]}</td></tr>`).join('')+caseRow()+'</tbody></table>';
 const ACT={
   sql:{title:'產生 SQL 檔案',label:'資料庫類型',go:'產生檔案',
        opts:()=>['SQL Server','PostgreSQL','MySQL / MariaDB','Oracle'],
@@ -61,7 +64,7 @@ function openAction(k){
   if(isDirty()){toast('請先暫存收集清單');return;}
   act=k;const a=ACT[k];
   document.getElementById('actTitle').textContent=a.title;
-  document.getElementById('actDesc').innerHTML=a.desc(selected().length);
+  document.getElementById('actDesc').innerHTML=a.desc(selected().length+(caseDemo()&&(k==='apply'||k==='commit')?1:0));
   document.getElementById('actTargetLabel').textContent=a.label;
   // 預設帶入比對兩端中類型相符的一方
   const opts=a.opts(),pre=[srcOf('B').val,srcOf('A').val].find(v=>opts.includes(v));
@@ -79,13 +82,17 @@ function actChanged(){
 function checkConfirm(){const t=document.getElementById('actTarget').value;document.getElementById('actGo').disabled=blockedExec(t)||(!PW.has(connName(t))&&!document.getElementById('actPwIn')?.value)||document.getElementById('cfInput').value.trim()!==document.getElementById('actTarget').value.split(' · ')[0];}
 function closeAction(){document.getElementById('actBg').classList.remove('show');}
 function runAction(){
+  if(caseDemo()&&(act==='apply'||act==='commit')){askKeep([{type:'Table',options:[{name:'ORDERS',from:'收集清單',cols:{ID:'NUMBER(10) NOT NULL',ORDER_DATE:'DATE NOT NULL',TOTAL:'NUMBER(18,4)',REMARK:'NVARCHAR2(200)','Primary Key':'PK_ORDERS (ID)','Index IX_ORDERS_DATE':'(ORDER_DATE)'}},{name:'Orders',from:'YAML 資料夾現有',cols:{ID:'NUMBER(10) NOT NULL',ORDER_DATE:'DATE NOT NULL',TOTAL:'NUMBER(18,2)',STATUS:'VARCHAR2(10)','Primary Key':'PK_ORDERS_2 (ID)'}}]}],picked=>finishAction(picked[0]));return;}
+  finishAction();
+}
+function finishAction(kept){
   const t=document.getElementById('actTarget').value,n=selected().length;
   if(act==='exec'&&badPw(connName(t),'actPw')){closeAction();showResult(ACT[act].title+' 結果','<span class="ng">無法執行</span>','<div class="notice red">登入失敗：密碼錯誤</div>');return;}
   if(act==='exec')takePw(connName(t),'actPw');
   closeAction();
   if(act==='exec')return execute(t,!NO_TX_DDL(t));
   const msg={sql:sqlMode==='single'?`已產生 1 個 SQL 檔案（${t}，${n} 段）`:`已產生 ${n} 個 SQL 檔案（${t}）`,apply:`已套用 ${n} 個檔案到 YAML`,commit:`已套用並 commit ${n} 個檔案`}[act];
-  showResult(ACT[act].title+' 結果',`<span class="ok">完成 ${n}</span>`+(act==='commit'?'　<span class="muted">commit 4f57326</span>':''),selected().map(d=>`<div class="result-row"><span class="ok">✓</span><code>${act==='sql'?d.name:fileOf(d)}</code></div>`).join(''));
+  showResult(ACT[act].title+' 結果',`<span class="ok">完成 ${n+(kept==='ORDERS'?2:0)}</span>`+(act==='commit'?'　<span class="muted">commit 4f57326</span>':''),selected().map(d=>`<div class="result-row"><span class="ok">✓</span><code>${act==='sql'?d.name:fileOf(d)}</code></div>`).join('')+(kept==='ORDERS'?['tables/Orders.yaml','tables/ORDERS.yaml'].map(f=>`<div class="result-row"><span class="ok">✓</span><code>${f}</code></div>`).join(''):''));
   toast(msg);
 }
 function showResult(title,sum,body){

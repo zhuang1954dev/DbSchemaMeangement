@@ -3,6 +3,7 @@ using Avalonia.Input.Platform;
 using Avalonia.Platform.Storage;
 using DbSchemaManager.Desktop.ViewModels;
 using DbSchemaManager.Desktop.Views.Dialogs;
+using DbSchemaManager.Domain.Compare;
 
 namespace DbSchemaManager.Desktop.Services;
 
@@ -30,6 +31,17 @@ public sealed class DialogService(Func<Window> owner) : IDialogService
 
     public Task<bool> ShowYamlApplyAsync(YamlApplyDialogViewModel dialog) =>
         new YamlApplyDialog { DataContext = dialog }.ShowDialog<bool>(owner());
+
+    public async Task<IReadOnlyList<SchemaObjectKey>?> AskKeepAsync(KeepObjectsDialogViewModel dialog)
+    {
+        var top = owner();
+        while (top.OwnedWindows.LastOrDefault(w => w.IsDialog) is { } child)
+        {
+            top = child;
+        }
+
+        return await new KeepObjectsDialog { DataContext = dialog }.ShowDialog<bool>(top) ? dialog.Kept : null;
+    }
 
     public Task ShowSqlPreviewAsync(SqlPreviewDialogViewModel dialog) =>
         new SqlPreviewDialog { DataContext = dialog }.ShowDialog(owner());

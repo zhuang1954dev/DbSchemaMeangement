@@ -1,0 +1,154 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:DbSchemaManager.Desktop.ViewModels"
+        xmlns:ctl="using:DbSchemaManager.Desktop.Controls"
+        x:Class="DbSchemaManager.Desktop.Views.Dialogs.KeepObjectsDialog"
+        x:DataType="vm:KeepObjectsDialogViewModel"
+        Title="選擇要保留的物件" Width="900" SizeToContent="Height" CanResize="False"
+        WindowStartupLocation="CenterOwner" Background="White">
+  <Window.Resources>
+    <SolidColorBrush x:Key="GridLineBrush" Color="#dcd9d1" />
+    <FontFamily x:Key="MonoFont">Cascadia Mono, Consolas, Menlo, DejaVu Sans Mono, monospace</FontFamily>
+    <!-- 欄位標題：選擇保留這一欄的物件 -->
+    <DataTemplate x:Key="OptionHeader" x:DataType="vm:KeepOption">
+      <RadioButton IsChecked="{Binding IsPicked, Mode=OneWay}" Command="{Binding PickCommand}" FontSize="{DynamicResource Fs12}"
+                   MinHeight="0" VerticalAlignment="Center">
+        <StackPanel Orientation="Horizontal">
+          <TextBlock Text="{Binding Label}" />
+          <TextBlock Classes="muted" Text="{Binding Origin}" />
+        </StackPanel>
+      </RadioButton>
+    </DataTemplate>
+  </Window.Resources>
+  <Window.Styles>
+    <!-- 每一格高度固定，讓各欄的列對齊 -->
+    <Style Selector="Border.cell">
+      <Setter Property="Height" Value="28" />
+      <Setter Property="BorderBrush" Value="{StaticResource GridLineBrush}" />
+      <Setter Property="BorderThickness" Value="0,0,1,1" />
+      <Setter Property="Padding" Value="8,0" />
+    </Style>
+    <Style Selector="Border.cell.head">
+      <Setter Property="Height" Value="34" />
+      <Setter Property="Background" Value="#f7f6f2" />
+    </Style>
+    <Style Selector="Border.cell > TextBlock, Border.cell > SelectableTextBlock">
+      <Setter Property="FontSize" Value="{DynamicResource Fs12}" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Button.group">
+      <Setter Property="Padding" Value="28,5,10,5" />
+      <Setter Property="CornerRadius" Value="0" />
+      <Setter Property="FontSize" Value="{DynamicResource Fs13}" />
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    </Style>
+    <Style Selector="Button.group.sel /template/ ContentPresenter">
+      <Setter Property="Background" Value="#e8eef9" />
+    </Style>
+  </Window.Styles>
+  <StackPanel Margin="22">
+    <TextBlock Text="選擇要保留的物件" FontSize="{DynamicResource Fs16}" FontWeight="SemiBold" Margin="0,0,0,14" />
+    <TextBlock Classes="muted" Text="以下物件的名稱只差大小寫，YAML 資料夾只能保留其中一個。沒有選擇的物件不會存到 YAML。" />
+    <Border BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="8" ClipToBounds="True" Height="380" Margin="0,14,0,0">
+      <Grid ColumnDefinitions="220,*">
+        <Border BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,1,0">
+          <ScrollViewer>
+            <ItemsControl ItemsSource="{Binding Groups}" Margin="0,6">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:KeepGroup">
+                  <StackPanel>
+                    <TextBlock Text="{Binding Heading}" IsVisible="{Binding HasHeading}" FontWeight="SemiBold"
+                               FontSize="{DynamicResource Fs13}" Margin="10,5" />
+                    <Button Classes="flat group" Classes.sel="{Binding IsSelected}" Command="{Binding SelectCommand}">
+                      <DockPanel>
+                        <TextBlock DockPanel.Dock="Right" Text="✓" Classes="ok" IsVisible="{Binding IsDone}" Margin="6,0,0,0" />
+                        <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Name}" />
+                      </DockPanel>
+                    </Button>
+                  </StackPanel>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </ScrollViewer>
+        </Border>
+        <DockPanel Grid.Column="1">
+          <Border DockPanel.Dock="Top" Padding="14,10" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1">
+            <SelectableTextBlock Text="{Binding Selected.Title}" FontWeight="SemiBold" FontSize="{DynamicResource Fs14}" />
+          </Border>
+          <Panel>
+            <!-- table：欄位名稱一欄，每個物件一欄 -->
+            <ScrollViewer HorizontalScrollBarVisibility="Auto" IsVisible="{Binding Selected.IsTable}">
+              <Border BorderBrush="{StaticResource GridLineBrush}" BorderThickness="1,1,0,0" Margin="14,12" VerticalAlignment="Top">
+                <Grid ColumnDefinitions="Auto,*">
+                  <StackPanel MinWidth="100">
+                    <Border Classes="cell head"><TextBlock Classes="muted" Text="欄位" /></Border>
+                    <ItemsControl ItemsSource="{Binding Selected.RowNames}">
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:KeepCell">
+                          <Border Classes="cell" Background="{Binding Background}"><SelectableTextBlock Text="{Binding Text}" /></Border>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                  </StackPanel>
+                  <ItemsControl Grid.Column="1" ItemsSource="{Binding Selected.Options}">
+                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Rows="1" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="vm:KeepOption">
+                        <StackPanel>
+                          <Border Classes="cell head"><ContentControl Content="{Binding}" ContentTemplate="{StaticResource OptionHeader}" /></Border>
+                          <ItemsControl ItemsSource="{Binding Cells}">
+                            <ItemsControl.ItemTemplate>
+                              <DataTemplate x:DataType="vm:KeepCell">
+                                <Border Classes="cell" Background="{Binding Background}">
+                                  <SelectableTextBlock Text="{Binding Text}" FontFamily="{StaticResource MonoFont}" />
+                                </Border>
+                              </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                          </ItemsControl>
+                        </StackPanel>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </Grid>
+              </Border>
+            </ScrollViewer>
+            <!-- 程式物件：每個物件一窗定義，互相同步捲動 -->
+            <ItemsControl x:Name="Panes" ItemsSource="{Binding Selected.Options}" IsVisible="{Binding !Selected.IsTable}" Margin="9,12">
+              <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Rows="1" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:KeepOption">
+                  <DockPanel Margin="5,0">
+                    <ContentControl DockPanel.Dock="Top" Margin="0,0,0,6" Content="{Binding}" ContentTemplate="{StaticResource OptionHeader}" />
+                    <Border BorderBrush="{StaticResource GridLineBrush}" BorderThickness="1">
+                      <ScrollViewer HorizontalScrollBarVisibility="Auto">
+                        <ItemsControl ItemsSource="{Binding Lines}" Margin="0,4">
+                          <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:KeepLine">
+                              <Border Height="18" Background="{Binding Background}">
+                                <StackPanel Orientation="Horizontal">
+                                  <TextBlock Text="{Binding Number}" Classes="muted" TextAlignment="Right" Width="30" VerticalAlignment="Center" Margin="0,0,10,0" />
+                                  <ctl:SegmentedText Segments="{Binding Segments}" HighlightBrush="{Binding Highlight}" VerticalAlignment="Center" />
+                                </StackPanel>
+                              </Border>
+                            </DataTemplate>
+                          </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                      </ScrollViewer>
+                    </Border>
+                  </DockPanel>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </Panel>
+        </DockPanel>
+      </Grid>
+    </Border>
+    <DockPanel Margin="0,18,0,0">
+      <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8">
+        <Button Content="取消" Click="OnCancel" IsCancel="True" />
+        <Button Classes="primary" Content="確定" Click="OnOk" IsDefault="True" IsEnabled="{Binding CanConfirm}" />
+      </StackPanel>
+      <TextBlock Classes="muted" Text="{Binding Progress}" VerticalAlignment="Center" />
+    </DockPanel>
+  </StackPanel>
+</Window>

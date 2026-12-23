@@ -174,7 +174,7 @@ public sealed partial class CollectionActionsViewModel : ObservableObject
             commit, items.Select(d => (d.ObjectKind, d.ObjectName)).Distinct().Count(),
             folders, folders.FirstOrDefault(f => f == preselect) ?? folders[0],
             $"依比對結果更新 schema（{_context.BaseName}）",
-            folder => _context.Yaml.Plan(folder, items, _context.Compare), _context.Dialogs);
+            (folder, kept) => _context.Yaml.Plan(folder, items, _context.Compare, kept), _context.Yaml.Paths, _context.Dialogs);
         if (!await _context.Dialogs.ShowYamlApplyAsync(dialog) || dialog.Plan is not { Error: null } plan)
         {
             return;
@@ -195,6 +195,10 @@ public sealed partial class CollectionActionsViewModel : ObservableObject
             else
             {
                 _context.Yaml.Apply(plan);
+                if (plan.Files.Count == 0)
+                {
+                    summary.Add(new("沒有異動的檔案", "muted"));
+                }
             }
 
             Summary = summary;

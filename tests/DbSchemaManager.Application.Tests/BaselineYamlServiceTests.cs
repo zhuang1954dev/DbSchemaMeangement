@@ -41,12 +41,43 @@ public class BaselineYamlServiceTests
     private BaselineYamlService Service(Func<string, DatabaseSchema>? read = null) =>
         new(new SchemaSourceLoader([new Reader(read ?? (_ => Db))], _folders, _passwords), _folders);
 
+    private static readonly Func<DatabaseSchema, IReadOnlyList<CaseConflict>, Task<IReadOnlyList<SchemaObjectKey>?>> NoConflict =
+        (_, _) => throw new InvalidOperationException("不應該要求選擇");
+
+    private static readonly DatabaseSchema CaseDb = new(DatabaseKind.SqlServer,
+        Tables: [new Table("dbo.Orders", []), new Table("dbo.ORDERS", []), new Table("dbo.Customer", [])]);
+
+    [Fact]
+    public async Task Names_differing_only_in_case_are_saved_after_choosing_one()
+    {
+        IReadOnlyList<CaseConflict>? asked = null;
+
+        await Service(_ => CaseDb).CreateAsync("yaml", SqlServer, "pw", (_, conflicts) =>
+        {
+            asked = conflicts;
+            return Task.FromResult<IReadOnlyList<SchemaObjectKey>?>([new(SchemaObjectKind.Table, "dbo.ORDERS")]);
+        });
+
+        Assert.Equal(["dbo.ORDERS", "dbo.Orders"], Assert.Single(asked!).Names);
+        Assert.Equal(["dbo.ORDERS", "dbo.Customer"], _folders.Schemas["yaml"].Tables.Select(t => t.Name));
+    }
+
+    [Fact]
+    public async Task Cancelling_the_choice_writes_nothing()
+    {
+        var schema = await Service(_ => CaseDb).CreateAsync("yaml", SqlServer, "pw",
+            (_, _) => Task.FromResult<IReadOnlyList<SchemaObjectKey>?>(null));
+
+        Assert.Null(schema);
+        Assert.Empty(_folders.Schemas);
+    }
+
     [Fact]
     public async Task Writes_the_database_schema_to_the_empty_folder_and_remembers_the_password()
     {
         var service = Service();
 
-        var schema = await service.CreateAsync("yaml", SqlServer, "pw");
+        var schema = await service.CreateAsync("yaml", SqlServer, "pw", NoConflict);
 
         Assert.Same(Db, schema);
         Assert.Same(Db, _folders.Schemas["yaml"]);
@@ -59,7 +90,7 @@ public class BaselineYamlServiceTests
         var existing = new DatabaseSchema(DatabaseKind.SqlServer);
         _folders.Schemas["yaml"] = existing;
 
-        await Assert.ThrowsAsync<InvalidOperationException>(() => Service().CreateAsync("yaml", SqlServer, "pw"));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => Service().CreateAsync("yaml", SqlServer, "pw", NoConflict));
         Assert.Same(existing, _folders.Schemas["yaml"]);
     }
 
@@ -68,7 +99,7 @@ public class BaselineYamlServiceTests
     {
         var postgres = SqlServer with { Kind = DatabaseKind.PostgreSql };
 
-        var ex = await Assert.ThrowsAsync<NotSupportedException>(() => Service().CreateAsync("yaml", postgres, "pw"));
+        var ex = await Assert.ThrowsAsync<NotSupportedException>(() => Service().CreateAsync("yaml", postgres, "pw", NoConflict));
 
         Assert.Equal("尚未支援讀取這種資料庫的 schema", ex.Message);
         Assert.Empty(_folders.Schemas);
@@ -79,7 +110,7 @@ public class BaselineYamlServiceTests
     {
         var service = Service(_ => throw new InvalidOperationException("Login failed"));
 
-        await Assert.ThrowsAsync<InvalidOperationException>(() => service.CreateAsync("yaml", SqlServer, "bad"));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => service.CreateAsync("yaml", SqlServer, "bad", NoConflict));
 
         Assert.Empty(_folders.Schemas);
         Assert.True(service.NeedsPassword(SqlServer));

@@ -41,6 +41,14 @@
 - 操作：看「對收集清單執行」。
 - 結果：顯示「收集清單尚未暫存，請先按「暫存清單」。」，所有功能停用；暫存後提示消失，功能可以按。收集清單是空的時功能也停用。
 
+#### 情境：套用後有名稱只差大小寫的物件
+- 前提：收集清單有新增的 table `ORDERS`，YAML 資料夾已有 `Orders`。
+- 操作：套用到 YAML。
+- 結果：檔案清單把 `tables/ORDERS.yaml` 與 `tables/Orders.yaml` 列在同一列，狀態為「選擇保留一個」（黃色）。按「套用」後開啟「選擇要保留的物件」視窗（見 [schema-file.md](schema-file.md)），欄位標題另外標明「（收集清單）」或「（YAML 資料夾現有）」。
+  - 選擇 `ORDERS`：刪除 `tables/Orders.yaml`，建立 `tables/ORDERS.yaml`，兩個檔案都列在結果面板。
+  - 選擇 `Orders`：`ORDERS` 不寫入，`tables/Orders.yaml` 不變；沒有其他異動時，結果面板顯示「沒有異動的檔案」。
+  - 按「取消」：回到「套用到 YAML」視窗，不寫入任何檔案。
+
 #### 情境：套用到空的 YAML 資料夾
 - 前提：選擇的資料夾不存在或沒有 schema。
 - 操作：套用到 YAML。

@@ -149,6 +149,30 @@ public sealed class YamlSchemaFolderStoreTests : IDisposable
         Assert.Equal("a/b:c", Assert.Single(_store.Read(_root)!.Tables).Name);
     }
 
+    private static DatabaseSchema Tables(params string[] names) =>
+        new(DatabaseKind.Oracle, Tables: names.Select(n => new Table(n, [])).ToList());
+
+    [Fact]
+    public void Names_differing_only_in_case_are_refused_and_nothing_is_written()
+    {
+        _store.Write(_root, Tables("Orders"));
+
+        var ex = Assert.Throws<InvalidOperationException>(() => _store.Write(_root, Tables("Orders", "ORDERS")));
+
+        Assert.Equal("名稱只差大小寫的物件只能保留一個：ORDERS、Orders", ex.Message);
+        Assert.Equal("Orders", Assert.Single(_store.Read(_root)!.Tables).Name);
+    }
+
+    [Fact]
+    public void Changing_only_the_case_of_a_name_replaces_the_file()
+    {
+        _store.Write(_root, Tables("Orders"));
+        _store.Write(_root, Tables("ORDERS"));
+
+        Assert.Equal(["ORDERS.yaml"], Directory.GetFiles(Path.Combine(_root, "tables")).Select(Path.GetFileName));
+        Assert.Equal("ORDERS", Assert.Single(_store.Read(_root)!.Tables).Name);
+    }
+
     private static DatabaseSchema WithDescription(string? description) => new(DatabaseKind.SqlServer,
         Tables: [new Table("dbo.T", [new Column("Email", new ColumnType("int", GenericType.Int), false, description)])]);
 

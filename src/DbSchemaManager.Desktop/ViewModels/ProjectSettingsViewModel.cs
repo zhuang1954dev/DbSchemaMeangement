@@ -107,7 +107,7 @@ public sealed partial class ProjectSettingsViewModel : PageViewModel
         }
 
         var project = _projects.Projects.First(p => p.Id == _projectId);
-        if (await _dialogs.ShowBaselineYamlAsync(new BaselineYamlDialogViewModel(_baseline, project)))
+        if (await _dialogs.ShowBaselineYamlAsync(new BaselineYamlDialogViewModel(_baseline, project, _dialogs)))
         {
             await RefreshFolderAsync();
         }

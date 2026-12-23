@@ -138,7 +138,7 @@ public sealed class DiffDetails(DatabaseSchema baseSchema, DatabaseSchema target
         return new TableOutlineDetail(columns, others);
     }
 
-    private static string Describe(Column c)
+    internal static string Describe(Column c)
     {
         var type = c.DataType;
         var size = type.Length is { } l ? $"({l})"

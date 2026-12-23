@@ -18,6 +18,11 @@ public sealed class YamlSchemaFolderStore : ISchemaFolderStore
 
     public void Write(string folder, DatabaseSchema schema)
     {
+        if (CaseConflicts.Find(schema) is [var conflict, ..])
+        {
+            throw new InvalidOperationException($"名稱只差大小寫的物件只能保留一個：{string.Join("、", conflict.Names)}");
+        }
+
         Directory.CreateDirectory(folder);
         File.WriteAllText(Path.Combine(folder, DatabaseFile), SchemaYaml.Serializer.Serialize(new DatabaseDto { DbKind = SchemaYaml.CamelCase(schema.Kind) }));
 
@@ -67,7 +72,8 @@ public sealed class YamlSchemaFolderStore : ISchemaFolderStore
     private static void WriteObjects(string folder, string dirName, IEnumerable<(string Name, object Dto)> objects)
     {
         var dir = Path.Combine(folder, dirName);
-        var wanted = new Dictionary<string, object>(StringComparer.OrdinalIgnoreCase);
+        // 區分大小寫：物件名稱只改大小寫時，先刪除舊檔名的檔案再寫入
+        var wanted = new Dictionary<string, object>(StringComparer.Ordinal);
         foreach (var (name, dto) in objects)
         {
             wanted[EncodeFileName(name) + ".yaml"] = dto;
