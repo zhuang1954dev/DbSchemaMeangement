@@ -1,6 +1,7 @@
 namespace DbSchemaManager.Domain.Schema;
 
-public sealed record Column(string Name, ColumnType DataType, bool IsNullable);
+/// <summary><see cref="Description"/> 是資料庫記錄的欄位描述；沒有描述時為 null。</summary>
+public sealed record Column(string Name, ColumnType DataType, bool IsNullable, string? Description = null);
 
 public sealed record PrimaryKey(string Name, IReadOnlyList<string> Columns);
 

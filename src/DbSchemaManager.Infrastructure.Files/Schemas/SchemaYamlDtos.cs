@@ -15,6 +15,7 @@ internal sealed class ColumnDto
     public int? Scale { get; set; }
     public bool? Unicode { get; set; }
     public bool Nullable { get; set; }
+    public string? Description { get; set; }
 }
 
 internal sealed class PrimaryKeyDto

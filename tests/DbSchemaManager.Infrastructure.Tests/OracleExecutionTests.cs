@@ -195,6 +195,17 @@ public class OracleExecutionTests
     }
 
     [OracleFact]
+    public async Task Column_descriptions_are_read()
+    {
+        await using var t = await OracleTestSchema.CreateAsync();
+        await t.ExecuteAsync(
+            "CREATE TABLE CUSTOMER (ID NUMBER(10) NOT NULL, EMAIL VARCHAR2(200))",
+            "COMMENT ON COLUMN CUSTOMER.EMAIL IS '客戶電子郵件'");
+
+        Assert.Equal([null, "客戶電子郵件"], (await t.ReadAsync()).Tables.Single().Columns.Select(c => c.Description));
+    }
+
+    [OracleFact]
     public async Task Restore_after_failure_returns_the_structure_to_before()
     {
         var (b, t, statements, _, before) = await PrepareAsync();

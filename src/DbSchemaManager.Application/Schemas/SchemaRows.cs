@@ -6,7 +6,8 @@ namespace DbSchemaManager.Application.Schemas;
 // Table 欄位是物件的完整名稱（例如 SQL Server 的 dbo.Customer）。
 
 public sealed record ColumnRow(
-    string Table, string Name, int Ordinal, string DbType, int? Length, int? Precision, int? Scale, bool IsNullable);
+    string Table, string Name, int Ordinal, string DbType, int? Length, int? Precision, int? Scale, bool IsNullable,
+    string? Description = null);
 
 public sealed record KeyColumnRow(string Table, string ConstraintName, int Ordinal, string Column);
 

@@ -149,6 +149,37 @@ public sealed class YamlSchemaFolderStoreTests : IDisposable
         Assert.Equal("a/b:c", Assert.Single(_store.Read(_root)!.Tables).Name);
     }
 
+    private static DatabaseSchema WithDescription(string? description) => new(DatabaseKind.SqlServer,
+        Tables: [new Table("dbo.T", [new Column("Email", new ColumnType("int", GenericType.Int), false, description)])]);
+
+    [Theory]
+    [InlineData("客戶電子郵件")]
+    [InlineData("第一行\n第二行")]
+    [InlineData("第一行\r\n第二行")]
+    [InlineData("\n  縮排開頭\n\n結尾換行\n")]
+    [InlineData("狀態: 0 # 停用")]
+    [InlineData(" 前後空白 ")]
+    [InlineData("null")]
+    [InlineData("~")]
+    [InlineData("123")]
+    [InlineData("it's \"quoted\"")]
+    public void Column_description_round_trips(string description)
+    {
+        _store.Write(_root, WithDescription(description));
+
+        Assert.Equal(description, _store.Read(_root)!.Tables.Single().Columns.Single().Description);
+    }
+
+    [Fact]
+    public void Column_description_is_written_only_when_present()
+    {
+        _store.Write(_root, WithDescription("客戶電子郵件"));
+        Assert.Contains("description: 客戶電子郵件", Snapshot(_root)[Path.Combine("tables", "dbo.T.yaml")]);
+
+        _store.Write(_root, WithDescription(null));
+        Assert.DoesNotContain("description", Snapshot(_root)[Path.Combine("tables", "dbo.T.yaml")]);
+    }
+
     [Fact]
     public void Yaml_contains_no_connection_information()
     {

@@ -45,6 +45,22 @@ public class SchemaAssemblerTests
     };
 
     [Fact]
+    public void Column_description_is_kept_and_empty_means_none()
+    {
+        var schema = SchemaAssembler.Build(DatabaseKind.Oracle, new SchemaRows
+        {
+            Columns =
+            [
+                new ColumnRow("ORDERS", "ID", 1, "NUMBER", 22, 9, 0, false, "訂單編號"),
+                new ColumnRow("ORDERS", "NOTE", 2, "CLOB", null, null, null, true, ""),
+                new ColumnRow("ORDERS", "CREATED", 3, "DATE", null, null, null, true),
+            ],
+        });
+
+        Assert.Equal(["訂單編號", null, null], schema.Tables.Single().Columns.Select(c => c.Description));
+    }
+
+    [Fact]
     public void Tables_and_columns_are_ordered_and_types_are_mapped()
     {
         var schema = SchemaAssembler.Build(DatabaseKind.SqlServer, SqlServerRows());

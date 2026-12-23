@@ -167,6 +167,19 @@ public class SqlServerExecutionTests
     }
 
     [SqlServerFact]
+    public async Task Column_descriptions_are_read()
+    {
+        await using var t = await SqlServerTestDatabase.CreateAsync();
+        await t.ExecuteAsync(
+            "CREATE TABLE dbo.Customer (Id int NOT NULL, Email nvarchar(200) NULL)",
+            "EXEC sys.sp_addextendedproperty N'MS_Description', N'客戶電子郵件', N'SCHEMA', N'dbo', N'TABLE', N'Customer', N'COLUMN', N'Email'",
+            "EXEC sys.sp_addextendedproperty N'MS_Description', N'客戶', N'SCHEMA', N'dbo', N'TABLE', N'Customer'",
+            "EXEC sys.sp_addextendedproperty N'Other', N'其他屬性', N'SCHEMA', N'dbo', N'TABLE', N'Customer', N'COLUMN', N'Id'");
+
+        Assert.Equal([null, "客戶電子郵件"], (await t.ReadAsync()).Tables.Single().Columns.Select(c => c.Description));
+    }
+
+    [SqlServerFact]
     public async Task Rollback_after_failure_restores_the_structure()
     {
         await using var t = await SqlServerTestDatabase.CreateAsync();

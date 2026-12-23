@@ -75,7 +75,8 @@ public static class SchemaAssembler
             columns.Select(c => new Column(
                 c.Name,
                 ColumnTypeMapper.Map(kind, c.DbType, c.Length, c.Precision, c.Scale),
-                c.IsNullable)).ToList(),
+                c.IsNullable,
+                string.IsNullOrEmpty(c.Description) ? null : c.Description)).ToList(),
             primaryKey,
             indexes,
             foreignKeys,
