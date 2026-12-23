@@ -18,6 +18,11 @@ public sealed class YamlSchemaFolderStore : ISchemaFolderStore
 
     public void Write(string folder, DatabaseSchema schema)
     {
+        if (CaseConflicts.Find(schema) is [var conflict, ..])
+        {
+            throw new InvalidOperationException($"名稱只差大小寫的物件只能保留一個：{string.Join("、", conflict.Names)}");
+        }
+
         Directory.CreateDirectory(folder);
         File.WriteAllText(Path.Combine(folder, DatabaseFile), SchemaYaml.Serializer.Serialize(new DatabaseDto { DbKind = SchemaYaml.CamelCase(schema.Kind) }));
 
@@ -50,7 +55,7 @@ public sealed class YamlSchemaFolderStore : ISchemaFolderStore
             Types: ReadObjects<DefinitionDto>(folder, TypesDir).Select(d => new UserType(d.Name, d.Definition)).ToList());
     }
 
-    public IReadOnlyDictionary<string, string> RelativePaths(SchemaObjectKind kind, IEnumerable<string> names)
+    public string RelativePath(SchemaObjectKind kind, string name)
     {
         var dir = kind switch
         {
@@ -61,19 +66,17 @@ public sealed class YamlSchemaFolderStore : ISchemaFolderStore
             SchemaObjectKind.Trigger => TriggersDir,
             _ => TypesDir,
         };
-        return FileNames(names).ToDictionary(p => p.Key, p => $"{dir}/{p.Value}", StringComparer.Ordinal);
+        return $"{dir}/{EncodeFileName(name)}.yaml";
     }
 
     private static void WriteObjects(string folder, string dirName, IEnumerable<(string Name, object Dto)> objects)
     {
         var dir = Path.Combine(folder, dirName);
-        var items = objects.ToList();
-        var fileNames = FileNames(items.Select(o => o.Name));
         // 區分大小寫：物件名稱只改大小寫時，先刪除舊檔名的檔案再寫入
         var wanted = new Dictionary<string, object>(StringComparer.Ordinal);
-        foreach (var (name, dto) in items)
+        foreach (var (name, dto) in objects)
         {
-            wanted[fileNames[name]] = dto;
+            wanted[EncodeFileName(name) + ".yaml"] = dto;
         }
 
         if (Directory.Exists(dir))
@@ -117,17 +120,6 @@ public sealed class YamlSchemaFolderStore : ISchemaFolderStore
             .Select(f => SchemaYaml.Deserializer.Deserialize<T>(File.ReadAllText(f)))
             .ToList();
     }
-
-    /// <summary>
-    /// 物件名稱對應的檔名。Windows 的檔名不分大小寫，所以只差大小寫的名稱依字元順序排列，
-    /// 第二個起在檔名後面加上 %2、%3…；名稱本身的 % 一律編成 %25，不會和編號重複。
-    /// </summary>
-    private static Dictionary<string, string> FileNames(IEnumerable<string> names) =>
-        names.Distinct(StringComparer.Ordinal)
-            .GroupBy(EncodeFileName, StringComparer.OrdinalIgnoreCase)
-            .SelectMany(g => g.Order(StringComparer.Ordinal)
-                .Select((name, i) => (name, File: EncodeFileName(name) + (i == 0 ? "" : $"%{i + 1}") + ".yaml")))
-            .ToDictionary(p => p.name, p => p.File, StringComparer.Ordinal);
 
     /// <summary>把檔名不能用的字元與 % 編成 %XX，確保不同的物件名稱對應不同的檔名。</summary>
     private static string EncodeFileName(string name)

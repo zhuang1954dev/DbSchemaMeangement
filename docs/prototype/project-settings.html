@@ -84,7 +84,7 @@
 </div>
 <script src="common.js"></script>
 <script>
-const state=()=>location.hash==='#empty'?'empty':location.hash==='#norepo'?'norepo':'repo';
+const state=()=>['#empty','#case'].includes(location.hash)?'empty':location.hash==='#norepo'?'norepo':'repo';
 function render(){
   const s=state();
   document.getElementById('basePanel').style.display=s==='empty'?'':'none';
@@ -106,6 +106,11 @@ function createBase(){
   if(!takePw(conn,'basePw')){toast('請輸入 '+conn+' 的密碼');return;}
   // 連線失敗、密碼錯誤或還不能讀取的資料庫：以 PostgreSQL、MySQL 示範
   if(/PostgreSQL|MySQL/.test(v)){err.textContent='尚未支援讀取這種資料庫的 schema';err.style.display='';return;}
+  // project-settings.html#case 示範資料庫有名稱只差大小寫的物件
+  if(location.hash==='#case'){askKeep([{type:'Table',options:[{name:'ORDERS',cols:{ID:'NUMBER(10) NOT NULL',ORDER_DATE:'DATE NOT NULL',TOTAL:'NUMBER(18,4)',REMARK:'NVARCHAR2(200)','Primary Key':'PK_ORDERS (ID)','Index IX_ORDERS_DATE':'(ORDER_DATE)'}},{name:'Orders',cols:{ID:'NUMBER(10) NOT NULL',ORDER_DATE:'DATE NOT NULL',TOTAL:'NUMBER(18,2)',STATUS:'VARCHAR2(10)','Primary Key':'PK_ORDERS_2 (ID)'}}]},{type:'View',options:[{name:'V_CUSTOMER',def:['SELECT ID, NAME, EMAIL','FROM CUSTOMER']},{name:'v_Customer',def:['SELECT ID, NAME','FROM CUSTOMER']}]}],()=>finishBase(conn));return;}
+  finishBase(conn);
+}
+function finishBase(conn){
   document.getElementById('baseBg').classList.remove('show');
   history.replaceState(null,'','#norepo');render();
   toast('已從 '+conn+' 建立基準版 YAML（24 個 table、8 個 view…）');

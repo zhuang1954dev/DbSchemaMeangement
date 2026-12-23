@@ -1,9 +1,6 @@
-using DbSchemaManager.Application.Collections;
-using DbSchemaManager.Application.Compare;
-using DbSchemaManager.Domain;
 using DbSchemaManager.Domain.Compare;
+using DbSchemaManager.Domain;
 using DbSchemaManager.Domain.Schema;
-using DbSchemaManager.Infrastructure.Git;
 using DbSchemaManager.Infrastructure.Files.Schemas;
 
 namespace DbSchemaManager.Infrastructure.Tests;
@@ -98,7 +95,7 @@ public sealed class YamlSchemaFolderStoreTests : IDisposable
     {
         _store.Write(_root, Sample());
 
-        var path = _store.RelativePaths(SchemaObjectKind.View, ["dbo.vCustomer"])["dbo.vCustomer"];
+        var path = _store.RelativePath(SchemaObjectKind.View, "dbo.vCustomer");
 
         Assert.Equal("views/dbo.vCustomer.yaml", path);
         Assert.True(File.Exists(Path.Combine(_root, path)));
@@ -152,27 +149,18 @@ public sealed class YamlSchemaFolderStoreTests : IDisposable
         Assert.Equal("a/b:c", Assert.Single(_store.Read(_root)!.Tables).Name);
     }
 
-    [Fact]
-    public void Object_names_differing_only_in_case_round_trip()
-    {
-        _store.Write(_root, new DatabaseSchema(DatabaseKind.Oracle, Tables: [new Table("Orders", []), new Table("ORDERS", [])]));
-
-        Assert.Equal(["ORDERS", "Orders"], _store.Read(_root)!.Tables.Select(t => t.Name).Order(StringComparer.Ordinal));
-    }
-
     private static DatabaseSchema Tables(params string[] names) =>
         new(DatabaseKind.Oracle, Tables: names.Select(n => new Table(n, [])).ToList());
 
-    private string[] TableFiles() =>
-        Directory.GetFiles(Path.Combine(_root, "tables")).Select(f => Path.GetFileName(f)!).Order(StringComparer.Ordinal).ToArray();
-
     [Fact]
-    public void Object_names_differing_only_in_case_get_numbered_files()
+    public void Names_differing_only_in_case_are_refused_and_nothing_is_written()
     {
-        _store.Write(_root, Tables("Orders", "ORDERS", "orders", "Orders%2"));
+        _store.Write(_root, Tables("Orders"));
 
-        Assert.Equal(["ORDERS.yaml", "Orders%2.yaml", "Orders%252.yaml", "orders%3.yaml"], TableFiles());
-        Assert.Equal(4, _store.Read(_root)!.Tables.Count);
+        var ex = Assert.Throws<InvalidOperationException>(() => _store.Write(_root, Tables("Orders", "ORDERS")));
+
+        Assert.Equal("名稱只差大小寫的物件只能保留一個：ORDERS、Orders", ex.Message);
+        Assert.Equal("Orders", Assert.Single(_store.Read(_root)!.Tables).Name);
     }
 
     [Fact]
@@ -181,30 +169,8 @@ public sealed class YamlSchemaFolderStoreTests : IDisposable
         _store.Write(_root, Tables("Orders"));
         _store.Write(_root, Tables("ORDERS"));
 
-        Assert.Equal(["ORDERS.yaml"], TableFiles());
+        Assert.Equal(["ORDERS.yaml"], Directory.GetFiles(Path.Combine(_root, "tables")).Select(Path.GetFileName));
         Assert.Equal("ORDERS", Assert.Single(_store.Read(_root)!.Tables).Name);
-    }
-
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void Plan_lists_files_renamed_by_an_added_object(bool renamedObjectAlsoChanges)
-    {
-        _store.Write(_root, Tables("Orders"));
-        var t = Tables("Orders");
-        var orders = new Table("Orders", renamedObjectAlsoChanges ? [new Column("Id", new ColumnType("DATE", GenericType.DateTime), false)] : []);
-        var b = new DatabaseSchema(DatabaseKind.Oracle, Tables: [orders, new Table("ORDERS", [])]);
-        var diffs = SchemaComparer.Compare(b, t);
-        var compare = new CompareResult(diffs, false, DatabaseKind.Oracle, DatabaseKind.Oracle, b, t);
-        var service = new YamlApplyService(_store, new GitService());
-
-        var plan = service.Plan(_root, diffs, compare);
-        service.Apply(plan);
-
-        Assert.Equal(
-            [("tables/ORDERS.yaml", FileChangeKind.Added), ("tables/Orders.yaml", FileChangeKind.Deleted), ("tables/Orders%2.yaml", FileChangeKind.Added)],
-            plan.Files.Select(f => (f.Path, f.Kind)));
-        Assert.Equal(["ORDERS.yaml", "Orders%2.yaml"], TableFiles());
     }
 
     private static DatabaseSchema WithDescription(string? description) => new(DatabaseKind.SqlServer,

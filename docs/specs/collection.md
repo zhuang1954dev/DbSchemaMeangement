@@ -34,13 +34,20 @@
 - 「對收集清單執行」的功能每次執行時各自選擇目標，可重複執行；「產生 SQL 檔案」「執行更新」的規則見 [sql-generate.md](sql-generate.md)，「Commit」見 [git-history.md](git-history.md)。
 - 套用到 YAML：按「套用到 YAML」開啟視窗，選擇「YAML 資料夾」：「目前專案 YAML（<路徑>）」、第一步指定的其他資料夾，或「指定其他資料夾...」（輸入路徑或按「瀏覽…」）。預設選目標的 YAML 資料夾，目標是資料庫時選基準的 YAML 資料夾，兩邊都是資料庫時選專案 YAML。
 - 視窗列出會異動的檔案與狀態，一個物件一個檔案，路徑相對於 YAML 資料夾，例如 `tables/dbo.Customer.yaml`：Added（綠色，資料夾沒有這個物件）、Modified（黃色）、Deleted（紅色，例如基準沒有的 view）。內容已與基準相同的物件不列出。
-- 新增或移除名稱只差大小寫的物件，使其他物件的檔名改變時（檔名規則見 [schema-file.md](schema-file.md)），被改名的檔案列為舊檔名 Deleted、新檔名 Added。例如資料夾已有 `Orders`，套用新增的 `ORDERS` 時，列出 `tables/ORDERS.yaml` Added、`tables/Orders.yaml` Deleted、`tables/Orders%2.yaml` Added。
 - 按「套用」後，收集項目在資料夾中改成基準的內容，清單以外的物件與子項不變；例如只收集 `dbo.Customer`／`Email`，檔案 `tables/dbo.Customer.yaml` 只有 `Email` 欄位改成基準的定義，其他欄位不變。結果面板標題為「套用到 YAML 結果」，顯示「完成 N」與每個檔案。
 
 #### 情境：清單尚未暫存
 - 前提：收集清單還沒暫存，或暫存後又變更了順序、移出、勾選或名稱。
 - 操作：看「對收集清單執行」。
 - 結果：顯示「收集清單尚未暫存，請先按「暫存清單」。」，所有功能停用；暫存後提示消失，功能可以按。收集清單是空的時功能也停用。
+
+#### 情境：套用後有名稱只差大小寫的物件
+- 前提：收集清單有新增的 table `ORDERS`，YAML 資料夾已有 `Orders`。
+- 操作：套用到 YAML。
+- 結果：檔案清單把 `tables/ORDERS.yaml` 與 `tables/Orders.yaml` 列在同一列，狀態為「選擇保留一個」（黃色）。按「套用」後開啟「選擇要保留的物件」視窗（見 [schema-file.md](schema-file.md)），欄位標題另外標明「（收集清單）」或「（YAML 資料夾現有）」。
+  - 選擇 `ORDERS`：刪除 `tables/Orders.yaml`，建立 `tables/ORDERS.yaml`，兩個檔案都列在結果面板。
+  - 選擇 `Orders`：`ORDERS` 不寫入，`tables/Orders.yaml` 不變；沒有其他異動時，結果面板顯示「沒有異動的檔案」。
+  - 按「取消」：回到「套用到 YAML」視窗，不寫入任何檔案。
 
 #### 情境：套用到空的 YAML 資料夾
 - 前提：選擇的資料夾不存在或沒有 schema。

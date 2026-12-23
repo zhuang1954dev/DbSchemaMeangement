@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.Input;
 using DbSchemaManager.Application.Browse;
 using DbSchemaManager.Application.Schemas;
 using DbSchemaManager.Application.Settings;
+using DbSchemaManager.Desktop.Services;
 
 namespace DbSchemaManager.Desktop.ViewModels;
 
@@ -17,10 +18,12 @@ public sealed partial class BaselineYamlDialogViewModel : ObservableObject
 {
     private readonly BaselineYamlService _service;
     private readonly string _folder;
+    private readonly IDialogService _dialogs;
 
-    public BaselineYamlDialogViewModel(BaselineYamlService service, ProjectSettings project)
+    public BaselineYamlDialogViewModel(BaselineYamlService service, ProjectSettings project, IDialogService dialogs)
     {
         _service = service;
+        _dialogs = dialogs;
         _folder = project.YamlFolder;
         Description = $"讀取資料庫的結構，存到專案 YAML 資料夾 {project.YamlFolder}。";
         Connections = project.Connections.Select(c => new BaselineConnectionOption(c)).ToList();
@@ -114,8 +117,12 @@ public sealed partial class BaselineYamlDialogViewModel : ObservableObject
         Error = "";
         try
         {
-            await _service.CreateAsync(_folder, option.Connection, ShowPasswordBox ? Password : null);
-            Created?.Invoke();
+            var created = await _service.CreateAsync(_folder, option.Connection, ShowPasswordBox ? Password : null,
+                (schema, conflicts) => _dialogs.AskKeepAsync(new KeepObjectsDialogViewModel(schema, conflicts)));
+            if (created is not null)
+            {
+                Created?.Invoke();
+            }
         }
         catch (PasswordRequiredException)
         {

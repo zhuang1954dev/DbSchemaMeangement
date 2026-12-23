@@ -40,6 +40,17 @@ function renderShell(){
     <div class="modal-actions"><button class="btn" onclick="closePw(false)">取消</button><button class="btn btn-primary" onclick="closePw(true)">連線</button></div>
   </div>
 </div>
+<div class="modal-bg" id="keepBg">
+  <div class="modal" style="width:min(900px,94vw)">
+    <h3>選擇要保留的物件</h3>
+    <div class="muted" style="font-size:calc(12px*var(--fs));line-height:1.7">以下物件的名稱只差大小寫，YAML 資料夾只能保留其中一個。沒有選擇的物件不會存到 YAML。</div>
+    <div style="display:flex;border:1px solid var(--border);border-radius:8px;margin-top:14px;height:min(380px,52vh);overflow:hidden">
+      <div id="keepList" style="width:220px;flex:none;overflow:auto;padding:6px 0;border-right:1px solid var(--border)"></div>
+      <div id="keepDet" class="ddet"></div>
+    </div>
+    <div class="modal-actions"><span class="muted" id="keepCnt" style="margin-right:auto;align-self:center;font-size:calc(12px*var(--fs))"></span><button class="btn" onclick="closeKeep(false)">取消</button><button class="btn btn-primary" id="keepOk" onclick="closeKeep(true)">確定</button></div>
+  </div>
+</div>
 <div id="toast"></div>`);
 }
 function renderProject(){
@@ -62,6 +73,31 @@ let confirmCb=null;
 function askConfirm(title,msg,go,cb){confirmCb=cb;document.getElementById('cfTitle').textContent=title;document.getElementById('cfMsg').textContent=msg;
   document.getElementById('cfOk').textContent=go;document.getElementById('cfBg').classList.add('show');}
 function closeConfirm(ok){document.getElementById('cfBg').classList.remove('show');if(ok&&confirmCb)confirmCb();confirmCb=null;}
+// 名稱只差大小寫的物件：左側列出每一組，右側以比對頁明細的方式左右對照，欄位標題選一個保留；
+// 每組都選完才能按「確定」；取消時不寫入檔案，回到原本的視窗
+let keepCb=null,keepGroups=[],keepSel=0;
+function askKeep(groups,cb){keepCb=cb;keepGroups=groups.map(g=>({...g,picked:null}));keepSel=0;renderKeep();document.getElementById('keepBg').classList.add('show');}
+function pickKeep(k){keepGroups[keepSel].picked=k;renderKeep();}
+function renderKeep(){
+  const g=keepGroups[keepSel],[a,b]=g.options,none='（不存在）';
+  document.getElementById('keepList').innerHTML=[...new Set(keepGroups.map(x=>x.type))].map(t=>`<div class="trow grp" style="cursor:default">${t}</div>`+
+    keepGroups.map((x,i)=>x.type!==t?'':`<div class="trow ${i===keepSel?'sel':''}" style="padding-left:28px" onclick="keepSel=${i};renderKeep()"><span class="nm">${x.options.map(o=>o.name).join(' / ')}</span>${x.picked===null?'':'<span class="ok" style="margin-left:auto">✓</span>'}</div>`).join('')).join('');
+  const head=(o,k)=>`<label style="display:flex;gap:7px;align-items:center;margin:0;color:var(--text);cursor:pointer"><input type="radio" name="keep" value="${o.name}" ${g.picked===k?'checked':''} onchange="pickKeep(${k})" style="margin:0">保留 ${o.name}${o.from?`<span class="muted">（${o.from}）</span>`:''}</label>`;
+  let body;
+  if(a.def){
+    const pane=(o,p,k,c)=>`<div><div style="margin-bottom:6px;font-size:calc(12px*var(--fs))">${head(o,k)}</div><pre><div class="lines">${o.def.map(l=>`<div style="padding:0 8px;${p.def.includes(l)?'':'background:'+c}">${esc(l)}</div>`).join('')}</div></pre></div>`;
+    body=`<div class="dbody defs"><div class="panes">${pane(a,b,0,'var(--green-bg)')}${pane(b,a,1,'var(--red-bg)')}</div></div>`;
+  }else{
+    const child=n=>/^(Primary Key|Index |Foreign Key |Constraint )/.test(n),names=[...new Set([...Object.keys(a.cols),...Object.keys(b.cols)])].sort((x,y)=>child(x)-child(y));
+    body=`<div class="dbody"><table class="ptable"><tr><th>欄位</th><th>${head(a,0)}</th><th>${head(b,1)}</th></tr>`+names.map(n=>{const x=a.cols[n],y=b.cols[n];
+      return `<tr class="${!y?'ob':!x?'ot':x!==y?'d':''}"><td>${n}</td><td class="mono">${x||none}</td><td class="mono">${y||none}</td></tr>`;}).join('')+'</table></div>';
+  }
+  document.getElementById('keepDet').innerHTML=`<div class="dhead"><div class="t">${g.type}　${a.name} / ${b.name}</div></div>`+body;
+  const done=keepGroups.filter(x=>x.picked!==null).length;
+  document.getElementById('keepCnt').textContent=`已選擇 ${done} / ${keepGroups.length}`;
+  document.getElementById('keepOk').disabled=done<keepGroups.length;
+}
+function closeKeep(ok){document.getElementById('keepBg').classList.remove('show');if(ok&&keepCb)keepCb(keepGroups.map(g=>g.options[g.picked].name));keepCb=null;}
 function toggleSidebar(){
   const c=document.querySelector('.app').classList.toggle('sb-collapsed');
   document.getElementById('sbIcon').textContent=c?'»':'«';localStorage.setItem('dsm.sb',c?'1':'0');

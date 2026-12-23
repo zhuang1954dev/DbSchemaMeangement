@@ -20,7 +20,7 @@ public sealed class YamlApplyServiceTests : IDisposable
 
         public DatabaseSchema? Read(string folder) => Schemas.GetValueOrDefault(folder);
 
-        public IReadOnlyDictionary<string, string> RelativePaths(SchemaObjectKind kind, IEnumerable<string> names) => names.ToDictionary(n => n, n => $"{kind.ToString().ToLowerInvariant()}s/{n}.yaml");
+        public string RelativePath(SchemaObjectKind kind, string name) => $"{kind.ToString().ToLowerInvariant()}s/{name}.yaml";
     }
 
     private sealed class Git(bool inRepository) : IGitService
@@ -116,6 +116,58 @@ public sealed class YamlApplyServiceTests : IDisposable
 
         Assert.Null(plan.Error);
         Assert.Empty(plan.Files);
+    }
+
+    private static (YamlApplyService Service, Folders Folders, CompareResult Compare) CaseSetup(string folder)
+    {
+        var b = new DatabaseSchema(DatabaseKind.Oracle, Tables: [new Table("ORDERS", [Col("ID")])]);
+        var t = new DatabaseSchema(DatabaseKind.Oracle);
+        var folders = new Folders();
+        folders.Schemas[folder] = new DatabaseSchema(DatabaseKind.Oracle, Tables: [new Table("Orders", [])]);
+        return (new YamlApplyService(folders, new Git(true)), folders,
+            new CompareResult(SchemaComparer.Compare(b, t), false, b.Kind, t.Kind, b, t));
+    }
+
+    [Fact]
+    public void Names_differing_only_in_case_wait_for_a_choice()
+    {
+        var (service, _, compare) = CaseSetup(_folder);
+
+        var plan = service.Plan(_folder, compare.Differences, compare);
+
+        Assert.Empty(plan.Files);
+        var conflict = Assert.Single(plan.Conflicts);
+        Assert.Equal(["ORDERS", "Orders"], conflict.Names);
+        Assert.Equal(["tables/ORDERS.yaml", "tables/Orders.yaml"], service.Paths(conflict));
+        Assert.Equal([new SchemaObjectKey(SchemaObjectKind.Table, "ORDERS")], plan.Collected);
+    }
+
+    [Fact]
+    public void Keeping_the_collected_object_replaces_the_existing_file()
+    {
+        var (service, folders, compare) = CaseSetup(_folder);
+
+        var plan = service.Plan(_folder, compare.Differences, compare, [new(SchemaObjectKind.Table, "ORDERS")]);
+        service.Apply(plan);
+
+        Assert.Empty(plan.Conflicts);
+        Assert.Equal(
+            [new FileChange("tables/ORDERS.yaml", FileChangeKind.Added), new FileChange("tables/Orders.yaml", FileChangeKind.Deleted)],
+            plan.Files);
+        Assert.Equal(["ORDERS"], folders.Schemas[_folder].Tables.Select(t => t.Name));
+    }
+
+    [Fact]
+    public void Keeping_the_existing_object_changes_nothing()
+    {
+        var (service, folders, compare) = CaseSetup(_folder);
+
+        var plan = service.Plan(_folder, compare.Differences, compare, [new(SchemaObjectKind.Table, "Orders")]);
+        service.Apply(plan);
+
+        Assert.Empty(plan.Conflicts);
+        Assert.Empty(plan.Files);
+        Assert.Equal(["Orders"], folders.Schemas[_folder].Tables.Select(t => t.Name));
     }
 
     [Fact]

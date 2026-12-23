@@ -1,3 +1,5 @@
+using DbSchemaManager.Domain.Compare;
+
 namespace DbSchemaManager.Desktop.Services;
 
 public sealed record NewProjectInput(string Name, string YamlFolder);
@@ -29,6 +31,10 @@ public interface IDialogService
 
     /// <returns>使用者按「套用」或「套用並 Commit」時為 true。</returns>
     Task<bool> ShowYamlApplyAsync(ViewModels.YamlApplyDialogViewModel dialog);
+
+    /// <summary>可以在另一個視窗開啟時使用，關閉後回到該視窗。</summary>
+    /// <returns>使用者按「確定」時為選擇保留的物件；取消時為 null。</returns>
+    Task<IReadOnlyList<SchemaObjectKey>?> AskKeepAsync(ViewModels.KeepObjectsDialogViewModel dialog);
 
     Task ShowSqlPreviewAsync(ViewModels.SqlPreviewDialogViewModel dialog);
 

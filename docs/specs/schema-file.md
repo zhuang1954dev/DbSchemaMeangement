@@ -1,7 +1,7 @@
 # Schema 檔案（YAML 資料夾）
 
 - 涉及模組：Infrastructure.Files
-- 原型：無（沒有畫面）
+- 原型：[project-settings.html#case](../prototype/project-settings.html#case)、[compare.html#case](../prototype/compare.html#case)（選擇要保留的物件，`common.js`）
 
 ## 規格
 
@@ -11,7 +11,7 @@
 - 沒有物件的類型不建立資料夾；MySQL/MariaDB 沒有 type，不會有 `types/`。
 - 只存結構，不存資料與連線資訊（主機、帳號、密碼）。
 - 檔名以物件名稱命名；名稱含檔名不能用的字元與 `%` 時，該字元寫成 `%` 加兩位十六進位（例如 `a/b` 存成 `a%2Fb.yaml`）。
-- 同一類型中名稱只差大小寫的物件，依字元順序（大寫在前）從第二個起在檔名後面加 `%2`、`%3`，例如 `ORDERS` 存成 `ORDERS.yaml`、`Orders` 存成 `Orders%2.yaml`（[ADR 0008](../adr/0008-numbered-file-names-for-case-only-differences.md)）。
+- 同一類型中名稱只差大小寫的物件（例如 table `ORDERS` 與 `Orders`）只能存一個，存檔前由使用者在「選擇要保留的物件」視窗選擇。
 - column 存 `dbType`（讀到的原始型別）與 `type`（通用型別，依對照表換算）；`length` 只用於字串與二進位型別，`precision`、`scale` 只用於數值型別，不存小數秒精度；字串型別另存 `unicode`。
 - column 的描述存成 `description`，例如 `description: 客戶電子郵件`；沒有描述時不寫這一行。描述讀自 SQL Server 的 extended property `MS_Description`、Oracle 的欄位 comment。
 - 對照表沒有的型別，`type` 記成 `other`。
@@ -32,6 +32,16 @@
 - 前提：資料夾不存在或是空的。
 - 操作：讀取該資料夾。
 - 結果：視為沒有 schema（所有物件都會是比對時的「新增」）。
+
+### 選擇要保留的物件
+
+- 開啟的時機：建立基準版 YAML（[project.md](project.md)）、套用到 YAML（[collection.md](collection.md)）與 Commit（[git-history.md](git-history.md)）時，要存的 schema 有名稱只差大小寫的物件。
+- 左側依物件類型列出每一組物件，例如「ORDERS / Orders」，已選擇的組顯示「✓」；按一組後，右側左右對照這一組的物件，每個物件一欄。
+- 每一欄的標題是「保留 <名稱>」，每一組選一個；開啟時不預先選取。左下角顯示「已選擇 1 / 2」，每一組都選擇後才能按「確定」。
+- table 逐列對照欄位，接著是 primary key、index、foreign key 與 constraint。內容不同的列為黃色，只有左邊有的為綠色，只有右邊有的為紅色；沒有的一邊顯示「（不存在）」。
+- view、stored procedure、function、trigger、type 並排顯示定義，左邊不同的行為綠色，右邊不同的行為紅色，並標出不同的文字；各欄同步捲動。
+- 一組有 3 個以上的物件時，內容不同的列或行一律為黃色；定義不對齊相同的行。
+- 按「確定」後，沒有選擇的物件不會存到 YAML；YAML 資料夾已有它的檔案時刪除該檔案。按「取消」不寫入任何檔案，回到原本的視窗。
 
 ### 通用型別對照
 
