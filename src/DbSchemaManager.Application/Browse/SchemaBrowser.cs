@@ -5,7 +5,7 @@ using DbSchemaManager.Domain.Schema;
 namespace DbSchemaManager.Application.Browse;
 
 /// <summary>瀏覽頁 table 欄位表的一列；<paramref name="Key"/> 為 PK、FK、「PK, FK」或「-」。</summary>
-public sealed record BrowseColumn(string Name, string Type, string Nullable, string Key);
+public sealed record BrowseColumn(string Name, string Type, string Nullable, string Key, string Description);
 
 /// <summary>table 底下的分類：Columns、Keys、Indexes、Constraints。</summary>
 public enum BrowseCategory
@@ -92,7 +92,7 @@ public static class SchemaBrowser
             }
 
             return new BrowseColumn(c.Name, TypeName(c.DataType), c.IsNullable ? "Yes" : "No",
-                keys.Count == 0 ? "-" : string.Join(", ", keys));
+                keys.Count == 0 ? "-" : string.Join(", ", keys), c.Description ?? "-");
         }).ToList();
     }
 

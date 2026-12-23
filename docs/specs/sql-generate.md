@@ -19,6 +19,9 @@
 - 跨 DB（只有 YAML 對 YAML）時，只有 table 依 `type` 換算成目標型別；`type` 為 `other` 的 column 標成「需手動處理」，不能勾選。view、stored procedure、function、trigger、type 照來源的原始定義原樣輸出，不翻譯。
 - 跨 DB 換算時間型別時，第三步的警告在該物件列出「時間精度可能改變」。
 - 同一批新增的 column 與它的 default constraint 併成一條語句（例如 `ADD [Status] int NOT NULL DEFAULT 0`）；default constraint 那一項的 SQL 段只寫「-- 已併入新增欄位 Status 的語句」。
+- 欄位描述與欄位在同一段 SQL：新增 table、新增欄位時，在建立語句之後寫入描述；修改欄位時，描述不同才寫入。只有描述不同時，只產生寫入描述的語句，不產生 `ALTER COLUMN`／`MODIFY`；基準沒有描述時，清除目標的描述（[ADR 0007](../adr/0007-column-description-in-schema.md)）。
+  - SQL Server：以 `sys.sp_addextendedproperty`、`sp_updateextendedproperty`、`sp_dropextendedproperty` 寫入 `MS_Description`，schema 為連線帳號的預設 schema（`SCHEMA_NAME()`）。
+  - Oracle：例如 `COMMENT ON COLUMN "CUSTOMER"."EMAIL" IS '客戶電子郵件'`；清除時為 `IS ''`。
 - 存檔格式依資料庫的工具慣例：SQL Server 每條語句後加一行 `GO`；Oracle 的一般 DDL 以 `;` 結尾，PL/SQL（procedure、function、trigger、type、package）以單獨一行的 `/` 結尾。檔案為 UTF-8（含 BOM）。
 
 #### 情境：SQL 預覽的顯示方式
@@ -67,7 +70,7 @@
 #### 情境：Oracle 執行
 - 前提：目標是 Oracle 連線。
 - 操作：按「執行更新」。
-- 結果：視窗說明「此資料庫的 DDL 會自動 commit，無法以交易 Rollback。…」，並顯示「還原腳本預覽（執行失敗時使用）」：假設全部語句都執行成功時，依相反順序撤銷每條語句的還原語句。還原語句依執行前目標的結構產生（新增的 table、column 改回 DROP；修改的 column、constraint、index 改回目標原本的定義；程式物件改回目標原本的定義或 DROP）；DROP TABLE、DROP COLUMN 只用於撤銷本次新建的 table、column（[ADR 0002](../adr/0002-restore-script-for-non-transactional-ddl.md)）。結果面板標題為「執行更新結果（<連線>，還原腳本模式）」。
+- 結果：視窗說明「此資料庫的 DDL 會自動 commit，無法以交易 Rollback。…」，並顯示「還原腳本預覽（執行失敗時使用）」：假設全部語句都執行成功時，依相反順序撤銷每條語句的還原語句。還原語句依執行前目標的結構產生（新增的 table、column 改回 DROP；修改的 column、constraint、index 改回目標原本的定義；修改的欄位描述改回目標原本的描述；程式物件改回目標原本的定義或 DROP）；DROP TABLE、DROP COLUMN 只用於撤銷本次新建的 table、column（[ADR 0002](../adr/0002-restore-script-for-non-transactional-ddl.md)）。結果面板標題為「執行更新結果（<連線>，還原腳本模式）」。
 
 #### 情境：Oracle 執行失敗
 - 前提：目標是 Oracle，第 3 條語句執行失敗。

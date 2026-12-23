@@ -78,6 +78,66 @@ public class SqlServerSqlGeneratorTests
             sql);
     }
 
+    private const string DescriptionHead = "DECLARE @schema sysname = SCHEMA_NAME(); EXEC sys.sp_";
+
+    private static string DescriptionTail(string column) =>
+        "@level0type = N'SCHEMA', @level0name = @schema, @level1type = N'TABLE', @level1name = N'T', @level2type = N'COLUMN', @level2name = N'" + column + "';";
+
+    private static IReadOnlyList<SqlStatement> ColumnChange(Column b, params Column[] t)
+    {
+        var bs = new DatabaseSchema(DatabaseKind.SqlServer, [new Table("dbo.T", [b])]);
+        var ts = new DatabaseSchema(DatabaseKind.SqlServer, [new Table("dbo.T", t)]);
+        var d = SchemaComparer.Compare(bs, ts).Single(x => x.ChildName == b.Name);
+        return new SqlServerSqlGenerator().Generate([d], bs, ts).Single().Statements;
+    }
+
+    [Theory]
+    [InlineData("客戶's", null, "addextendedproperty @name = N'MS_Description', @value = N'客戶''s', ")]
+    [InlineData("客戶", "信箱", "updateextendedproperty @name = N'MS_Description', @value = N'客戶', ")]
+    [InlineData(null, "信箱", "dropextendedproperty @name = N'MS_Description', ")]
+    public void Only_description_changed_writes_the_extended_property_without_alter_column(string? b, string? t, string expected)
+    {
+        var sql = ColumnChange(Col("A", "int") with { Description = b }, Col("A", "int") with { Description = t });
+
+        Assert.Equal([DescriptionHead + expected + DescriptionTail("A")], sql.Select(s => s.Text));
+    }
+
+    [Fact]
+    public void Type_and_description_changed_alters_the_column_then_writes_the_description()
+    {
+        var sql = ColumnChange(Col("A", "bigint") with { Description = "新" }, Col("A", "int"));
+
+        Assert.Equal(["ALTER TABLE [T] ALTER COLUMN [A] bigint NOT NULL;", DescriptionHead + "addextendedproperty @name = N'MS_Description', @value = N'新', " + DescriptionTail("A")], sql.Select(s => s.Text));
+    }
+
+    [Fact]
+    public void Same_description_is_not_written_when_the_type_changes()
+    {
+        var sql = ColumnChange(Col("A", "bigint") with { Description = "編號" }, Col("A", "int") with { Description = "編號" });
+
+        Assert.Equal(["ALTER TABLE [T] ALTER COLUMN [A] bigint NOT NULL;"], sql.Select(s => s.Text));
+    }
+
+    [Fact]
+    public void Added_column_and_added_table_write_descriptions()
+    {
+        var description = DescriptionHead + "addextendedproperty @name = N'MS_Description', @value = N'編號', " + DescriptionTail("A");
+        var column = Col("A", "int") with { Description = "編號" };
+        var table = new DatabaseSchema(DatabaseKind.SqlServer, [new Table("dbo.T", [column, Col("B", "int")])]);
+        var added = new SchemaDifference(SchemaObjectKind.Table, "dbo.T", null, null, DifferenceKind.Added);
+
+        Assert.Equal(["ALTER TABLE [T] ADD [A] int NOT NULL;", description], ColumnChange(column, Col("B", "int")).Select(s => s.Text));
+        Assert.Equal([description], Texts(new SqlServerSqlGenerator().Generate([added], table, new DatabaseSchema(DatabaseKind.SqlServer)).Single()).Skip(1));
+    }
+
+    [Fact]
+    public void Description_containing_keywords_still_runs_in_a_transaction()
+    {
+        var sql = ColumnChange(Col("A", "int") with { Description = "BACKUP 時間；CREATE DATABASE" }, Col("A", "int"));
+
+        Assert.True(Assert.Single(sql).CanRunInTransaction);
+    }
+
     [Fact]
     public void Max_length_string_is_written_as_max()
     {

@@ -12,6 +12,7 @@
 - 只存結構，不存資料與連線資訊（主機、帳號、密碼）。
 - 檔名以物件名稱命名；名稱含檔名不能用的字元與 `%` 時，該字元寫成 `%` 加兩位十六進位（例如 `a/b` 存成 `a%2Fb.yaml`）。
 - column 存 `dbType`（讀到的原始型別）與 `type`（通用型別，依對照表換算）；`length` 只用於字串與二進位型別，`precision`、`scale` 只用於數值型別，不存小數秒精度；字串型別另存 `unicode`。
+- column 的描述存成 `description`，例如 `description: 客戶電子郵件`；沒有描述時不寫這一行。描述讀自 SQL Server 的 extended property `MS_Description`、Oracle 的欄位 comment。
 - 對照表沒有的型別，`type` 記成 `other`。
 - table 檔包含 columns、primaryKey、indexes、foreignKeys、constraints（`kind` 為 `check`、`default`、`unique`）。
 - view、stored procedure、function、trigger、type 的檔案只有 `name` 與 `definition`；`definition` 保存原始定義語法，多行時以 `|` 區塊原樣保存。

@@ -25,7 +25,7 @@ public sealed class SqlServerSchemaReader : ISchemaReader
         {
             Columns = await QueryAsync(sql, ColumnsSql, r => new ColumnRow(
                 r.GetString(0), r.GetString(1), Int32(r, 2), r.GetString(3),
-                Int(r, 4), Int(r, 5), Int(r, 6), r.GetBoolean(7)), cancellationToken),
+                Int(r, 4), Int(r, 5), Int(r, 6), r.GetBoolean(7), r.IsDBNull(8) ? null : r.GetString(8)), cancellationToken),
             PrimaryKeys = await QueryAsync(sql, PrimaryKeysSql, KeyColumn, cancellationToken),
             UniqueConstraints = await QueryAsync(sql, UniqueConstraintsSql, KeyColumn, cancellationToken),
             Indexes = await QueryAsync(sql, IndexesSql, r => new IndexColumnRow(
@@ -76,15 +76,17 @@ public sealed class SqlServerSchemaReader : ISchemaReader
         return list;
     }
 
-    // nchar、nvarchar 的 max_length 是 byte 數，換算成字元數；-1 表示 max
+    // nchar、nvarchar 的 max_length 是 byte 數，換算成字元數；-1 表示 max。欄位描述是 extended property MS_Description
     private const string ColumnsSql = """
         SELECT s.name + '.' + t.name, c.name, c.column_id, bt.name,
                CASE WHEN bt.name IN ('nchar', 'nvarchar') AND c.max_length > 0 THEN c.max_length / 2 ELSE c.max_length END,
-               c.precision, c.scale, c.is_nullable
+               c.precision, c.scale, c.is_nullable, CAST(ep.value AS nvarchar(4000))
         FROM sys.tables t
         JOIN sys.schemas s ON s.schema_id = t.schema_id
         JOIN sys.columns c ON c.object_id = t.object_id
         JOIN sys.types bt ON bt.user_type_id = c.system_type_id
+        LEFT JOIN sys.extended_properties ep ON ep.class = 1 AND ep.major_id = c.object_id
+                                            AND ep.minor_id = c.column_id AND ep.name = N'MS_Description'
         WHERE t.is_ms_shipped = 0
         """;
 

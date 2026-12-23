@@ -2,11 +2,11 @@
 /* ---------- 差異 ---------- */
 const BASE_DIFF=[
   {id:1,kind:'新增',obj:'Table',name:'dbo.OrderHistory',desc:'新增資料表',status:'ok',on:true,
-   a:'Id         int NOT NULL\nOrderId    int NOT NULL\nCreatedAt  datetime2 NOT NULL',b:'（不存在）',note:'目標沒有此資料表，將建立。',
-   sql:'CREATE TABLE OrderHistory (\n    Id INT NOT NULL PRIMARY KEY,\n    OrderId INT NOT NULL,\n    CreatedAt DATETIME2 NOT NULL\n);',precision:true},
+   a:'Id         int NOT NULL，描述：歷程編號\nOrderId    int NOT NULL，描述：訂單編號\nCreatedAt  datetime2 NOT NULL',b:'（不存在）',note:'目標沒有此資料表，將建立。',
+   sql:'CREATE TABLE OrderHistory (\n    Id INT NOT NULL PRIMARY KEY,\n    OrderId INT NOT NULL,\n    CreatedAt DATETIME2 NOT NULL\n);\nDECLARE @schema sysname = SCHEMA_NAME(); EXEC sys.sp_addextendedproperty @name = N\'MS_Description\', @value = N\'歷程編號\', @level0type = N\'SCHEMA\', @level0name = @schema, @level1type = N\'TABLE\', @level1name = N\'OrderHistory\', @level2type = N\'COLUMN\', @level2name = N\'Id\';\nDECLARE @schema sysname = SCHEMA_NAME(); EXEC sys.sp_addextendedproperty @name = N\'MS_Description\', @value = N\'訂單編號\', @level0type = N\'SCHEMA\', @level0name = @schema, @level1type = N\'TABLE\', @level1name = N\'OrderHistory\', @level2type = N\'COLUMN\', @level2name = N\'OrderId\';',precision:true},
   {id:2,kind:'修改',obj:'Table',name:'dbo.Customer',desc:'新增 Email 欄位',status:'ok',on:true,
    a:'CustomerId   int\nCustomerName nvarchar(100)\nEmail        nvarchar(200)\nCreatedAt    datetime2',b:'CustomerId   int\nCustomerName nvarchar(100)\nCreatedAt    datetime2',
-   note:'新增欄位：Email，型別 nvarchar(200)，允許 NULL。',sql:'ALTER TABLE Customer\nADD Email NVARCHAR(200) NULL;'},
+   note:'新增欄位：Email，型別 nvarchar(200)，允許 NULL。',sql:'ALTER TABLE Customer\nADD Email NVARCHAR(200) NULL;\nDECLARE @schema sysname = SCHEMA_NAME(); EXEC sys.sp_addextendedproperty @name = N\'MS_Description\', @value = N\'客戶電子郵件\', @level0type = N\'SCHEMA\', @level0name = @schema, @level1type = N\'TABLE\', @level1name = N\'Customer\', @level2type = N\'COLUMN\', @level2name = N\'Email\';'},
   {id:3,kind:'修改',obj:'Table',name:'dbo.Product',desc:'Price 型別變更',status:'ok',on:true,
    a:'Price  decimal(18,4)',b:'Price  decimal(18,2)',note:'Price：decimal(18,2) → decimal(18,4)。',sql:'ALTER TABLE Product\nALTER COLUMN Price DECIMAL(18,4) NOT NULL;'},
   {id:4,kind:'刪除',obj:'Table',name:'dbo.TempData',desc:'基準不存在',status:'risk',on:true,
@@ -25,7 +25,7 @@ const BASE_DIFF=[
    sql:'CREATE INDEX IX_Orders_CustomerId\nON Orders (CustomerId);'},
   {id:10,kind:'修改',obj:'Table',name:'dbo.Customer',desc:'CustomerName 長度 100 → 150',status:'ok',on:false,
    a:'CustomerName nvarchar(150)',b:'CustomerName nvarchar(100)',note:'CustomerName：nvarchar(100) → nvarchar(150)。',
-   sql:'ALTER TABLE Customer\nALTER COLUMN CustomerName NVARCHAR(150) NOT NULL;'},
+   sql:'ALTER TABLE Customer\nALTER COLUMN CustomerName NVARCHAR(150) NOT NULL;\nDECLARE @schema sysname = SCHEMA_NAME(); EXEC sys.sp_updateextendedproperty @name = N\'MS_Description\', @value = N\'客戶名稱\', @level0type = N\'SCHEMA\', @level0name = @schema, @level1type = N\'TABLE\', @level1name = N\'Customer\', @level2type = N\'COLUMN\', @level2name = N\'CustomerName\';'},
   {id:11,kind:'修改',obj:'Table',name:'dbo.Orders',desc:'新增 Status 欄位',status:'ok',on:false,
    a:'Status  tinyint NOT NULL DEFAULT 0',b:'（無此欄位）',note:'新增欄位：Status，型別 tinyint，預設 0。',
    sql:'ALTER TABLE Orders\nADD Status TINYINT NOT NULL DEFAULT 0;'},
@@ -183,12 +183,12 @@ const catOf=d=>/^(IX|FT|UX)_/.test(d.item)?'Indexes':'Columns';
 // 子項的屬性表：[屬性, 基準, 目標]；只存在一邊時另一邊為「（不存在）」
 const NA='（不存在）';
 const PROPS={
-  2:[['dbType','nvarchar(200)',NA],['type','string',NA],['Length','200',NA],['Unicode','是',NA],['Nullable','NULL',NA]],
-  3:[['dbType','decimal(18,4)','decimal(18,2)'],['type','decimal','decimal'],['Precision','18','18'],['Scale','4','2'],['Nullable','NOT NULL','NOT NULL']],
-  6:[['dbType','timestamp','bytea'],['type','other','other'],['Nullable','NOT NULL','NOT NULL']],
+  2:[['dbType','nvarchar(200)',NA],['type','string',NA],['Length','200',NA],['Unicode','是',NA],['Nullable','NULL',NA],['描述','客戶電子郵件',NA]],
+  3:[['dbType','decimal(18,4)','decimal(18,2)'],['type','decimal','decimal'],['Precision','18','18'],['Scale','4','2'],['Nullable','NOT NULL','NOT NULL'],['描述','—','—']],
+  6:[['dbType','timestamp','bytea'],['type','other','other'],['Nullable','NOT NULL','NOT NULL'],['描述','—','—']],
   9:[['Columns','(CustomerId)',NA],['Unique','否',NA]],
-  10:[['dbType','nvarchar(150)','nvarchar(100)'],['type','string','string'],['Length','150','100'],['Unicode','是','是'],['Nullable','NOT NULL','NOT NULL']],
-  11:[['dbType','tinyint',NA],['type','byte',NA],['Nullable','NOT NULL',NA],['Default','0',NA]],
+  10:[['dbType','nvarchar(150)','nvarchar(100)'],['type','string','string'],['Length','150','100'],['Unicode','是','是'],['Nullable','NOT NULL','NOT NULL'],['描述','客戶名稱','名稱']],
+  11:[['dbType','tinyint',NA],['type','byte',NA],['Nullable','NOT NULL',NA],['描述','—',NA],['Default','0',NA]],
   13:[['Columns','(ProductName)',NA],['種類','FULLTEXT',NA]]
 };
 function hintOf(d){

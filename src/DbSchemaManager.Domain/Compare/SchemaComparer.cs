@@ -10,6 +10,9 @@ public static class SchemaComparer
 {
     public static IReadOnlyList<SchemaDifference> Compare(DatabaseSchema baseSchema, DatabaseSchema target) =>
         new Comparison(baseSchema.Kind != target.Kind).Run(baseSchema, target);
+
+    /// <summary>型別、大小與 nullable 是否相同，不含描述；<paramref name="cross"/> 為兩邊是不同種類的資料庫。</summary>
+    public static bool SameDefinition(Column b, Column t, bool cross) => new Comparison(cross).SameDefinition(b, t);
 }
 
 /// <summary>
@@ -90,7 +93,9 @@ internal sealed class Comparison(bool cross)
         }
     }
 
-    private bool SameColumn(Column b, Column t)
+    private bool SameColumn(Column b, Column t) => SameDefinition(b, t) && b.Description == t.Description;
+
+    public bool SameDefinition(Column b, Column t)
     {
         if (b.IsNullable != t.IsNullable)
         {

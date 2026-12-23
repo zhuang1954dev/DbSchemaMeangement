@@ -112,6 +112,11 @@ public class SqlServerExecutionTests
         """,
         "CREATE INDEX IX_Customer_Name ON dbo.Customer (Name, Id)",
         "CREATE TABLE dbo.OrderHistory (Id int NOT NULL CONSTRAINT PK_OrderHistory PRIMARY KEY, CustomerId int NOT NULL CONSTRAINT FK_OrderHistory_Customer REFERENCES dbo.Customer (Id), CreatedAt datetime2 NOT NULL)",
+        "EXEC sys.sp_addextendedproperty N'MS_Description', N'客戶''s 編號', N'SCHEMA', N'dbo', N'TABLE', N'Customer', N'COLUMN', N'Id'",
+        "EXEC sys.sp_addextendedproperty N'MS_Description', N'客戶名稱', N'SCHEMA', N'dbo', N'TABLE', N'Customer', N'COLUMN', N'Name'",
+        "EXEC sys.sp_addextendedproperty N'MS_Description', N'客戶電子郵件', N'SCHEMA', N'dbo', N'TABLE', N'Customer', N'COLUMN', N'Email'",
+        "EXEC sys.sp_addextendedproperty N'MS_Description', N'第一行\n第二行', N'SCHEMA', N'dbo', N'TABLE', N'Customer', N'COLUMN', N'Price'",
+        "EXEC sys.sp_addextendedproperty N'MS_Description', N'訂單編號', N'SCHEMA', N'dbo', N'TABLE', N'OrderHistory', N'COLUMN', N'Id'",
         "CREATE VIEW dbo.vCustomer AS SELECT Id, Name, Email FROM dbo.Customer",
         "CREATE PROCEDURE dbo.spCount AS SELECT COUNT(*) FROM dbo.Customer WHERE Status > 0",
     ];
@@ -133,6 +138,8 @@ public class SqlServerExecutionTests
         """,
         "CREATE INDEX IX_Customer_Name ON dbo.Customer (Name)",
         "CREATE INDEX IX_Customer_Legacy ON dbo.Customer (Legacy)",
+        "EXEC sys.sp_addextendedproperty N'MS_Description', N'名稱', N'SCHEMA', N'dbo', N'TABLE', N'Customer', N'COLUMN', N'Name'",
+        "EXEC sys.sp_addextendedproperty N'MS_Description', N'要清除的描述', N'SCHEMA', N'dbo', N'TABLE', N'Customer', N'COLUMN', N'Status'",
         "CREATE PROCEDURE dbo.spCount AS SELECT COUNT(*) FROM dbo.Customer",
         "CREATE FUNCTION dbo.fnOld() RETURNS int AS BEGIN RETURN 1 END",
     ];
@@ -164,6 +171,19 @@ public class SqlServerExecutionTests
             d.ChildKind == SchemaChildKind.Definition || d.Restriction == DifferenceRestriction.UnsupportedDrop
             || d is { ChildKind: null, Kind: DifferenceKind.Modified },
             $"{d.ObjectName} {d.ChildKind} {d.ChildName} {d.Kind}"));
+    }
+
+    [SqlServerFact]
+    public async Task Column_descriptions_are_read()
+    {
+        await using var t = await SqlServerTestDatabase.CreateAsync();
+        await t.ExecuteAsync(
+            "CREATE TABLE dbo.Customer (Id int NOT NULL, Email nvarchar(200) NULL)",
+            "EXEC sys.sp_addextendedproperty N'MS_Description', N'客戶電子郵件', N'SCHEMA', N'dbo', N'TABLE', N'Customer', N'COLUMN', N'Email'",
+            "EXEC sys.sp_addextendedproperty N'MS_Description', N'客戶', N'SCHEMA', N'dbo', N'TABLE', N'Customer'",
+            "EXEC sys.sp_addextendedproperty N'Other', N'其他屬性', N'SCHEMA', N'dbo', N'TABLE', N'Customer', N'COLUMN', N'Id'");
+
+        Assert.Equal([null, "客戶電子郵件"], (await t.ReadAsync()).Tables.Single().Columns.Select(c => c.Description));
     }
 
     [SqlServerFact]

@@ -67,6 +67,16 @@ public class SchemaComparerCrossDbTests
     }
 
     [Fact]
+    public void Cross_db_description_is_compared()
+    {
+        var result = SchemaComparer.Compare(
+            SqlServer(new Table("T", [Col(DatabaseKind.SqlServer, "A", "int") with { Description = "編號" }])),
+            Postgres(new Table("T", [Col(DatabaseKind.PostgreSql, "A", "integer")])));
+
+        Assert.Equal(DifferenceKind.Modified, result.Single(d => d.ChildKind == SchemaChildKind.Column).Kind);
+    }
+
+    [Fact]
     public void Other_type_column_added_is_marked_manual()
     {
         var result = SchemaComparer.Compare(

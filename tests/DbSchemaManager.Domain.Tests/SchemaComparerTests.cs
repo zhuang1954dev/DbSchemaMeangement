@@ -28,6 +28,20 @@ public class SchemaComparerTests
         Assert.Empty(SchemaComparer.Compare(Schema([table]), Schema([table])));
     }
 
+    [Theory]
+    [InlineData("客戶電子郵件", "信箱")]
+    [InlineData("客戶電子郵件", null)]
+    [InlineData(null, "信箱")]
+    public void Column_with_only_a_different_description_is_modified_and_selectable(string? b, string? t)
+    {
+        var result = SchemaComparer.Compare(
+            Schema([Customer(Col("Email") with { Description = b })]),
+            Schema([Customer(Col("Email") with { Description = t })]));
+
+        var column = result.Single(d => d.ChildKind == SchemaChildKind.Column);
+        Assert.Equal((DifferenceKind.Modified, DifferenceRestriction.None), (column.Kind, column.Restriction));
+    }
+
     [Fact]
     public void Table_only_in_base_is_added()
     {

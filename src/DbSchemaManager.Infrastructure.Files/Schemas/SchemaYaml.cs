@@ -39,6 +39,7 @@ internal static class SchemaYaml
             Scale = c.DataType.Scale,
             Unicode = c.DataType.Unicode,
             Nullable = c.IsNullable,
+            Description = c.Description,
         }).ToList(),
         PrimaryKey = table.PrimaryKey is null
             ? null
@@ -71,7 +72,8 @@ internal static class SchemaYaml
                 c.Precision,
                 c.Scale,
                 c.Unicode),
-            c.Nullable)).ToList(),
+            c.Nullable,
+            string.IsNullOrEmpty(c.Description) ? null : c.Description)).ToList(),
         dto.PrimaryKey is null ? null : new PrimaryKey(dto.PrimaryKey.Name, dto.PrimaryKey.Columns),
         dto.Indexes.Select(i => new TableIndex(i.Name, i.Columns, i.Unique)).ToList(),
         dto.ForeignKeys.Select(f => new ForeignKey(f.Name, f.Columns, f.ReferencedTable, f.ReferencedColumns)).ToList(),

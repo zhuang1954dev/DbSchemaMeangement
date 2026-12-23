@@ -56,25 +56,25 @@
 /* 專案 YAML 資料夾的內容（schema-browse.md） */
 const SCHEMA=[
   {obj:'Table',name:'dbo.Customer',cats:{
-    Columns:[['CustomerId',[['dbType','int'],['type','int'],['Nullable','NOT NULL'],['Identity','是']]],
-             ['CustomerName',[['dbType','nvarchar(100)'],['type','string'],['Length','100'],['Unicode','是'],['Nullable','NOT NULL']]],
-             ['Email',[['dbType','nvarchar(200)'],['type','string'],['Length','200'],['Unicode','是'],['Nullable','NULL']]],
-             ['CreatedAt',[['dbType','datetime2'],['type','datetime'],['Nullable','NOT NULL'],['Default','sysdatetime()']]]],
+    Columns:[['CustomerId',[['dbType','int'],['type','int'],['Nullable','NOT NULL'],['Identity','是'],['描述','客戶編號']]],
+             ['CustomerName',[['dbType','nvarchar(100)'],['type','string'],['Length','100'],['Unicode','是'],['Nullable','NOT NULL'],['描述','客戶名稱']]],
+             ['Email',[['dbType','nvarchar(200)'],['type','string'],['Length','200'],['Unicode','是'],['Nullable','NULL'],['描述','客戶電子郵件']]],
+             ['CreatedAt',[['dbType','datetime2'],['type','datetime'],['Nullable','NOT NULL'],['Default','sysdatetime()'],['描述','—']]]],
     Keys:[['PK_Customer（Primary Key）',[['Columns','(CustomerId)']]]],
     Indexes:[['IX_Customer_Email',[['Columns','(Email)'],['Unique','否']]]]}},
   {obj:'Table',name:'dbo.Orders',cats:{
-    Columns:[['OrderId',[['dbType','int'],['type','int'],['Nullable','NOT NULL'],['Identity','是']]],
-             ['CustomerId',[['dbType','int'],['type','int'],['Nullable','NOT NULL']]],
-             ['Total',[['dbType','decimal(18,2)'],['type','decimal'],['Precision','18'],['Scale','2'],['Nullable','NOT NULL']]],
-             ['Status',[['dbType','tinyint'],['type','byte'],['Nullable','NOT NULL']]]],
+    Columns:[['OrderId',[['dbType','int'],['type','int'],['Nullable','NOT NULL'],['Identity','是'],['描述','訂單編號']]],
+             ['CustomerId',[['dbType','int'],['type','int'],['Nullable','NOT NULL'],['描述','下單的客戶']]],
+             ['Total',[['dbType','decimal(18,2)'],['type','decimal'],['Precision','18'],['Scale','2'],['Nullable','NOT NULL'],['描述','—']]],
+             ['Status',[['dbType','tinyint'],['type','byte'],['Nullable','NOT NULL'],['描述','0：未處理、1：已出貨、9：已取消']]]],
     Keys:[['PK_Orders（Primary Key）',[['Columns','(OrderId)']]],
           ['FK_Orders_Customer（Foreign Key）',[['Columns','(CustomerId)'],['參照','dbo.Customer (CustomerId)'],['On Delete','NO ACTION']]]],
     Constraints:[['DF_Orders_Status（Default）',[['Column','Status'],['Default','0']]],
                  ['CK_Orders_Total（Check）',[['Expression','([Total]>=(0))']]]]}},
   {obj:'Table',name:'dbo.Product',cats:{
-    Columns:[['ProductId',[['dbType','int'],['type','int'],['Nullable','NOT NULL']]],
-             ['ProductName',[['dbType','nvarchar(100)'],['type','string'],['Length','100'],['Unicode','是'],['Nullable','NOT NULL']]],
-             ['Price',[['dbType','decimal(18,2)'],['type','decimal'],['Precision','18'],['Scale','2'],['Nullable','NOT NULL']]]],
+    Columns:[['ProductId',[['dbType','int'],['type','int'],['Nullable','NOT NULL'],['描述','—']]],
+             ['ProductName',[['dbType','nvarchar(100)'],['type','string'],['Length','100'],['Unicode','是'],['Nullable','NOT NULL'],['描述','—']]],
+             ['Price',[['dbType','decimal(18,2)'],['type','decimal'],['Precision','18'],['Scale','2'],['Nullable','NOT NULL'],['描述','—']]]],
     Keys:[['PK_Product（Primary Key）',[['Columns','(ProductId)']]]]}},
   {obj:'View',name:'dbo.vw_Order',def:`CREATE VIEW dbo.vw_Order AS
 SELECT o.OrderId, o.Total, c.Email
@@ -155,8 +155,8 @@ function detailOf(){
   // table：列出所有欄位
   const keyOf=c=>{const k=[];if((o.cats.Keys||[]).some(x=>x[0].includes('Primary')&&x[1][0][1].includes(c)))k.push('PK');
     if((o.cats.Keys||[]).some(x=>x[0].includes('Foreign')&&x[1][0][1].includes(c)))k.push('FK');return k.join(', ')||'-';};
-  return {title:`${o.obj}  ${o.name}`,body:'<table class="ptable"><tr><th>Column</th><th>Type</th><th>Nullable</th><th>Key</th></tr>'+
-    o.cats.Columns.map(c=>`<tr><td>${c[0]}</td><td class="mono">${val(c[1],'dbType')}</td><td>${val(c[1],'Nullable')==='NULL'?'Yes':'No'}</td><td>${keyOf(c[0])}</td></tr>`).join('')+'</table>'};
+  return {title:`${o.obj}  ${o.name}`,body:'<table class="ptable"><tr><th>Column</th><th>Type</th><th>Nullable</th><th>Key</th><th>描述</th></tr>'+
+    o.cats.Columns.map(c=>`<tr><td>${c[0]}</td><td class="mono">${val(c[1],'dbType')}</td><td>${val(c[1],'Nullable')==='NULL'?'Yes':'No'}</td><td>${keyOf(c[0])}</td><td>${val(c[1],'描述')==='—'?'-':esc(val(c[1],'描述'))}</td></tr>`).join('')+'</table>'};
 }
 function detailHtml(x,withBtn){
   if(!x)return '<div class="dempty">選取左側的項目查看明細</div>';

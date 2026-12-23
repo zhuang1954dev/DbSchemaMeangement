@@ -126,16 +126,33 @@ public sealed partial class OracleSqlGenerator : ISqlGenerator
                     new SqlStatement(
                         $"ALTER TABLE {table} ADD ({ColumnDefinition(b, column, @default?.Expression)})",
                         Restore: [$"ALTER TABLE {table} DROP COLUMN {Name(column.Name)}"]),
+                    .. NewDescriptionSql(table, column),
                 ];
             }
 
             var old = t!.Columns.First(c => Names.Equals(c.Name, column.Name));
             var name = Name(old.Name);
+            IReadOnlyList<SqlStatement> description = column.Description == old.Description
+                ? []
+                : [new SqlStatement(DescriptionSql(table, name, column.Description), Restore: [DescriptionSql(table, name, old.Description)])];
+            if (SchemaComparer.SameDefinition(column, old, baseSchema.Kind != targetSchema.Kind))
+            {
+                return description;
+            }
+
             var nullChanged = old.IsNullable != column.IsNullable;
             var forward = $"{name} {TypeOf(b, column)}" + (nullChanged ? " " + Nullability(column) : "");
             var back = $"{name} {NativeType(old.DataType)}" + (nullChanged ? " " + Nullability(old) : "");
-            return [new SqlStatement($"ALTER TABLE {table} MODIFY ({forward})", Restore: [$"ALTER TABLE {table} MODIFY ({back})"])];
+            return [new SqlStatement($"ALTER TABLE {table} MODIFY ({forward})", Restore: [$"ALTER TABLE {table} MODIFY ({back})"]), .. description];
         }
+
+        /// <summary>新建欄位的描述；還原時欄位或 table 會被 DROP，不需要還原語句。</summary>
+        private IReadOnlyList<SqlStatement> NewDescriptionSql(string table, Column column) =>
+            column.Description is null ? [] : [new SqlStatement(DescriptionSql(table, Name(column.Name), column.Description))];
+
+        /// <summary>Oracle 以空字串清除欄位描述。</summary>
+        private static string DescriptionSql(string table, string column, string? description) =>
+            $"COMMENT ON COLUMN {table}.{column} IS '{description?.Replace("'", "''")}'";
 
         /// <summary>Oracle 的 default 是欄位的屬性：新增、修改都用 MODIFY；移除時設成 DEFAULT NULL。</summary>
         private SqlStatement DefaultSql(SchemaDifference d, Table? b, Table? t, string table)
@@ -176,6 +193,7 @@ public sealed partial class OracleSqlGenerator : ISqlGenerator
             var result = new List<SqlStatement> { new(create.ToString(), Restore: [$"DROP TABLE {name} PURGE"]) };
             result.AddRange(table.Indexes.Select(i => CreateIndex(i, name)));
             result.AddRange(table.ForeignKeys.Select(f => AddConstraint(name, f.Name, ForeignKeyBody(f))));
+            result.AddRange(table.Columns.SelectMany(c => NewDescriptionSql(name, c)));
             return result;
         }
 

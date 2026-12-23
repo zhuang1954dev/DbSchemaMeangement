@@ -34,7 +34,7 @@ public sealed partial class OracleSchemaReader : ISchemaReader
         {
             Columns = await QueryAsync(oracle, ColumnsSql, r => new ColumnRow(
                 r.GetString(0), r.GetString(1), Convert.ToInt32(r.GetValue(2)), r.GetString(3),
-                Int(r, 4), Int(r, 5), Int(r, 6), r.GetString(7) == "Y"), cancellationToken),
+                Int(r, 4), Int(r, 5), Int(r, 6), r.GetString(7) == "Y", r.IsDBNull(8) ? null : r.GetString(8)), cancellationToken),
             PrimaryKeys = await QueryAsync(oracle, KeyColumnsSql("P"), KeyColumn, cancellationToken),
             UniqueConstraints = await QueryAsync(oracle, KeyColumnsSql("U"), KeyColumn, cancellationToken),
             Indexes = await QueryAsync(oracle, IndexesSql, r => new IndexColumnRow(
@@ -119,9 +119,10 @@ public sealed partial class OracleSchemaReader : ISchemaReader
     private const string ColumnsSql = """
         SELECT c.table_name, c.column_name, c.column_id, c.data_type,
                CASE WHEN c.data_type IN ('VARCHAR2', 'NVARCHAR2', 'CHAR', 'NCHAR') THEN c.char_length ELSE c.data_length END,
-               c.data_precision, c.data_scale, c.nullable
+               c.data_precision, c.data_scale, c.nullable, cc.comments
         FROM user_tab_columns c
         JOIN user_tables t ON t.table_name = c.table_name
+        LEFT JOIN user_col_comments cc ON cc.table_name = c.table_name AND cc.column_name = c.column_name
         WHERE c.table_name NOT LIKE 'BIN$%'
         """;
 
