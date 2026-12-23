@@ -5,7 +5,11 @@ namespace DbSchemaManager.Desktop.Views.Dialogs;
 
 public partial class YamlApplyDialog : Window
 {
-    public YamlApplyDialog() => InitializeComponent();
+    public YamlApplyDialog()
+    {
+        InitializeComponent();
+        ScreenBounds.Keep(this);
+    }
 
     private void OnOk(object? sender, RoutedEventArgs e) => Close(true);
 

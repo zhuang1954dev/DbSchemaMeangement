@@ -75,7 +75,7 @@
   <div class="modal" style="width:min(480px,92vw)">
     <h3>git init 並 commit</h3>
     <div class="muted" style="font-size:12px">在 D:\Projects\ERP\Schema 執行 git init，並 commit 資料夾內所有檔案。</div>
-    <div class="field"><label>Commit Message</label><textarea id="initMsg" rows="3" style="resize:none" oninput="document.getElementById('initGo').disabled=!this.value.trim()"></textarea><div class="hint">待確認：3 行（核對原型用，實作不顯示）</div></div>
+    <div class="field"><label>Commit Message</label><textarea id="initMsg" rows="3" style="resize:none" oninput="document.getElementById('initGo').disabled=!this.value.trim();autoGrow(this)"></textarea></div>
     <div class="modal-actions">
       <button class="btn" onclick="document.getElementById('initBg').classList.remove('show')">取消</button>
       <button class="btn btn-primary" id="initGo" onclick="runInit()">git init 並 commit</button>
@@ -109,7 +109,7 @@ function createBase(){
   history.replaceState(null,'','#norepo');render();
   toast('已從 '+conn+' 建立基準版 YAML（24 個 table、8 個 view…）');
 }
-function openInit(){const m=document.getElementById('initMsg');m.value='建立 schema YAML';document.getElementById('initGo').disabled=false;document.getElementById('initBg').classList.add('show');}
+function openInit(){const m=document.getElementById('initMsg');m.value='建立 schema YAML';m.style.height='';document.getElementById('initGo').disabled=false;document.getElementById('initBg').classList.add('show');}
 function runInit(){
   document.getElementById('initBg').classList.remove('show');
   history.replaceState(null,'',location.pathname);render();

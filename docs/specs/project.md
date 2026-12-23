@@ -70,7 +70,7 @@
 
 #### 情境：git init 並 commit
 - 前提：YAML 資料夾不在 git repo 內，且已經有 schema。
-- 操作：按「git init 並 commit」，在視窗確認 Commit Message（多行輸入框，按 Enter 換行、不會送出；預設「建立 schema YAML」，留白時不能送出），按「git init 並 commit」。
+- 操作：按「git init 並 commit」，在視窗確認 Commit Message（多行輸入框，按 Enter 換行、不會送出；預設高度 3 行，隨輸入內容增高，視窗到達螢幕高度後改在框內捲動；預設「建立 schema YAML」，留白時不能送出），按「git init 並 commit」。
 - 結果：在 YAML 資料夾執行 `git init`，commit 資料夾內所有檔案，Git Repository 改為 YAML 資料夾，例如「D:\Projects\ERP\Schema（YAML：.）」，按鈕消失。執行失敗時（例如電腦沒有安裝 git）視窗不關閉，顯示錯誤訊息。
 
 #### 情境：刪除連線

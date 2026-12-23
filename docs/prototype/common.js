@@ -50,6 +50,11 @@ function renderProject(){
 function switchProject(){
   if(noProject()){history.replaceState(null,'',location.pathname);renderProject();toast('已切換到 ERP 系統專案');}else toast('切換專案');
 }
+// 多行輸入框：預設 3 行（rows），隨內容增高；視窗到達畫面高度後改在框內捲動
+function autoGrow(t){
+  t.style.height='';const rest=t.closest('.modal').offsetHeight-t.offsetHeight,border=t.offsetHeight-t.clientHeight;
+  t.style.height=Math.min(Math.max(t.offsetHeight,t.scrollHeight+border),innerHeight-rest)+'px';
+}
 let toastTimer;
 function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),1800);}
 const esc=t=>t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
