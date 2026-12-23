@@ -606,6 +606,7 @@
                     <Border Classes="tree-row" Classes.selected="{Binding IsSelected}">
                       <Button Classes="flat row" Command="{Binding SelectCommand}">
                         <StackPanel Orientation="Horizontal" Spacing="4" Margin="{Binding Indent}" Height="28">
+                          <Border Width="18" />
                           <CheckBox IsChecked="{Binding IsChecked}" IsEnabled="{Binding IsEnabled}" />
                           <StackPanel Orientation="Horizontal" Spacing="6" Margin="2,0">
                             <TextBlock Text="{Binding Name}" Classes.muted="{Binding IsBlocked}" VerticalAlignment="Center" />
