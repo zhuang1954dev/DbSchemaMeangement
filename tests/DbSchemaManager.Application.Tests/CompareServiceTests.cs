@@ -141,6 +141,7 @@ public class CompareServiceTests
         await Assert.ThrowsAsync<InvalidOperationException>(() => loader.LoadAsync(source, "bad"));
 
         Assert.True(loader.NeedsPassword(source));
+        Assert.Equal("bad", loader.LastFailedPassword(source));
     }
 
     [Fact]

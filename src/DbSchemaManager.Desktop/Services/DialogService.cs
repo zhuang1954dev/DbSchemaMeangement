@@ -8,8 +8,8 @@ namespace DbSchemaManager.Desktop.Services;
 
 public sealed class DialogService(Func<Window> owner) : IDialogService
 {
-    public Task<string?> AskPasswordAsync(string connectionName) =>
-        new PasswordDialog(connectionName).ShowDialog<string?>(owner());
+    public Task<string?> AskPasswordAsync(string connectionName, string initialPassword) =>
+        new PasswordDialog(connectionName, initialPassword).ShowDialog<string?>(owner());
 
     public Task<bool> ConfirmAsync(string title, string message) =>
         new ConfirmDialog(title, message).ShowDialog<bool>(owner());

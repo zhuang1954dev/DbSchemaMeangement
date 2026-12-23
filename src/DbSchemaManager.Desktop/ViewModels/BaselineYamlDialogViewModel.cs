@@ -73,6 +73,15 @@ public sealed partial class BaselineYamlDialogViewModel : ObservableObject
         var connection = SelectedConnection?.Connection;
         ShowPasswordBox = connection is not null && _service.NeedsPassword(connection);
         PasswordRemembered = connection is not null && _service.HasPassword(connection);
+        if (ShowPasswordBox && Password.Length == 0)
+        {
+            Password = _service.LastFailedPassword(connection!);
+        }
+        else if (!ShowPasswordBox)
+        {
+            Password = "";
+        }
+
     }
 
     [RelayCommand]
@@ -119,7 +128,6 @@ public sealed partial class BaselineYamlDialogViewModel : ObservableObject
         finally
         {
             IsBusy = false;
-            Password = "";
             RefreshPassword();
         }
     }

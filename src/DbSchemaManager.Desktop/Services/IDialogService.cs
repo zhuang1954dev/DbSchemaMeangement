@@ -5,7 +5,7 @@ public sealed record NewProjectInput(string Name, string YamlFolder);
 public interface IDialogService
 {
     /// <returns>使用者取消時為 null。</returns>
-    Task<string?> AskPasswordAsync(string connectionName);
+    Task<string?> AskPasswordAsync(string connectionName, string initialPassword);
 
     Task<bool> ConfirmAsync(string title, string message);
 

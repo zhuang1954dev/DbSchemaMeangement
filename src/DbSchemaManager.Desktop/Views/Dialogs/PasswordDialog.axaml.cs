@@ -7,10 +7,15 @@ public partial class PasswordDialog : Window
 {
     public PasswordDialog() => InitializeComponent();
 
-    public PasswordDialog(string connectionName) : this()
+    public PasswordDialog(string connectionName, string initialPassword) : this()
     {
         Message.Text = $"請輸入連線「{connectionName}」的密碼";
-        Opened += (_, _) => PasswordBox.Focus();
+        PasswordBox.Text = initialPassword;
+        Opened += (_, _) =>
+        {
+            PasswordBox.Focus();
+            PasswordBox.CaretIndex = initialPassword.Length;
+        };
     }
 
     private void OnOk(object? sender, RoutedEventArgs e) => Close(PasswordBox.Text ?? "");

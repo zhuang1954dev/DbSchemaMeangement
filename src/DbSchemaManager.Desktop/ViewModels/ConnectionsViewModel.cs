@@ -145,7 +145,7 @@ public sealed partial class ConnectionsViewModel : PageViewModel
         string? password = null;
         if (_tester.NeedsPassword(connection.Id))
         {
-            password = await _dialogs.AskPasswordAsync(connection.Name);
+            password = await _dialogs.AskPasswordAsync(connection.Name, _tester.LastFailedPassword(connection.Id));
             if (password is null)
             {
                 return;

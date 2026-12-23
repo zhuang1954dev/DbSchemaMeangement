@@ -232,8 +232,6 @@ public sealed partial class CompareViewModel : PageViewModel
         finally
         {
             IsBusy = false;
-            BaseSide.Password = "";
-            TargetSide.Password = "";
             BaseSide.RefreshPassword();
             TargetSide.RefreshPassword();
         }

@@ -46,6 +46,11 @@ public class ConnectionTestServiceTests
         Assert.False(result.Success);
         Assert.Equal("登入失敗", result.Message);
         Assert.True(service.NeedsPassword(Connection.Id));
+        Assert.Equal("wrong", service.LastFailedPassword(Connection.Id));
+
+        await service.TestAsync(Connection, "pw");
+
+        Assert.Equal("", service.LastFailedPassword(Connection.Id));
     }
 
     [Fact]
@@ -76,8 +81,10 @@ public class ConnectionTestServiceTests
         var service = new ConnectionTestService([new FakeTester("pw")], new PasswordCache());
         await service.TestAsync(Connection, "pw");
 
+        await service.TestAsync(Connection, "wrong");
         service.Forget(Connection.Id);
 
         Assert.True(service.NeedsPassword(Connection.Id));
+        Assert.Equal("", service.LastFailedPassword(Connection.Id));
     }
 }
