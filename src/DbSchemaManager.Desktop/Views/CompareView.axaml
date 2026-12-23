@@ -501,8 +501,29 @@
                 <Button Content="展開" Command="{Binding ExpandAllCommand}" ToolTip.Tip="展開到物件" />
                 <Button Content="收合" Command="{Binding CollapseAllCommand}" ToolTip.Tip="全部收合" />
               </StackPanel>
-              <Border DockPanel.Dock="Left" Background="Transparent" VerticalAlignment="Center"
-                      ToolTip.Tip="新增＝基準有、目標沒有　刪除＝目標有、基準沒有　修改＝兩邊不同">
+              <Border DockPanel.Dock="Left" Background="Transparent" VerticalAlignment="Center">
+                <ToolTip.Tip>
+                  <StackPanel Spacing="6">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                      <Border Background="#edf5ef" CornerRadius="9" Padding="8,1">
+                        <TextBlock Text="新增" Foreground="#2f7a4b" />
+                      </Border>
+                      <TextBlock Text="只有基準有" VerticalAlignment="Center" />
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                      <Border Background="#f9eeec" CornerRadius="9" Padding="8,1">
+                        <TextBlock Text="刪除" Foreground="#a8453d" />
+                      </Border>
+                      <TextBlock Text="只有目標有" VerticalAlignment="Center" />
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                      <Border Background="#f8f3e8" CornerRadius="9" Padding="8,1">
+                        <TextBlock Text="修改" Foreground="#8a6414" />
+                      </Border>
+                      <TextBlock Text="兩邊都有，內容不同" VerticalAlignment="Center" />
+                    </StackPanel>
+                  </StackPanel>
+                </ToolTip.Tip>
                 <TextBlock Classes="muted" Text="ⓘ" />
               </Border>
               <Grid Margin="8,0,0,0">
