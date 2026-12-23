@@ -121,6 +121,19 @@ public sealed class GitServiceCommitTests : IDisposable
             GitTestRepo.Git(folder, "ls-files").Split('\n').Order());
     }
 
+    [Theory]
+    [InlineData("\n")]
+    [InlineData("\r\n")]
+    public void Multi_line_message_is_committed_completely(string newLine)
+    {
+        var folder = _repo.Folder("schema");
+        File.WriteAllText(Path.Combine(folder, "database.yaml"), "a");
+
+        _git.Commit(folder, $"更新 schema{newLine}{newLine}# 第一點{newLine}第二點");
+
+        Assert.Equal("更新 schema\n\n# 第一點\n第二點", GitTestRepo.Git(folder, "log", "-1", "--format=%B").Trim());
+    }
+
     [Fact]
     public void Init_and_commit_inside_a_repository_throws()
     {

@@ -9,7 +9,7 @@
     <TextBlock Text="git init 並 commit" FontSize="{DynamicResource Fs16}" FontWeight="SemiBold" Margin="0,0,0,14" />
     <TextBlock Classes="muted" FontSize="{DynamicResource Fs12}" Text="{Binding Description}" TextWrapping="Wrap" />
     <TextBlock Classes="label" Text="Commit Message" />
-    <TextBox Text="{Binding Message}" />
+    <TextBox Text="{Binding Message}" AcceptsReturn="True" TextWrapping="Wrap" MinLines="3" MaxLines="3" />
     <Border Classes="notice red" IsVisible="{Binding HasError}">
       <SelectableTextBlock Text="{Binding Error}" TextWrapping="Wrap" />
     </Border>
