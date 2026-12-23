@@ -78,6 +78,45 @@ public class OracleSqlGeneratorTests
         Assert.Equal(["ALTER TABLE \"CUSTOMER\" DROP CONSTRAINT \"FK_CUSTOMER_REGION\""], sql[2].Restore);
     }
 
+    private static IEnumerable<(string Text, string[] Restore)> ColumnChange(Column b, params Column[] t)
+    {
+        var bs = new DatabaseSchema(DatabaseKind.Oracle, [new Table("T", [b])]);
+        var ts = new DatabaseSchema(DatabaseKind.Oracle, [new Table("T", t)]);
+        var d = SchemaComparer.Compare(bs, ts).Single(x => x.ChildName == b.Name);
+        return new OracleSqlGenerator().Generate([d], bs, ts).Single().Statements.Select(S);
+    }
+
+    [Theory]
+    [InlineData("客戶's", null, "客戶''s", "")]
+    [InlineData("客戶", "信箱", "客戶", "信箱")]
+    [InlineData(null, "信箱", "", "信箱")]
+    public void Only_description_changed_writes_the_comment_and_restores_the_old_one(string? b, string? t, string forward, string back)
+    {
+        Assert.Equal(
+            [($"COMMENT ON COLUMN \"T\".\"A\" IS '{forward}'", new[] { $"COMMENT ON COLUMN \"T\".\"A\" IS '{back}'" })],
+            ColumnChange(Col("A", "DATE") with { Description = b }, Col("A", "DATE") with { Description = t }));
+    }
+
+    [Fact]
+    public void Type_and_description_changed_modifies_the_column_then_writes_the_comment()
+    {
+        Assert.Equal(
+            ["ALTER TABLE \"T\" MODIFY (\"A\" VARCHAR2(20))", "COMMENT ON COLUMN \"T\".\"A\" IS '新'"],
+            ColumnChange(Col("A", "VARCHAR2", 20) with { Description = "新" }, Col("A", "VARCHAR2", 10)).Select(s => s.Text));
+    }
+
+    [Fact]
+    public void Added_column_and_added_table_write_comments_that_need_no_restore()
+    {
+        const string comment = "COMMENT ON COLUMN \"T\".\"A\" IS '編號'";
+        var column = Col("A", "DATE") with { Description = "編號" };
+        var table = new DatabaseSchema(DatabaseKind.Oracle, [new Table("T", [column, Col("B", "DATE")])]);
+        var added = new SchemaDifference(SchemaObjectKind.Table, "T", null, null, DifferenceKind.Added);
+
+        Assert.Equal((comment, Array.Empty<string>()), ColumnChange(column, Col("B", "DATE")).Last());
+        Assert.Equal([(comment, Array.Empty<string>())], new OracleSqlGenerator().Generate([added], table, new DatabaseSchema(DatabaseKind.Oracle)).Single().Statements.Skip(1).Select(S));
+    }
+
     [Fact]
     public void Added_column_restore_drops_only_that_column()
     {

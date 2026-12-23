@@ -112,6 +112,11 @@ public class SqlServerExecutionTests
         """,
         "CREATE INDEX IX_Customer_Name ON dbo.Customer (Name, Id)",
         "CREATE TABLE dbo.OrderHistory (Id int NOT NULL CONSTRAINT PK_OrderHistory PRIMARY KEY, CustomerId int NOT NULL CONSTRAINT FK_OrderHistory_Customer REFERENCES dbo.Customer (Id), CreatedAt datetime2 NOT NULL)",
+        "EXEC sys.sp_addextendedproperty N'MS_Description', N'客戶''s 編號', N'SCHEMA', N'dbo', N'TABLE', N'Customer', N'COLUMN', N'Id'",
+        "EXEC sys.sp_addextendedproperty N'MS_Description', N'客戶名稱', N'SCHEMA', N'dbo', N'TABLE', N'Customer', N'COLUMN', N'Name'",
+        "EXEC sys.sp_addextendedproperty N'MS_Description', N'客戶電子郵件', N'SCHEMA', N'dbo', N'TABLE', N'Customer', N'COLUMN', N'Email'",
+        "EXEC sys.sp_addextendedproperty N'MS_Description', N'第一行\n第二行', N'SCHEMA', N'dbo', N'TABLE', N'Customer', N'COLUMN', N'Price'",
+        "EXEC sys.sp_addextendedproperty N'MS_Description', N'訂單編號', N'SCHEMA', N'dbo', N'TABLE', N'OrderHistory', N'COLUMN', N'Id'",
         "CREATE VIEW dbo.vCustomer AS SELECT Id, Name, Email FROM dbo.Customer",
         "CREATE PROCEDURE dbo.spCount AS SELECT COUNT(*) FROM dbo.Customer WHERE Status > 0",
     ];
@@ -133,6 +138,8 @@ public class SqlServerExecutionTests
         """,
         "CREATE INDEX IX_Customer_Name ON dbo.Customer (Name)",
         "CREATE INDEX IX_Customer_Legacy ON dbo.Customer (Legacy)",
+        "EXEC sys.sp_addextendedproperty N'MS_Description', N'名稱', N'SCHEMA', N'dbo', N'TABLE', N'Customer', N'COLUMN', N'Name'",
+        "EXEC sys.sp_addextendedproperty N'MS_Description', N'要清除的描述', N'SCHEMA', N'dbo', N'TABLE', N'Customer', N'COLUMN', N'Status'",
         "CREATE PROCEDURE dbo.spCount AS SELECT COUNT(*) FROM dbo.Customer",
         "CREATE FUNCTION dbo.fnOld() RETURNS int AS BEGIN RETURN 1 END",
     ];

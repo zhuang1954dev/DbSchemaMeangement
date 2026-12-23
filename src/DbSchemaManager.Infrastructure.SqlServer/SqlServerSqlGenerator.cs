@@ -23,8 +23,12 @@ public sealed partial class SqlServerSqlGenerator : ISqlGenerator
     public string Script(IEnumerable<SqlStatement> statements) =>
         string.Concat(statements.Select(s => s.Text.TrimEnd() + "\nGO\n"));
 
-    /// <summary>全文檢索、資料庫層級的語句不能在交易中執行。</summary>
-    public static bool CanRunInTransaction(string sql) => !NonTransactional().IsMatch(StripComments(sql));
+    /// <summary>全文檢索、資料庫層級的語句不能在交易中執行。描述的文字可能含有這些關鍵字，不列入判斷。</summary>
+    public static bool CanRunInTransaction(string sql) =>
+        sql.StartsWith(DescriptionPrefix, StringComparison.Ordinal) || !NonTransactional().IsMatch(StripComments(sql));
+
+    // EXEC 的參數不能是函式呼叫，先把預設 schema 存進變數（ADR 0007）
+    private const string DescriptionPrefix = "DECLARE @schema sysname = SCHEMA_NAME(); EXEC sys.sp_";
 
     private static string StripComments(string sql) => Comments().Replace(sql, " ");
 
@@ -121,12 +125,34 @@ public sealed partial class SqlServerSqlGenerator : ISqlGenerator
             if (d.Kind == DifferenceKind.Added)
             {
                 var sql = $"ALTER TABLE {table} ADD {ColumnDefinition(b, column, CollectedDefault(d.ObjectName, column.Name))};";
-                return [sql];
+                return [sql, .. DescriptionSql(table, column.Name, column.Description, null)];
             }
 
             // 跨 DB 時名稱不分大小寫配對，用目標的欄位名稱
-            var name = t?.Columns.FirstOrDefault(c => Names.Equals(c.Name, column.Name))?.Name ?? column.Name;
-            return [$"ALTER TABLE {table} ALTER COLUMN {Quote(name)} {TypeOf(b, column)} {Nullability(column)};"];
+            var old = t?.Columns.FirstOrDefault(c => Names.Equals(c.Name, column.Name));
+            var name = old?.Name ?? column.Name;
+            var description = DescriptionSql(table, name, column.Description, old?.Description);
+            return old is not null && SchemaComparer.SameDefinition(column, old, baseSchema.Kind != targetSchema.Kind)
+                ? description
+                : [$"ALTER TABLE {table} ALTER COLUMN {Quote(name)} {TypeOf(b, column)} {Nullability(column)};", .. description];
+        }
+
+        /// <summary>把欄位的 extended property <c>MS_Description</c> 從 <paramref name="old"/> 改成 <paramref name="description"/>；相同時沒有語句。</summary>
+        private static IReadOnlyList<string> DescriptionSql(string table, string column, string? description, string? old)
+        {
+            if (description == old)
+            {
+                return [];
+            }
+
+            var action = description is null ? "drop" : old is null ? "add" : "update";
+            var value = description is null ? "" : $"@value = {Literal(description)}, ";
+            return
+            [
+                $"{DescriptionPrefix}{action}extendedproperty @name = N'MS_Description', {value}" +
+                $"@level0type = N'SCHEMA', @level0name = @schema, @level1type = N'TABLE', @level1name = {Literal(Unquote(table))}, " +
+                $"@level2type = N'COLUMN', @level2name = {Literal(column)};",
+            ];
         }
 
         private IReadOnlyList<string> CreateTable(Table table, string name)
@@ -156,6 +182,7 @@ public sealed partial class SqlServerSqlGenerator : ISqlGenerator
             var result = new List<string> { create.ToString() };
             result.AddRange(table.Indexes.Select(i => CreateIndex(i, name)));
             result.AddRange(table.ForeignKeys.Select(f => AddForeignKey(f, name)));
+            result.AddRange(table.Columns.SelectMany(c => DescriptionSql(name, c.Name, c.Description, null)));
             return result;
         }
 
@@ -340,6 +367,10 @@ public sealed partial class SqlServerSqlGenerator : ISqlGenerator
 
     /// <summary><c>Customer</c> → <c>[Customer]</c>。</summary>
     private static string Quote(string name) => "[" + name.Replace("]", "]]") + "]";
+
+    private static string Unquote(string quoted) => quoted[1..^1].Replace("]]", "]");
+
+    private static string Literal(string text) => "N'" + text.Replace("'", "''") + "'";
 
     /// <summary>物件名稱不加 schema（ADR 0006）：<c>dbo.Customer</c> → <c>[Customer]</c>。</summary>
     private static string ObjectName(string name) => Quote(Unqualified(name));
