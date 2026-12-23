@@ -29,6 +29,13 @@ public sealed class SchemaSourceLoader(
         _ => false,
     };
 
+    /// <summary>上次讀取失敗時使用的密碼；沒有時為空字串。</summary>
+    public string LastFailedPassword(SchemaSource source) => source switch
+    {
+        DatabaseSource d => passwords.LastFailed(d.Connection.Id),
+        _ => "",
+    };
+
     /// <summary>清除已記住的密碼，下次讀取時要重新輸入。</summary>
     public void ForgetPassword(SchemaSource source)
     {
@@ -78,7 +85,7 @@ public sealed class SchemaSourceLoader(
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            passwords.Remove(connection.Id);
+            passwords.Fail(connection.Id, password);
             throw;
         }
     }

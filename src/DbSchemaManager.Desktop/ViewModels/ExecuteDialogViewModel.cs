@@ -26,6 +26,7 @@ public sealed partial class ExecuteDialogViewModel : ObservableObject
         Targets = targets;
         Sql = sql;
         _selectedTarget = preselect ?? targets.FirstOrDefault();
+        _password = LastFailedPassword();
         Refresh();
     }
 
@@ -85,7 +86,7 @@ public sealed partial class ExecuteDialogViewModel : ObservableObject
 
     partial void OnSelectedTargetChanged(ExecuteTarget? value)
     {
-        Password = "";
+        Password = LastFailedPassword();
         ConfirmText = "";
         Refresh();
     }
@@ -104,6 +105,9 @@ public sealed partial class ExecuteDialogViewModel : ObservableObject
 
         Refresh();
     }
+
+    private string LastFailedPassword() =>
+        SelectedTarget is { } t ? _passwords.LastFailed(t.Connection.Id) : "";
 
     private void Refresh()
     {

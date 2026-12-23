@@ -33,13 +33,15 @@ public sealed class ConnectionTestService(IEnumerable<IConnectionTester> testers
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            passwords.Remove(connection.Id);
+            passwords.Fail(connection.Id, password);
             return new ConnectionTestResult(false, ex.Message);
         }
 
         passwords.Set(connection.Id, password);
         return new ConnectionTestResult(true, "連線成功");
     }
+
+    public string LastFailedPassword(Guid connectionId) => passwords.LastFailed(connectionId);
 
     public void Forget(Guid connectionId) => passwords.Remove(connectionId);
 }

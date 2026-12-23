@@ -164,7 +164,11 @@ public sealed partial class SourceEditorViewModel : ObservableObject
         RefreshPassword();
     }
 
-    partial void OnSelectedConnectionChanged(ConnectionSettings? value) => RefreshPassword();
+    partial void OnSelectedConnectionChanged(ConnectionSettings? value)
+    {
+        Password = "";
+        RefreshPassword();
+    }
 
     /// <summary>依目前選擇更新密碼欄：還沒輸入過就顯示輸入框，輸入過就顯示「已輸入」。</summary>
     public void RefreshPassword()
@@ -173,6 +177,15 @@ public sealed partial class SourceEditorViewModel : ObservableObject
         var isDatabase = SelectedType is SourceType.ProjectConnection or SourceType.TempConnection;
         ShowPasswordBox = source is null ? isDatabase : _loader.NeedsPassword(source);
         PasswordRemembered = source is not null && _loader.HasPassword(source);
+        if (!ShowPasswordBox)
+        {
+            Password = "";
+        }
+        else if (Password.Length == 0 && source is not null)
+        {
+            Password = _loader.LastFailedPassword(source);
+        }
+
         OnPropertyChanged(nameof(PasswordLabel));
         OnPropertyChanged(nameof(PasswordRememberedText));
     }

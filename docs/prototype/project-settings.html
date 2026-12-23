@@ -102,6 +102,7 @@ function renderBasePw(){document.getElementById('basePw').innerHTML=pwField(conn
 function openBase(){renderBasePw();document.getElementById('baseErr').style.display='none';document.getElementById('baseBg').classList.add('show');}
 function createBase(){
   const v=document.getElementById('baseConn').value,conn=connName(v),err=document.getElementById('baseErr');
+  if(badPw(conn,'basePw')){err.textContent='登入失敗：密碼錯誤';err.style.display='';return;}
   if(!takePw(conn,'basePw')){toast('請輸入 '+conn+' 的密碼');return;}
   // 連線失敗、密碼錯誤或還不能讀取的資料庫：以 PostgreSQL、MySQL 示範
   if(/PostgreSQL|MySQL/.test(v)){err.textContent='尚未支援讀取這種資料庫的 schema';err.style.display='';return;}

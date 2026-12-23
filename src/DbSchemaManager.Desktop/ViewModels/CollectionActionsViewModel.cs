@@ -293,7 +293,7 @@ public sealed partial class CollectionActionsViewModel : ObservableObject
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            _context.Passwords.Remove(connection.Id);
+            _context.Passwords.Fail(connection.Id, password);
             Summary = [new("無法執行", "ng")];
             ResultError = ex.Message;
             HasResult = true;

@@ -12,6 +12,9 @@ public sealed class BaselineYamlService(SchemaSourceLoader loader, ISchemaFolder
 
     public bool HasPassword(ConnectionSettings connection) => loader.HasPassword(new DatabaseSource(connection));
 
+    public string LastFailedPassword(ConnectionSettings connection) =>
+        loader.LastFailedPassword(new DatabaseSource(connection));
+
     public void ForgetPassword(ConnectionSettings connection) => loader.ForgetPassword(new DatabaseSource(connection));
 
     /// <param name="password">null 時使用已記住的密碼。</param>

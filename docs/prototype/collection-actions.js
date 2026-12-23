@@ -80,6 +80,7 @@ function checkConfirm(){const t=document.getElementById('actTarget').value;docum
 function closeAction(){document.getElementById('actBg').classList.remove('show');}
 function runAction(){
   const t=document.getElementById('actTarget').value,n=selected().length;
+  if(act==='exec'&&badPw(connName(t),'actPw')){closeAction();showResult(ACT[act].title+' 結果','<span class="ng">無法執行</span>','<div class="notice red">登入失敗：密碼錯誤</div>');return;}
   if(act==='exec')takePw(connName(t),'actPw');
   closeAction();
   if(act==='exec')return execute(t,!NO_TX_DDL(t));
