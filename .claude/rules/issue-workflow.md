@@ -9,6 +9,7 @@
 | 需求 issue | 一個需求，作為 parent | `enhancement`＋`scope:*` |
 | task issue | 需求拆出的一件事，以 sub-issue 掛在需求 issue 下 | `enhancement` 或 `documentation`＋`scope:*` |
 | bug issue | 一個 bug，格式見 `/bugfix` | `bug`＋`scope:*` |
+| 重構 issue | 一項不改變功能的程式調整，單獨處理；內文依 task issue 格式，最前面加「背景」寫明為什麼要做 | `refactor`＋`scope:*` |
 
 - 標題寫「要做的事」，不加 Tn 編號；issue 編號即唯一識別。
 
@@ -52,11 +53,11 @@ task issue 內文：
 
 ## 2. Labels
 
-- 類型：`enhancement`、`bug`、`documentation` 擇一。
+- 類型：`enhancement`、`bug`、`documentation`、`refactor` 擇一；`refactor` 用於不改變功能的程式調整。
 - 範圍：`scope:*`，清單見專案 `CLAUDE.md` 的 `## Issue 設定`；依修改的目錄，可多選。
 - `needs-confirmation`：產出需要使用者核對。
 - `wontfix`：決定不處理。
-- 現有 label 都不符合 issue 的性質時，在建立 issue 前主動提議新增 label（名稱、用途、套用到哪些 issue），確認後才建立；不可直接改用最接近的 label。例：要建立重構 issue，但類型只有 `enhancement`、`bug`、`documentation` 時，先提議新增 `refactor`。
+- 現有 label 都不符合 issue 的性質時，在建立 issue 前主動提議新增 label（名稱、用途、套用到哪些 issue），確認後才建立；不可直接改用最接近的 label。例：要建立一種新性質的 issue，類型清單中沒有對應的 label 時，先提議新增，不直接標成 `enhancement`。
 
 ## 3. 進度與確認
 
