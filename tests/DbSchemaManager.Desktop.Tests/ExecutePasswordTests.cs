@@ -67,7 +67,7 @@ public class ExecutePasswordTests : PasswordTests
             Compare, _sql, Passwords, dialogs, Targets, null, "/sql",
             new YamlApplyService(new FakeFolders(), new FakeGit()), [folder], folder, null, "基準", "目標"));
         await actions.ExecuteCommand.ExecuteAsync(null);
-        Assert.True(actions.HasResult);
+        Assert.True(actions.Result.HasResult);
         return actions;
     }
 
@@ -78,8 +78,8 @@ public class ExecutePasswordTests : PasswordTests
 
         var actions = await ExecuteAsync();
 
-        Assert.Equal("無法執行", Assert.Single(actions.Summary).Text);
-        Assert.Equal(FakeServer.LoginFailed, actions.ResultError);
+        Assert.Equal("無法執行", Assert.Single(actions.Result.Summary).Text);
+        Assert.Equal(FakeServer.LoginFailed, actions.Result.ResultError);
     }
 
     [Fact]

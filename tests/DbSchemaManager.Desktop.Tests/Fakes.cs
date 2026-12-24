@@ -55,13 +55,14 @@ internal sealed class FakeServer : ISchemaReader, ITransactionalSqlExecutor
     }
 }
 
-internal sealed class FakeGenerator : ISqlGenerator
+/// <summary>每個項目一條兩行的語句，還原語句為 <c>UNDO</c>。</summary>
+internal sealed class FakeGenerator(DatabaseKind kind = DatabaseKind.SqlServer) : ISqlGenerator
 {
-    public DatabaseKind Kind => DatabaseKind.SqlServer;
+    public DatabaseKind Kind => kind;
 
     public IReadOnlyList<ItemSql> Generate(
         IReadOnlyList<SchemaDifference> items, DatabaseSchema baseSchema, DatabaseSchema targetSchema) =>
-        items.Select(i => new ItemSql(i, [new SqlStatement($"SQL {i.ObjectName}")], [])).ToList();
+        items.Select(i => new ItemSql(i, [new SqlStatement($"SQL {i.ObjectName}\nGO", Restore: [$"UNDO {i.ObjectName}"])], [])).ToList();
 
     public string Script(IEnumerable<SqlStatement> statements) => string.Concat(statements.Select(s => s.Text + "\n"));
 }
@@ -70,7 +71,17 @@ internal sealed class FakeFolders : ISchemaFolderStore
 {
     public Dictionary<string, DatabaseSchema> Schemas { get; } = [];
 
-    public void Write(string folder, DatabaseSchema schema) => Schemas[folder] = schema;
+    public Exception? WriteError { get; set; }
+
+    public void Write(string folder, DatabaseSchema schema)
+    {
+        if (WriteError is not null)
+        {
+            throw WriteError;
+        }
+
+        Schemas[folder] = schema;
+    }
 
     public DatabaseSchema? Read(string folder) => Schemas.GetValueOrDefault(folder);
 
@@ -79,7 +90,19 @@ internal sealed class FakeFolders : ISchemaFolderStore
 
 internal sealed class FakeFileWriter : ISqlFileWriter
 {
-    public void Write(string path, string content) => throw new NotSupportedException();
+    public Dictionary<string, string> Files { get; } = [];
+
+    public Exception? Error { get; set; }
+
+    public void Write(string path, string content)
+    {
+        if (Error is not null)
+        {
+            throw Error;
+        }
+
+        Files[path] = content;
+    }
 }
 
 internal sealed class FakeCollections : ICollectionStore
@@ -97,19 +120,28 @@ internal sealed class FakeCollections : ICollectionStore
 
 internal sealed class FakeGit : IGitService
 {
-    public bool IsInRepository(string folder) => false;
+    /// <summary>git repo 的根目錄；null 表示資料夾不在 git repo 內。</summary>
+    public string? Root { get; set; }
 
-    public string? RepositoryRoot(string folder) => null;
+    public Func<string, GitCommitResult> OnCommit { get; set; } = _ => throw new NotSupportedException();
 
-    public GitCommitResult Commit(string folder, string message) => throw new NotSupportedException();
+    public bool IsInRepository(string folder) => Root is not null;
+
+    public string? RepositoryRoot(string folder) => Root;
+
+    public GitCommitResult Commit(string folder, string message) => OnCommit(message);
 
     public GitCommitResult InitAndCommit(string folder, string message) => throw new NotSupportedException();
 }
 
-/// <summary>只有「執行更新」視窗可以開啟，由 <see cref="Execute"/> 決定輸入的內容；其他視窗都不應該開啟。</summary>
+/// <summary>由各個 <c>Func</c> 決定視窗輸入的內容，回傳 false 表示取消；沒有指定的視窗都不應該開啟。</summary>
 internal sealed class FakeDialogs : IDialogService
 {
     public Func<ExecuteDialogViewModel, bool> Execute { get; set; } = _ => throw new NotSupportedException();
+
+    public Func<SqlFileDialogViewModel, bool> SqlFile { get; set; } = _ => throw new NotSupportedException();
+
+    public Func<YamlApplyDialogViewModel, bool> YamlApply { get; set; } = _ => throw new NotSupportedException();
 
     public Task<bool> ShowExecuteAsync(ExecuteDialogViewModel dialog) => Task.FromResult(Execute(dialog));
 
@@ -123,9 +155,9 @@ internal sealed class FakeDialogs : IDialogService
 
     public Task<bool> OpenFolderAsync(string path) => throw new NotSupportedException();
 
-    public Task<bool> ShowSqlFileAsync(SqlFileDialogViewModel dialog) => throw new NotSupportedException();
+    public Task<bool> ShowSqlFileAsync(SqlFileDialogViewModel dialog) => Task.FromResult(SqlFile(dialog));
 
-    public Task<bool> ShowYamlApplyAsync(YamlApplyDialogViewModel dialog) => throw new NotSupportedException();
+    public Task<bool> ShowYamlApplyAsync(YamlApplyDialogViewModel dialog) => Task.FromResult(YamlApply(dialog));
 
     public Task<IReadOnlyList<SchemaObjectKey>?> AskKeepAsync(KeepObjectsDialogViewModel dialog) => throw new NotSupportedException();
 
