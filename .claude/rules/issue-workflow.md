@@ -56,7 +56,7 @@ task issue 內文：
 - 範圍：`scope:*`，清單見專案 `CLAUDE.md` 的 `## Issue 設定`；依修改的目錄，可多選。
 - `needs-confirmation`：產出需要使用者核對。
 - `wontfix`：決定不處理。
-- 需要新增 label 時先提議，確認後才建立。
+- 現有 label 都不符合 issue 的性質時，在建立 issue 前主動提議新增 label（名稱、用途、套用到哪些 issue），確認後才建立；不可直接改用最接近的 label。例：要建立重構 issue，但類型只有 `enhancement`、`bug`、`documentation` 時，先提議新增 `refactor`。
 
 ## 3. 進度與確認
 
