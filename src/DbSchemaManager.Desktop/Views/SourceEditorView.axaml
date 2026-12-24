@@ -34,16 +34,16 @@
     <!-- 臨時連線 -->
     <StackPanel IsVisible="{Binding IsTempConnection}">
       <TextBlock Classes="label" Text="資料庫類型" />
-      <ComboBox ItemsSource="{Binding Kinds}" SelectedItem="{Binding TempKind}" HorizontalAlignment="Stretch">
+      <ComboBox ItemsSource="{Binding TempFields.Kinds}" SelectedItem="{Binding TempFields.Kind}" HorizontalAlignment="Stretch">
         <ComboBox.ItemTemplate>
           <DataTemplate x:DataType="vm:DatabaseKindOption">
             <TextBlock Text="{Binding Label}" />
           </DataTemplate>
         </ComboBox.ItemTemplate>
       </ComboBox>
-      <StackPanel IsVisible="{Binding IsTempOracle}">
+      <StackPanel IsVisible="{Binding TempFields.IsOracle}">
         <TextBlock Classes="label" Text="連線方式" />
-        <ComboBox ItemsSource="{Binding OracleConnectByOptions}" SelectedItem="{Binding TempOracleConnectBy}" HorizontalAlignment="Stretch">
+        <ComboBox ItemsSource="{Binding TempFields.OracleConnectByOptions}" SelectedItem="{Binding TempFields.OracleConnectBy}" HorizontalAlignment="Stretch">
           <ComboBox.ItemTemplate>
             <DataTemplate x:DataType="vm:OracleConnectByOption">
               <TextBlock Text="{Binding Label}" />
@@ -53,19 +53,19 @@
       </StackPanel>
       <Grid ColumnDefinitions="*,10,100">
         <StackPanel>
-          <TextBlock Classes="label" Text="{Binding TempHostLabel}" />
-          <TextBox Text="{Binding TempHost}" PlaceholderText="localhost" />
+          <TextBlock Classes="label" Text="{Binding TempFields.HostLabel}" />
+          <TextBox Text="{Binding TempFields.Host}" PlaceholderText="localhost" />
         </StackPanel>
         <StackPanel Grid.Column="2">
           <TextBlock Classes="label" Text="Port" />
-          <TextBox Text="{Binding TempPort}" PlaceholderText="預設" />
+          <TextBox Text="{Binding TempFields.Port}" PlaceholderText="預設" />
         </StackPanel>
       </Grid>
-      <TextBlock Classes="label" Text="{Binding TempDatabaseLabel}" />
-      <TextBox Text="{Binding TempDatabase}" />
-      <TextBlock Classes="label" Text="{Binding TempUsernameLabel}" />
-      <TextBox Text="{Binding TempUsername}" />
-      <CheckBox Margin="0,8,0,0" IsChecked="{Binding TempTrustServerCertificate}" IsVisible="{Binding IsTempSqlServer}"
+      <TextBlock Classes="label" Text="{Binding TempFields.DatabaseLabel}" />
+      <TextBox Text="{Binding TempFields.Database}" />
+      <TextBlock Classes="label" Text="{Binding TempFields.UsernameLabel}" />
+      <TextBox Text="{Binding TempFields.Username}" />
+      <CheckBox Margin="0,8,0,0" IsChecked="{Binding TempFields.TrustServerCertificate}" IsVisible="{Binding TempFields.IsSqlServer}"
                 Content="信任伺服器憑證" />
       <TextBlock Classes="muted" Margin="0,6,0,0" Text="臨時連線不會存進任何專案，關閉工具後就清除。" />
     </StackPanel>

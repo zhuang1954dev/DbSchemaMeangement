@@ -1,5 +1,6 @@
 using DbSchemaManager.Application.Collections;
 using DbSchemaManager.Application.Git;
+using DbSchemaManager.Application.Projects;
 using DbSchemaManager.Application.Schemas;
 using DbSchemaManager.Application.Settings;
 using DbSchemaManager.Application.Sql;
@@ -135,4 +136,17 @@ internal sealed class FakeDialogs : IDialogService
     public Task<bool> ShowGitInitAsync(GitInitDialogViewModel dialog) => throw new NotSupportedException();
 
     public Task CopyAsync(string text) => throw new NotSupportedException();
+}
+
+internal sealed class FakeSettings(AppSettings settings) : ISettingsStore, IFolderCreator
+{
+    public AppSettings Load() => settings;
+
+    public void Save(AppSettings settings)
+    {
+    }
+
+    public void EnsureExists(string path)
+    {
+    }
 }

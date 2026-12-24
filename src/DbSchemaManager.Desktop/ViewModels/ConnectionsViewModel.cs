@@ -5,7 +5,6 @@ using DbSchemaManager.Desktop.Services;
 using DbSchemaManager.Application.Connections;
 using DbSchemaManager.Application.Projects;
 using DbSchemaManager.Application.Settings;
-using DbSchemaManager.Domain;
 
 namespace DbSchemaManager.Desktop.ViewModels;
 
@@ -31,52 +30,20 @@ public sealed partial class ConnectionsViewModel : PageViewModel
 
     public ObservableCollection<ConnectionRow> Connections { get; } = [];
 
-    public IReadOnlyList<DatabaseKindOption> Kinds => DatabaseKindOption.All;
+    public ConnectionFieldsViewModel Fields { get; } = new();
 
     [ObservableProperty] private string _formTitle = "新增連線";
     [ObservableProperty] private string _name = "";
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsSqlServer), nameof(IsOracle), nameof(HostLabel), nameof(DatabaseLabel), nameof(UsernameLabel))]
-    private DatabaseKindOption _kind = DatabaseKindOption.All[0];
-
-    [ObservableProperty] private bool _trustServerCertificate;
-
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(DatabaseLabel))]
-    private OracleConnectByOption _oracleConnectBy = OracleConnectByOption.All[0];
-    [ObservableProperty] private string _host = "";
-    [ObservableProperty] private string _port = "";
-    [ObservableProperty] private string _database = "";
-    [ObservableProperty] private string _username = "";
     [ObservableProperty] private string _status = "";
     [ObservableProperty] private bool _isBusy;
-
-    public bool IsSqlServer => Kind.Kind == DatabaseKind.SqlServer;
-
-    public bool IsOracle => Kind.Kind == DatabaseKind.Oracle;
-
-    public IReadOnlyList<OracleConnectByOption> OracleConnectByOptions => OracleConnectByOption.All;
-
-    public string HostLabel => Kind.Kind == DatabaseKind.SqlServer ? "Server" : "Host";
-
-    public string DatabaseLabel => IsOracle ? OracleConnectBy.Label : "Database";
-
-    public string UsernameLabel => Kind.Kind switch
-    {
-        DatabaseKind.SqlServer => "Login",
-        DatabaseKind.MySql => "User",
-        _ => "Username",
-    };
 
     [RelayCommand]
     private void New()
     {
         _editingId = Guid.NewGuid();
         FormTitle = "新增連線";
-        Name = Host = Port = Database = Username = Status = "";
-        Kind = DatabaseKindOption.All[0];
-        TrustServerCertificate = false;
-        OracleConnectBy = OracleConnectByOption.All[0];
+        Name = Status = "";
+        Fields.Load(new ConnectionSettings());
     }
 
     [RelayCommand]
@@ -86,13 +53,7 @@ public sealed partial class ConnectionsViewModel : PageViewModel
         _editingId = c.Id;
         FormTitle = $"編輯連線：{c.Name}";
         Name = c.Name;
-        Kind = DatabaseKindOption.All.First(o => o.Kind == c.Kind);
-        Host = c.Host;
-        Port = c.Port?.ToString() ?? "";
-        Database = c.Database;
-        Username = c.Username;
-        TrustServerCertificate = c.TrustServerCertificate;
-        OracleConnectBy = OracleConnectByOption.All.First(o => o.Value == c.OracleConnectBy);
+        Fields.Load(c);
         Status = "";
     }
 
@@ -138,7 +99,7 @@ public sealed partial class ConnectionsViewModel : PageViewModel
 
         if (!_tester.IsSupported(connection.Kind))
         {
-            Status = $"尚未支援 {Kind.Label} 的測試連線";
+            Status = $"尚未支援 {Fields.Kind.Label} 的測試連線";
             return;
         }
 
@@ -173,30 +134,13 @@ public sealed partial class ConnectionsViewModel : PageViewModel
             return null;
         }
 
-        int? port = null;
-        if (!string.IsNullOrWhiteSpace(Port))
+        var connection = Fields.TryBuild(_editingId, Name.Trim(), out var error);
+        if (connection is null)
         {
-            if (!int.TryParse(Port.Trim(), out var value) || value is < 1 or > 65535)
-            {
-                Status = "Port 必須是 1～65535 的數字";
-                return null;
-            }
-
-            port = value;
+            Status = error;
         }
 
-        return new ConnectionSettings
-        {
-            Id = _editingId,
-            Name = Name.Trim(),
-            Kind = Kind.Kind,
-            Host = Host.Trim(),
-            Port = port,
-            Database = Database.Trim(),
-            Username = Username.Trim(),
-            TrustServerCertificate = IsSqlServer && TrustServerCertificate,
-            OracleConnectBy = IsOracle ? OracleConnectBy.Value : default,
-        };
+        return connection;
     }
 
     private void Reload()

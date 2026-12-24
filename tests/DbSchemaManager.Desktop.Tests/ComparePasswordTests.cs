@@ -86,17 +86,17 @@ public class ComparePasswordTests : PasswordTests
         Side.PasswordField.Refresh();
         Assert.Equal(FakeServer.Password, input.Text);
 
-        Side.TempHost = "h";
-        Side.TempDatabase = "d";
+        Side.TempFields.Host = "h";
+        Side.TempFields.Database = "d";
         await ConnectAsync();
         Assert.True(input.Remembered);
         Assert.Equal("✓ 已輸入 臨時連線 的密碼（工具開著期間記住）", input.RememberedText);
 
         // 連線欄位不完整時不知道是哪個連線，不清除記住的密碼
-        Side.TempHost = "";
+        Side.TempFields.Host = "";
         input.Reenter();
         Assert.True(input.ShowBox);
-        Side.TempHost = "h";
+        Side.TempFields.Host = "h";
         Side.PasswordField.Refresh();
         Assert.True(input.Remembered);
     }
