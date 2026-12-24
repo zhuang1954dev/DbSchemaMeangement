@@ -25,7 +25,9 @@ public sealed class DiffDetails(DatabaseSchema baseSchema, DatabaseSchema target
 
     private readonly bool _cross = baseSchema.Kind != targetSchema.Kind;
 
-    private StringComparer Names => _cross ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal;
+    private readonly SchemaLookup _lookup = new(baseSchema.Kind != targetSchema.Kind);
+
+    private StringComparer Names => _lookup.Names;
 
     public DiffDetail Of(SchemaDifference d)
     {
@@ -34,8 +36,8 @@ public sealed class DiffDetails(DatabaseSchema baseSchema, DatabaseSchema target
             return new DefinitionDetail(d.BaseText, d.TargetText);
         }
 
-        var b = FindTable(baseSchema, d.ObjectName);
-        var t = FindTable(targetSchema, d.ObjectName);
+        var b = _lookup.FindTable(baseSchema, d.ObjectName);
+        var t = _lookup.FindTable(targetSchema, d.ObjectName);
         if (d.ChildKind is null)
         {
             return Outline((b ?? t)!);
@@ -57,7 +59,7 @@ public sealed class DiffDetails(DatabaseSchema baseSchema, DatabaseSchema target
 
         if (d.ChildKind is null)
         {
-            var table = FindTable(baseSchema, d.ObjectName) ?? FindTable(targetSchema, d.ObjectName);
+            var table = _lookup.FindTable(baseSchema, d.ObjectName) ?? _lookup.FindTable(targetSchema, d.ObjectName);
             return table is null ? "整個 table" : $"整個 table（{table.Columns.Count} 個欄位）";
         }
 
@@ -66,7 +68,7 @@ public sealed class DiffDetails(DatabaseSchema baseSchema, DatabaseSchema target
             return d.BaseText ?? d.TargetText ?? "";
         }
 
-        var rows = Properties(d, FindTable(baseSchema, d.ObjectName), FindTable(targetSchema, d.ObjectName));
+        var rows = Properties(d, _lookup.FindTable(baseSchema, d.ObjectName), _lookup.FindTable(targetSchema, d.ObjectName));
         return string.Join("；", rows.Where(r => r.IsDifferent).Select(r => $"{r.Name}：{OneLine(r.Target)} → {OneLine(r.Base)}"));
     }
 
@@ -83,8 +85,8 @@ public sealed class DiffDetails(DatabaseSchema baseSchema, DatabaseSchema target
             SchemaChildKind.PrimaryKey => Rows(b?.PrimaryKey, t?.PrimaryKey, SchemaProperties.Of),
             SchemaChildKind.ForeignKey => Rows(Find(b?.ForeignKeys, name, f => f.Name), Find(t?.ForeignKeys, name, f => f.Name), f => SchemaProperties.Of(f, _cross)),
             _ => Rows(
-                Find(b?.Constraints.Where(c => c.Kind == d.ConstraintType), name, c => c.Name),
-                Find(t?.Constraints.Where(c => c.Kind == d.ConstraintType), name, c => c.Name),
+                b is null ? null : _lookup.FindConstraint(b, d),
+                t is null ? null : _lookup.FindConstraint(t, d),
                 SchemaProperties.Of),
         };
     }
@@ -149,14 +151,8 @@ public sealed class DiffDetails(DatabaseSchema baseSchema, DatabaseSchema target
         return $"{name} {(c.IsNullable ? "NULL" : "NOT NULL")}{description}";
     }
 
-    private Table? FindTable(DatabaseSchema schema, string name) =>
-        schema.Tables.FirstOrDefault(t => Names.Equals(t.Name, name))
-        ?? (_cross ? schema.Tables.FirstOrDefault(t => Names.Equals(Unqualified(t.Name), Unqualified(name))) : null);
-
     private T? Find<T>(IEnumerable<T>? items, string name, Func<T, string> key) where T : class =>
         items?.FirstOrDefault(x => Names.Equals(key(x), name));
 
     private static string Columns(IReadOnlyList<string> columns) => SchemaProperties.Columns(columns);
-
-    private static string Unqualified(string name) => SchemaProperties.Unqualified(name);
 }

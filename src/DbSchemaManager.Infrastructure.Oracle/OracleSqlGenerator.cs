@@ -31,117 +31,31 @@ public sealed partial class OracleSqlGenerator : ISqlGenerator
     private static partial Regex PlSql();
 
     private sealed class Run(IReadOnlyList<SchemaDifference> items, DatabaseSchema baseSchema, DatabaseSchema targetSchema)
+        : SqlGenerationRun(DatabaseKind.Oracle, items, baseSchema, targetSchema)
     {
-        private readonly bool _cross = baseSchema.Kind != DatabaseKind.Oracle;
-        private readonly List<string> _warnings = [];
-
-        private StringComparer Names => _cross ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal;
-
-        public IReadOnlyList<ItemSql> Generate() => items.Select(One).ToList();
-
-        private ItemSql One(SchemaDifference d)
-        {
-            if (d.Restriction != DifferenceRestriction.None)
-            {
-                throw new InvalidOperationException($"{d.ObjectName} {d.ChildName}：這個差異不能產生 SQL（{d.Restriction}）");
-            }
-
-            _warnings.Clear();
-            if (d is { ObjectKind: SchemaObjectKind.Table, ChildKind: SchemaChildKind.Constraint, ConstraintType: ConstraintKind.Default, Kind: DifferenceKind.Added }
-                && DefaultMergedIntoColumn(d) is { } column)
-            {
-                return new ItemSql(d, [], [], $"已併入新增欄位 {column} 的語句");
-            }
-
-            var statements = d.ObjectKind == SchemaObjectKind.Table ? TableSql(d) : ProgramSql(d);
-            return new ItemSql(d, statements, _warnings.ToList());
-        }
-
         // ---------- table ----------
 
-        private IReadOnlyList<SqlStatement> TableSql(SchemaDifference d)
+        protected override IReadOnlyList<SqlStatement> AddColumn(Table source, Column column, TableConstraint? @default, string table) =>
+        [
+            new SqlStatement(
+                $"ALTER TABLE {table} ADD ({ColumnDefinition(source, column, @default?.Expression)})",
+                Restore: [$"ALTER TABLE {table} DROP COLUMN {Name(column.Name)}"]),
+            .. NewDescriptionSql(table, column),
+        ];
+
+        protected override IReadOnlyList<SqlStatement> ModifyColumn(Table source, Column column, Column? old, string table)
         {
-            var b = FindTable(baseSchema, d.ObjectName);
-            var t = FindTable(targetSchema, d.ObjectName);
-            var name = TableName(t?.Name ?? d.ObjectName);
-
-            switch (d.ChildKind)
-            {
-                case null when d.Kind == DifferenceKind.Added:
-                    return CreateTable(b!, TableName(d.ObjectName));
-                case null:
-                    return [];
-                case SchemaChildKind.Column:
-                    return ColumnSql(d, b!, t, name);
-                case SchemaChildKind.PrimaryKey:
-                    return Replace(d,
-                        () => AddConstraint(name, b!.PrimaryKey!.Name, $"PRIMARY KEY ({ColumnList(b.PrimaryKey.Columns)})"),
-                        () => DropConstraint(name, t!.PrimaryKey!.Name, $"PRIMARY KEY ({ColumnList(t.PrimaryKey.Columns)})"));
-                case SchemaChildKind.Index:
-                    return Replace(d,
-                        () => CreateIndex(b!.Indexes.First(i => Names.Equals(i.Name, d.ChildName)), name),
-                        () => DropIndex(t!.Indexes.First(i => Names.Equals(i.Name, d.ChildName)), name));
-                case SchemaChildKind.ForeignKey:
-                    return Replace(d,
-                        () => AddConstraint(name, d.ChildName!, ForeignKeyBody(b!.ForeignKeys.First(f => Names.Equals(f.Name, d.ChildName)))),
-                        () =>
-                        {
-                            var f = t!.ForeignKeys.First(f => Names.Equals(f.Name, d.ChildName));
-                            return DropConstraint(name, f.Name, ForeignKeyBody(f));
-                        });
-                case SchemaChildKind.Constraint when d.ConstraintType == ConstraintKind.Default:
-                    return [DefaultSql(d, b, t, name)];
-                case SchemaChildKind.Constraint:
-                    return Replace(d,
-                        () =>
-                        {
-                            var c = FindConstraint(b!, d)!;
-                            return AddConstraint(name, c.Name, ConstraintBody(c));
-                        },
-                        () =>
-                        {
-                            var c = FindConstraint(t!, d)!;
-                            return DropConstraint(name, c.Name, ConstraintBody(c));
-                        });
-                default:
-                    throw new InvalidOperationException($"不支援的子項：{d.ChildKind}");
-            }
-        }
-
-        private static IReadOnlyList<SqlStatement> Replace(SchemaDifference d, Func<SqlStatement> add, Func<SqlStatement> drop) => d.Kind switch
-        {
-            DifferenceKind.Added => [add()],
-            DifferenceKind.Removed => [drop()],
-            _ => [drop(), add()],
-        };
-
-        private IReadOnlyList<SqlStatement> ColumnSql(SchemaDifference d, Table b, Table? t, string table)
-        {
-            var column = b.Columns.First(c => Names.Equals(c.Name, d.ChildName));
-            if (d.Kind == DifferenceKind.Added)
-            {
-                var @default = CollectedDefault(d.ObjectName, column.Name);
-                return
-                [
-                    new SqlStatement(
-                        $"ALTER TABLE {table} ADD ({ColumnDefinition(b, column, @default?.Expression)})",
-                        Restore: [$"ALTER TABLE {table} DROP COLUMN {Name(column.Name)}"]),
-                    .. NewDescriptionSql(table, column),
-                ];
-            }
-
-            var old = t!.Columns.First(c => Names.Equals(c.Name, column.Name));
-            var name = Name(old.Name);
+            var name = Name(old!.Name);
             IReadOnlyList<SqlStatement> description = column.Description == old.Description
                 ? []
                 : [new SqlStatement(DescriptionSql(table, name, column.Description), Restore: [DescriptionSql(table, name, old.Description)])];
-            if (SchemaComparer.SameDefinition(column, old, baseSchema.Kind != targetSchema.Kind))
+            if (SameDefinition(column, old))
             {
                 return description;
             }
 
             var nullChanged = old.IsNullable != column.IsNullable;
-            var forward = $"{name} {TypeOf(b, column)}" + (nullChanged ? " " + Nullability(column) : "");
+            var forward = $"{name} {TypeOf(source, column)}" + (nullChanged ? " " + Nullability(column) : "");
             var back = $"{name} {NativeType(old.DataType)}" + (nullChanged ? " " + Nullability(old) : "");
             return [new SqlStatement($"ALTER TABLE {table} MODIFY ({forward})", Restore: [$"ALTER TABLE {table} MODIFY ({back})"]), .. description];
         }
@@ -153,6 +67,9 @@ public sealed partial class OracleSqlGenerator : ISqlGenerator
         /// <summary>Oracle 以空字串清除欄位描述。</summary>
         private static string DescriptionSql(string table, string column, string? description) =>
             $"COMMENT ON COLUMN {table}.{column} IS '{description?.Replace("'", "''")}'";
+
+        protected override IReadOnlyList<SqlStatement> ConstraintSql(SchemaDifference d, Table? b, Table? t, string table) =>
+            d.ConstraintType == ConstraintKind.Default ? [DefaultSql(d, b, t, table)] : base.ConstraintSql(d, b, t, table);
 
         /// <summary>Oracle 的 default 是欄位的屬性：新增、修改都用 MODIFY；移除時設成 DEFAULT NULL。</summary>
         private SqlStatement DefaultSql(SchemaDifference d, Table? b, Table? t, string table)
@@ -166,19 +83,17 @@ public sealed partial class OracleSqlGenerator : ISqlGenerator
                 Restore: [$"ALTER TABLE {table} MODIFY ({name} DEFAULT {oldDefault})"]);
         }
 
-        private IReadOnlyList<SqlStatement> CreateTable(Table table, string name)
+        protected override IReadOnlyList<SqlStatement> CreateTable(Table table, string name)
         {
             var lines = new List<string>();
             foreach (var column in table.Columns)
             {
-                var @default = table.Constraints.FirstOrDefault(c =>
-                    c.Kind == ConstraintKind.Default && c.Columns.Count == 1 && Names.Equals(c.Columns[0], column.Name));
-                lines.Add(ColumnDefinition(table, column, @default?.Expression));
+                lines.Add(ColumnDefinition(table, column, DefaultOf(table, column)?.Expression));
             }
 
             if (table.PrimaryKey is { } pk)
             {
-                lines.Add($"CONSTRAINT {Name(pk.Name)} PRIMARY KEY ({ColumnList(pk.Columns)})");
+                lines.Add($"CONSTRAINT {Name(pk.Name)} {PrimaryKeyBody(pk)}");
             }
 
             foreach (var c in table.Constraints.Where(c => c.Kind != ConstraintKind.Default))
@@ -192,7 +107,7 @@ public sealed partial class OracleSqlGenerator : ISqlGenerator
 
             var result = new List<SqlStatement> { new(create.ToString(), Restore: [$"DROP TABLE {name} PURGE"]) };
             result.AddRange(table.Indexes.Select(i => CreateIndex(i, name)));
-            result.AddRange(table.ForeignKeys.Select(f => AddConstraint(name, f.Name, ForeignKeyBody(f))));
+            result.AddRange(table.ForeignKeys.Select(f => AddForeignKey(f, name)));
             result.AddRange(table.Columns.SelectMany(c => NewDescriptionSql(name, c)));
             return result;
         }
@@ -203,13 +118,27 @@ public sealed partial class OracleSqlGenerator : ISqlGenerator
 
         private static string Nullability(Column column) => column.IsNullable ? "NULL" : "NOT NULL";
 
-        private SqlStatement CreateIndex(TableIndex index, string table) => new(
+        protected override SqlStatement CreateIndex(TableIndex index, string table) => new(
             $"CREATE {(index.IsUnique ? "UNIQUE " : "")}INDEX {Name(index.Name)} ON {table} ({ColumnList(index.Columns)})",
             Restore: [$"DROP INDEX {Name(index.Name)}"]);
 
-        private SqlStatement DropIndex(TableIndex index, string table) => new(
+        protected override SqlStatement DropIndex(TableIndex index, string table) => new(
             $"DROP INDEX {Name(index.Name)}",
             Restore: [$"CREATE {(index.IsUnique ? "UNIQUE " : "")}INDEX {Name(index.Name)} ON {table} ({ColumnList(index.Columns)})"]);
+
+        protected override SqlStatement AddPrimaryKey(PrimaryKey key, string table) => AddConstraint(table, key.Name, PrimaryKeyBody(key));
+
+        protected override SqlStatement DropPrimaryKey(PrimaryKey key, string table) => DropConstraint(table, key.Name, PrimaryKeyBody(key));
+
+        protected override SqlStatement AddForeignKey(ForeignKey key, string table) => AddConstraint(table, key.Name, ForeignKeyBody(key));
+
+        protected override SqlStatement DropForeignKey(ForeignKey key, string table) => DropConstraint(table, key.Name, ForeignKeyBody(key));
+
+        protected override SqlStatement AddConstraint(TableConstraint constraint, string table) =>
+            AddConstraint(table, constraint.Name, ConstraintBody(constraint));
+
+        protected override SqlStatement DropConstraint(TableConstraint constraint, string table) =>
+            DropConstraint(table, constraint.Name, ConstraintBody(constraint));
 
         private SqlStatement AddConstraint(string table, string name, string body) => new(
             $"ALTER TABLE {table} ADD CONSTRAINT {Name(name)} {body}",
@@ -218,6 +147,8 @@ public sealed partial class OracleSqlGenerator : ISqlGenerator
         private SqlStatement DropConstraint(string table, string name, string body) => new(
             $"ALTER TABLE {table} DROP CONSTRAINT {Name(name)}",
             Restore: [$"ALTER TABLE {table} ADD CONSTRAINT {Name(name)} {body}"]);
+
+        private string PrimaryKeyBody(PrimaryKey key) => $"PRIMARY KEY ({ColumnList(key.Columns)})";
 
         private string ForeignKeyBody(ForeignKey f) =>
             $"FOREIGN KEY ({ColumnList(f.Columns)}) REFERENCES {TableName(ReferencedName(f.ReferencedTable))} ({ColumnList(f.ReferencedColumns)})";
@@ -229,57 +160,15 @@ public sealed partial class OracleSqlGenerator : ISqlGenerator
             _ => throw new InvalidOperationException("default 寫在欄位定義"),
         };
 
-        private TableConstraint? FindConstraint(Table table, SchemaDifference d) =>
-            table.Constraints.FirstOrDefault(c => c.Kind == d.ConstraintType && Names.Equals(c.Name, d.ChildName));
-
-        private TableConstraint? CollectedDefault(string tableName, string column)
-        {
-            var b = FindTable(baseSchema, tableName);
-            return items
-                .Where(i => i is { ObjectKind: SchemaObjectKind.Table, ChildKind: SchemaChildKind.Constraint, ConstraintType: ConstraintKind.Default, Kind: DifferenceKind.Added }
-                    && Names.Equals(i.ObjectName, tableName))
-                .Select(i => b is null ? null : FindConstraint(b, i))
-                .FirstOrDefault(c => c is not null && c.Columns.Count == 1 && Names.Equals(c.Columns[0], column));
-        }
-
-        private string? DefaultMergedIntoColumn(SchemaDifference d)
-        {
-            var b = FindTable(baseSchema, d.ObjectName);
-            var constraint = b is null ? null : FindConstraint(b, d);
-            if (constraint is null || constraint.Columns.Count != 1)
-            {
-                return null;
-            }
-
-            var column = constraint.Columns[0];
-            var added = items.Any(i => i is { ObjectKind: SchemaObjectKind.Table, ChildKind: SchemaChildKind.Column, Kind: DifferenceKind.Added }
-                && Names.Equals(i.ObjectName, d.ObjectName) && Names.Equals(i.ChildName, column));
-            return added ? column : null;
-        }
-
-        private string ReferencedName(string name) => _cross ? FindTable(targetSchema, name)?.Name ?? name : name;
-
-        private Table? FindTable(DatabaseSchema schema, string name)
-        {
-            var exact = schema.Tables.FirstOrDefault(t => Names.Equals(t.Name, name));
-            if (exact is not null || !_cross)
-            {
-                return exact;
-            }
-
-            var bare = Unqualified(name);
-            return schema.Tables.FirstOrDefault(t => Names.Equals(Unqualified(t.Name), bare));
-        }
-
         // ---------- 名稱 ----------
 
         /// <summary>
         /// 同為 Oracle 時名稱照讀到的大小寫加上雙引號；跨 DB 時去掉 schema 前綴、不加引號，由 Oracle 轉成大寫。
         /// </summary>
-        private string Name(string name) => _cross ? Unqualified(name) : "\"" + name.Replace("\"", "\"\"") + "\"";
+        private string Name(string name) => Cross ? SchemaNames.Unqualified(name) : "\"" + name.Replace("\"", "\"\"") + "\"";
 
         /// <summary>物件名稱不加 schema（ADR 0006）。</summary>
-        private string TableName(string name) => Name(Unqualified(name));
+        protected override string TableName(string name) => Name(SchemaNames.Unqualified(name));
 
         private string ColumnList(IEnumerable<string> columns) => string.Join(", ", columns.Select(Name));
 
@@ -288,11 +177,11 @@ public sealed partial class OracleSqlGenerator : ISqlGenerator
         private string TypeOf(Table table, Column column)
         {
             var type = column.DataType;
-            if (!_cross || type.Type == GenericType.Other)
+            if (!Cross || type.Type == GenericType.Other)
             {
-                if (_cross)
+                if (Cross)
                 {
-                    _warnings.Add($"{table.Name}.{column.Name}：型別 {type.DbType} 無法換算，照原始型別輸出，請手動確認");
+                    Warn($"{table.Name}.{column.Name}：型別 {type.DbType} 無法換算，照原始型別輸出，請手動確認");
                 }
 
                 return NativeType(type);
@@ -300,7 +189,7 @@ public sealed partial class OracleSqlGenerator : ISqlGenerator
 
             if (type.Type is GenericType.Time or GenericType.DateTime or GenericType.DateTimeOffset)
             {
-                _warnings.Add($"{table.Name}.{column.Name}：{type.DbType} 換算成 Oracle 的型別，時間精度可能改變");
+                Warn($"{table.Name}.{column.Name}：{type.DbType} 換算成 Oracle 的型別，時間精度可能改變");
             }
 
             return type.Type switch
@@ -356,7 +245,7 @@ public sealed partial class OracleSqlGenerator : ISqlGenerator
 
         // ---------- 程式物件 ----------
 
-        private IReadOnlyList<SqlStatement> ProgramSql(SchemaDifference d)
+        protected override IReadOnlyList<SqlStatement> ProgramSql(SchemaDifference d)
         {
             var drop = $"DROP {Keyword(d.ObjectKind)} {TableName(d.ObjectName)}";
             var targetDefinition = d.TargetText is null ? [] : Split(d.TargetText);
@@ -389,6 +278,4 @@ public sealed partial class OracleSqlGenerator : ISqlGenerator
             _ => throw new ArgumentOutOfRangeException(nameof(kind)),
         };
     }
-
-    private static string Unqualified(string name) => name[(name.LastIndexOf('.') + 1)..];
 }
