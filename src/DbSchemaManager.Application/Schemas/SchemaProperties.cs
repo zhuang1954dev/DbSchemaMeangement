@@ -29,7 +29,7 @@ public static class SchemaProperties
     public static IReadOnlyList<(string Name, string Value)> Of(ForeignKey f, bool withoutSchema = false) =>
     [
         ("Columns", Columns(f.Columns)),
-        ("參照 table", withoutSchema ? Unqualified(f.ReferencedTable) : f.ReferencedTable),
+        ("參照 table", withoutSchema ? SchemaNames.Unqualified(f.ReferencedTable) : f.ReferencedTable),
         ("參照欄位", Columns(f.ReferencedColumns)),
     ];
 
@@ -41,6 +41,4 @@ public static class SchemaProperties
     ];
 
     public static string Columns(IReadOnlyList<string> columns) => "(" + string.Join(", ", columns) + ")";
-
-    public static string Unqualified(string name) => name[(name.LastIndexOf('.') + 1)..];
 }

@@ -1,6 +1,7 @@
 using DbSchemaManager.Application.Settings;
 using DbSchemaManager.Application.Sql;
 using DbSchemaManager.Domain;
+using DbSchemaManager.Domain.Schema;
 using System.Text.RegularExpressions;
 using Oracle.ManagedDataAccess.Client;
 
@@ -117,8 +118,7 @@ public sealed partial class OracleSqlExecutor : IRestorableSqlExecutor
                 return null;
             }
 
-            var raw = match.Groups["name"].Value;
-            var name = raw[(raw.LastIndexOf('.') + 1)..];
+            var name = SchemaNames.Unqualified(match.Groups["name"].Value);
             name = name.StartsWith('"') ? name.Trim('"') : name.ToUpperInvariant();
             var type = Regex.Replace(match.Groups["type"].Value.ToUpperInvariant(), @"\s+", " ");
 

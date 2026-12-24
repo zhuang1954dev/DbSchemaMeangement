@@ -21,7 +21,7 @@ public static class SchemaComparer
 /// </summary>
 internal sealed class Comparison(bool cross)
 {
-    private readonly StringComparer _names = cross ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal;
+    private readonly StringComparer _names = SchemaNames.Comparer(cross);
 
     public IReadOnlyList<SchemaDifference> Run(DatabaseSchema baseSchema, DatabaseSchema target)
     {
@@ -191,7 +191,7 @@ internal sealed class Comparison(bool cross)
     }
 
     private string Describe(ForeignKey f) =>
-        $"{Columns(f.Columns)} → {(cross ? Unqualified(f.ReferencedTable) : f.ReferencedTable)}{Columns(f.ReferencedColumns)}";
+        $"{Columns(f.Columns)} → {(cross ? SchemaNames.Unqualified(f.ReferencedTable) : f.ReferencedTable)}{Columns(f.ReferencedColumns)}";
 
     private void CompareConstraints(string table, Table b, Table t, List<SchemaDifference> result)
     {
@@ -263,7 +263,7 @@ internal sealed class Comparison(bool cross)
 
     private IEnumerable<(string Name, T? Base, T? Target)> PairObjects<T>(
         IEnumerable<T> b, IEnumerable<T> t, Func<T, string> name) =>
-        Pair(b, t, name, cross ? Unqualified : x => x);
+        Pair(b, t, name, cross ? SchemaNames.Unqualified : x => x);
 
     private IEnumerable<(string Name, T? Base, T? Target)> Pair<T>(IEnumerable<T> b, IEnumerable<T> t, Func<T, string> name) =>
         Pair(b, t, name, x => x);
@@ -293,6 +293,4 @@ internal sealed class Comparison(bool cross)
 
         return map;
     }
-
-    private static string Unqualified(string name) => name[(name.LastIndexOf('.') + 1)..];
 }
