@@ -52,11 +52,11 @@ task issue 內文：
 
 ## 2. Labels
 
-- 類型：`enhancement`、`bug`、`documentation` 擇一。
+- 類型：建立 issue 前先讀取 repo 現有的 label，依 label 的說明選一個最符合的類型。
 - 範圍：`scope:*`，清單見專案 `CLAUDE.md` 的 `## Issue 設定`；依修改的目錄，可多選。
 - `needs-confirmation`：產出需要使用者核對。
 - `wontfix`：決定不處理。
-- 需要新增 label 時先提議，確認後才建立。
+- 現有 label 都不符合 issue 的性質時，在建立 issue 前主動提議新增 label（名稱、用途、套用到哪些 issue），確認後才建立；不可直接改用最接近的 label。例：要建立一種新性質的 issue，repo 中沒有對應的 label 時，先提議新增，不直接標成 `enhancement`。
 
 ## 3. 進度與確認
 
