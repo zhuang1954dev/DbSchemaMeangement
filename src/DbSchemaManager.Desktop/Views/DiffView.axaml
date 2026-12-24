@@ -5,29 +5,7 @@
              x:Class="DbSchemaManager.Desktop.Views.DiffView"
              x:DataType="vm:DiffViewModel">
   <UserControl.Styles>
-    <!-- 差異樹的列：選取時上底色 -->
-    <Style Selector="Border.tree-row">
-      <Setter Property="Background" Value="Transparent" />
-    </Style>
-    <Style Selector="Border.tree-row.selected">
-      <Setter Property="Background" Value="#e8eef9" />
-    </Style>
-    <Style Selector="Button.caret">
-      <Setter Property="Width" Value="18" />
-      <Setter Property="Padding" Value="0" />
-      <Setter Property="HorizontalContentAlignment" Value="Center" />
-    </Style>
-    <!-- 整列可點：點任何位置都顯示明細或展開收合；底色只由 tree-row 標示 -->
-    <Style Selector="Button.row">
-      <Setter Property="Padding" Value="0" />
-      <Setter Property="CornerRadius" Value="0" />
-    </Style>
-    <Style Selector="Button.row:pointerover /template/ ContentPresenter">
-      <Setter Property="Background" Value="Transparent" />
-    </Style>
-    <Style Selector="Button.row:pressed /template/ ContentPresenter">
-      <Setter Property="Background" Value="Transparent" />
-    </Style>
+    <StyleInclude Source="/Views/TreeStyles.axaml" />
   </UserControl.Styles>
 
   <!-- 第二步填滿視窗高度：上方工具列、左側差異樹（虛擬化）、右側選取項目的明細 -->

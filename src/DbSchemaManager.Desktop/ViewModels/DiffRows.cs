@@ -12,6 +12,9 @@ public abstract partial class DiffRow(int depth) : ObservableObject
 {
     public Thickness Indent { get; } = new(6 + depth * 18, 0, 0, 0);
 
+    /// <summary>可以選取的列的識別；物件類型與分類不能選取，為 null。</summary>
+    public virtual string? Key => null;
+
     [ObservableProperty] private bool _isSelected;
 
     /// <summary>勾選狀態改變後，重新讀取這一列顯示的狀態。</summary>
@@ -89,7 +92,7 @@ public sealed partial class FolderRow(int depth, string key, string title, strin
     public bool IsTop { get; } = depth == 0;
 
     [RelayCommand]
-    private void Toggle() => Owner.ToggleCollapsed(key);
+    private void Toggle() => Owner.Tree.ToggleCollapsed(key);
 }
 
 /// <summary>
@@ -115,7 +118,7 @@ public sealed partial class ObjectRow : CheckableRow
         BlockedReason = single?.BlockedReason;
     }
 
-    public string Key => _key;
+    public override string Key => _key;
 
     /// <summary>沒有子項，本身就是唯一的差異項目。</summary>
     public bool IsLeaf { get; }
@@ -129,7 +132,7 @@ public sealed partial class ObjectRow : CheckableRow
     public bool IsBlocked => BlockedTag is not null;
 
     [RelayCommand]
-    private void Toggle() => Owner.ToggleExpanded(_key);
+    private void Toggle() => Owner.Tree.ToggleExpanded(_key);
 
     [RelayCommand]
     private void Select() => Owner.Select(this);
@@ -140,7 +143,7 @@ public sealed partial class ItemRow(DiffItem item, DiffViewModel owner) : DiffRo
 {
     public DiffItem Item { get; } = item;
 
-    public string Key { get; } = $"I|{item.Id}";
+    public override string Key { get; } = $"I|{item.Id}";
 
     public string Name { get; } = item.Difference.ChildKind == SchemaChildKind.Constraint
         ? $"{item.Difference.ChildName}（{item.Difference.ConstraintType}）"

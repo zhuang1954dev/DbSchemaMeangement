@@ -1,0 +1,26 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <!-- 樹的列：選取時上底色 -->
+  <Style Selector="Border.tree-row">
+    <Setter Property="Background" Value="Transparent" />
+  </Style>
+  <Style Selector="Border.tree-row.selected">
+    <Setter Property="Background" Value="#e8eef9" />
+  </Style>
+  <Style Selector="Button.caret">
+    <Setter Property="Width" Value="18" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+  </Style>
+  <!-- 整列可點：點任何位置都顯示明細或展開收合；底色只由 tree-row 標示 -->
+  <Style Selector="Button.row">
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="CornerRadius" Value="0" />
+  </Style>
+  <Style Selector="Button.row:pointerover /template/ ContentPresenter">
+    <Setter Property="Background" Value="Transparent" />
+  </Style>
+  <Style Selector="Button.row:pressed /template/ ContentPresenter">
+    <Setter Property="Background" Value="Transparent" />
+  </Style>
+</Styles>

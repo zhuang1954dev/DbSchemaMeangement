@@ -1,42 +1,30 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
-using DbSchemaManager.Desktop.ViewModels;
 
 namespace DbSchemaManager.Desktop.Views;
 
 public partial class BrowseView : UserControl
 {
-    private DetailWindow? _detailWindow;
+    private readonly DetailWindowHost _detailWindow;
 
-    public BrowseView() => InitializeComponent();
+    public BrowseView()
+    {
+        _detailWindow = new DetailWindowHost(this);
+        InitializeComponent();
+    }
 
     protected override void OnDataContextChanged(EventArgs e)
     {
         base.OnDataContextChanged(e);
-        CloseDetailWindow();
+        _detailWindow.Close();
     }
 
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
         base.OnDetachedFromVisualTree(e);
-        CloseDetailWindow();
+        _detailWindow.Close();
     }
 
-    private void OpenDetailWindow(object? sender, RoutedEventArgs e)
-    {
-        if (_detailWindow is not null)
-        {
-            _detailWindow.Activate();
-            return;
-        }
-
-        if (DataContext is not BrowseViewModel browse || TopLevel.GetTopLevel(this) is not Window owner)
-            return;
-        _detailWindow = new DetailWindow { DataContext = browse };
-        _detailWindow.Closed += (_, _) => _detailWindow = null;
-        _detailWindow.Show(owner);
-    }
-
-    private void CloseDetailWindow() => _detailWindow?.Close();
+    private void OpenDetailWindow(object? sender, RoutedEventArgs e) => _detailWindow.Open();
 }

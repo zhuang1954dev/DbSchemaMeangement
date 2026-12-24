@@ -4,48 +4,19 @@ using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
-using DbSchemaManager.Desktop.Services;
 using DbSchemaManager.Desktop.Views;
 
 namespace DbSchemaManager.Desktop.Tests;
 
 /// <summary>比對頁中寫在畫面的操作：明細視窗的開關與收集清單的拖曳排序。以 headless 模式顯示，不開視窗。</summary>
-public sealed class CompareViewTests : IDisposable
+public sealed class CompareViewTests : HeadlessViewTests
 {
-    private readonly HeadlessUnitTestSession _session = HeadlessUnitTestSession.StartNew(typeof(TestApp));
-
-    public void Dispose() => _session.Dispose();
-
-    public static class TestApp
+    private Task RunAsync(Func<Window, ComparePage, Task> test) => RunAsync(async () =>
     {
-        public static AppBuilder BuildAvaloniaApp() =>
-            AppBuilder.Configure<App>().UseHeadless(new AvaloniaHeadlessPlatformOptions());
-    }
-
-    private Task RunAsync(Func<Window, ComparePage, Task> test) => _session.Dispatch(async () =>
-    {
-        TextScale.Apply(Avalonia.Application.Current!.Resources, 100);
         var page = new ComparePage();
         await page.CompareAsync();
-        var window = new Window { Width = 1200, Height = 900, Content = page.Page };
-        window.Show();
-        await test(window, page);
-        window.Close();
-        return true;
-    }, CancellationToken.None);
-
-    private static void Click(Window window, string content)
-    {
-        window.UpdateLayout();
-        var button = window.GetVisualDescendants().OfType<Button>().Single(b => b.IsEffectivelyVisible && Equals(b.Content, content));
-        var point = Center(button, window);
-        window.MouseDown(point, MouseButton.Left);
-        window.MouseUp(point, MouseButton.Left);
-        Dispatcher.UIThread.RunJobs();
-    }
-
-    private static Point Center(Visual visual, Window window) =>
-        visual.TranslatePoint(new Point(visual.Bounds.Width / 2, visual.Bounds.Height / 2), window)!.Value;
+        return page;
+    }, page => page.Page, test);
 
     private static DetailWindow OpenDetail(Window window, ComparePage page)
     {

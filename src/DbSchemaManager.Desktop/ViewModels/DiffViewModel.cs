@@ -23,12 +23,8 @@ public sealed partial class DiffViewModel : ObservableObject, IDetailSource
     private static readonly IBrush OnlyBase = Brush.Parse("#e1f0e6");
     private static readonly IBrush OnlyTarget = Brush.Parse("#f6e1de");
 
-    // 進入第二步時全部收合，只看得到物件類型；物件展開時分類預設展開
-    private readonly HashSet<string> _collapsed = [];
-    private readonly HashSet<string> _expanded = [];
     private readonly Dictionary<int, LineDiffResult> _lineDiffs = [];
     private readonly DiffDetails _details;
-    private string? _selectedKey;
 
     public DiffViewModel(CompareResult result, string baseName, string targetName)
     {
@@ -50,9 +46,12 @@ public sealed partial class DiffViewModel : ObservableObject, IDetailSource
         ];
         _selectedKind = KindFilters[0];
         _selectedObject = ObjectFilters[0];
-        CollapseObjectKinds();
+        Tree.Changed += Rebuild;
         Rebuild();
     }
+
+    /// <summary>樹的展開、收合與選取。</summary>
+    public TreeState Tree { get; } = new();
 
     public DiffSelection Selection { get; }
 
@@ -142,83 +141,23 @@ public sealed partial class DiffViewModel : ObservableObject, IDetailSource
         OnPropertyChanged(nameof(DetailWindowTitle));
     }
 
-    public void ToggleCollapsed(string key)
-    {
-        if (!_collapsed.Remove(key))
-        {
-            _collapsed.Add(key);
-        }
-
-        Rebuild();
-    }
-
-    public void ToggleExpanded(string key)
-    {
-        if (!_expanded.Remove(key))
-        {
-            _expanded.Add(key);
-        }
-
-        Rebuild();
-    }
-
-    /// <summary>展開到物件：列出每個物件，物件底下的分類與子項不展開。</summary>
     [RelayCommand]
-    private void ExpandAll()
-    {
-        foreach (var kind in Enum.GetValues<SchemaObjectKind>())
-        {
-            _collapsed.Remove(kind.ToString());
-        }
+    private void ExpandAll() => Tree.ExpandAll();
 
-        _expanded.Clear();
-        Rebuild();
-    }
-
-    /// <summary>全部收合到物件類型。</summary>
     [RelayCommand]
-    private void CollapseAll()
-    {
-        _expanded.Clear();
-        CollapseObjectKinds();
-        Rebuild();
-    }
-
-    private void CollapseObjectKinds()
-    {
-        foreach (var kind in Enum.GetValues<SchemaObjectKind>())
-        {
-            _collapsed.Add(kind.ToString());
-        }
-    }
+    private void CollapseAll() => Tree.CollapseAll();
 
     public void Select(ObjectRow row)
     {
         Detail = row.IsLeaf ? ItemDetail(row.Items[0]) : Summary(row);
-        MarkSelected(row.Key);
+        Tree.Select(row.Key, Rows);
     }
 
     public void Select(ItemRow row)
     {
         Detail = ItemDetail(row.Item);
-        MarkSelected(row.Key);
+        Tree.Select(row.Key, Rows);
     }
-
-    private void MarkSelected(string key)
-    {
-        _selectedKey = key;
-        foreach (var r in Rows)
-        {
-            r.IsSelected = KeyOf(r) == key;
-        }
-    }
-
-    private static string? KeyOf(DiffRow row) => row switch
-    {
-        ObjectRow o => o.Key,
-        ItemRow i => i.Key,
-        _ => null,
-    };
 
     private static string ObjectKey(DiffItem item) => $"O|{item.Difference.ObjectKind}|{item.Difference.ObjectName}";
 
@@ -244,7 +183,7 @@ public sealed partial class DiffViewModel : ObservableObject, IDetailSource
 
             var names = items.Select(i => i.Difference.ObjectName).Distinct().OrderBy(n => n, StringComparer.Ordinal).ToList();
             var groupKey = kind.ToString();
-            var groupCollapsed = _collapsed.Contains(groupKey);
+            var groupCollapsed = Tree.IsCollapsed(groupKey);
             rows.Add(new FolderRow(0, groupKey, kind.ToString(), $"{names.Count} 個物件", groupCollapsed, items, this));
             if (groupCollapsed)
             {
@@ -264,7 +203,7 @@ public sealed partial class DiffViewModel : ObservableObject, IDetailSource
                     continue;
                 }
 
-                var expanded = _expanded.Contains(objectKey);
+                var expanded = Tree.IsExpanded(objectKey);
                 rows.Add(new ObjectRow(objectKey, name, objectKind, expanded, "", objectItems, this));
                 if (!expanded)
                 {
@@ -280,7 +219,7 @@ public sealed partial class DiffViewModel : ObservableObject, IDetailSource
                     }
 
                     var categoryKey = $"{objectKey}|{title}";
-                    var categoryCollapsed = _collapsed.Contains(categoryKey);
+                    var categoryCollapsed = Tree.IsCollapsed(categoryKey);
                     rows.Add(new FolderRow(2, categoryKey, title, categoryItems.Count.ToString(), categoryCollapsed, categoryItems, this));
                     if (!categoryCollapsed)
                     {
@@ -290,10 +229,7 @@ public sealed partial class DiffViewModel : ObservableObject, IDetailSource
             }
         }
 
-        foreach (var r in rows)
-        {
-            r.IsSelected = _selectedKey is not null && KeyOf(r) == _selectedKey;
-        }
+        Tree.MarkSelected(rows);
 
         // 一次換掉整份清單，避免逐筆觸發畫面更新
         Rows = new ObservableCollection<DiffRow>(rows);
