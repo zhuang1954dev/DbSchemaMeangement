@@ -4,6 +4,7 @@ issue 格式、label 與開發流程見 `.claude/rules/issue-workflow.md`。本�
 
 ## 拆解規則
 
+- 需求 issue 下的討論 issue 全部關閉後才拆解 task；每個結論都要對應到至少一個 task 的內容或驗收條件，或列在「本次不包含」。
 - 每個 task 的粒度為「可單獨完成並驗證的一件事」，一個 task 至少一個 commit。
 - 產出需要使用者核對的 task（例如 UI、資料整理、設計文件）標為需確認，執行時加上 `needs-confirmation`。
 - 依賴只寫真正的先後關係。
