@@ -13,7 +13,7 @@ public sealed class CollectionActionsTests : IDisposable
 
     private CollectionActionsViewModel Actions => _page.Actions;
 
-    private CollectionActionsViewModel Result => _page.Actions;
+    private ExecutionResultViewModel Result => _page.Actions.Result;
 
     public void Dispose() => Directory.Delete(_projectYaml);
 
