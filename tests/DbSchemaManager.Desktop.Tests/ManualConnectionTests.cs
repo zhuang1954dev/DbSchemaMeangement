@@ -1,4 +1,3 @@
-using System.ComponentModel;
 using DbSchemaManager.Application.Collections;
 using DbSchemaManager.Application.Compare;
 using DbSchemaManager.Application.Connections;
@@ -14,9 +13,7 @@ public class ManualConnectionTests : ConnectionFieldsTests
     private readonly SourceEditorViewModel _side = new(
         "基準", "", null, new SchemaSourceLoader([], new FakeFolders(), new PasswordCache()), new FakeDialogs());
 
-    protected override IConnectionForm Form => new SideForm(_side);
-
-    protected override string PortError => "Port 必須是 1 到 65535 的數字";
+    protected override ConnectionFieldsViewModel Form => _side.TempFields;
 
     protected override (ConnectionSettings? Connection, string Error) Build()
     {
@@ -60,22 +57,5 @@ public class ManualConnectionTests : ConnectionFieldsTests
         Form.Host = "other";
 
         Assert.Equal(id, Build().Connection!.Id);
-    }
-
-    private sealed class SideForm(SourceEditorViewModel side) : IConnectionForm
-    {
-        public INotifyPropertyChanged Source => side;
-        public DatabaseKindOption Kind { get => side.TempKind; set => side.TempKind = value; }
-        public OracleConnectByOption OracleConnectBy { get => side.TempOracleConnectBy; set => side.TempOracleConnectBy = value; }
-        public string Host { get => side.TempHost; set => side.TempHost = value; }
-        public string Port { get => side.TempPort; set => side.TempPort = value; }
-        public string Database { get => side.TempDatabase; set => side.TempDatabase = value; }
-        public string Username { get => side.TempUsername; set => side.TempUsername = value; }
-        public bool TrustServerCertificate { get => side.TempTrustServerCertificate; set => side.TempTrustServerCertificate = value; }
-        public bool IsSqlServer => side.IsTempSqlServer;
-        public bool IsOracle => side.IsTempOracle;
-        public string HostLabel => side.TempHostLabel;
-        public string DatabaseLabel => side.TempDatabaseLabel;
-        public string UsernameLabel => side.TempUsernameLabel;
     }
 }

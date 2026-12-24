@@ -1,4 +1,3 @@
-using System.ComponentModel;
 using DbSchemaManager.Application.Connections;
 using DbSchemaManager.Application.Projects;
 using DbSchemaManager.Application.Settings;
@@ -23,9 +22,7 @@ public class ConnectionsPageTests : ConnectionFieldsTests
         };
     }
 
-    protected override IConnectionForm Form => new PageForm(_page);
-
-    protected override string PortError => "Port 必須是 1～65535 的數字";
+    protected override ConnectionFieldsViewModel Form => _page.Fields;
 
     protected override (ConnectionSettings? Connection, string Error) Build()
     {
@@ -65,22 +62,5 @@ public class ConnectionsPageTests : ConnectionFieldsTests
         Assert.Equal(DatabaseKind.SqlServer, Form.Kind.Kind);
         Assert.Equal(OracleConnectBy.ServiceName, Form.OracleConnectBy.Value);
         Assert.False(Form.TrustServerCertificate);
-    }
-
-    private sealed class PageForm(ConnectionsViewModel page) : IConnectionForm
-    {
-        public INotifyPropertyChanged Source => page;
-        public DatabaseKindOption Kind { get => page.Kind; set => page.Kind = value; }
-        public OracleConnectByOption OracleConnectBy { get => page.OracleConnectBy; set => page.OracleConnectBy = value; }
-        public string Host { get => page.Host; set => page.Host = value; }
-        public string Port { get => page.Port; set => page.Port = value; }
-        public string Database { get => page.Database; set => page.Database = value; }
-        public string Username { get => page.Username; set => page.Username = value; }
-        public bool TrustServerCertificate { get => page.TrustServerCertificate; set => page.TrustServerCertificate = value; }
-        public bool IsSqlServer => page.IsSqlServer;
-        public bool IsOracle => page.IsOracle;
-        public string HostLabel => page.HostLabel;
-        public string DatabaseLabel => page.DatabaseLabel;
-        public string UsernameLabel => page.UsernameLabel;
     }
 }

@@ -5,7 +5,6 @@ using DbSchemaManager.Application.Compare;
 using DbSchemaManager.Application.Schemas;
 using DbSchemaManager.Application.Settings;
 using DbSchemaManager.Desktop.Services;
-using DbSchemaManager.Domain;
 
 namespace DbSchemaManager.Desktop.ViewModels;
 
@@ -83,7 +82,7 @@ public sealed partial class SourceEditorViewModel : ObservableObject
     public string Hint => SelectedType switch
     {
         SourceType.ProjectConnection when SelectedConnection is { } c =>
-            "資料庫：" + (Kinds.FirstOrDefault(k => k.Kind == c.Kind)?.Label ?? c.Kind.ToString()),
+            "資料庫：" + DatabaseKindOption.LabelOf(c.Kind),
         SourceType.ProjectFolder => "位置：" + ProjectFolder,
         _ => "",
     };
@@ -115,35 +114,8 @@ public sealed partial class SourceEditorViewModel : ObservableObject
     private ConnectionSettings? _selectedConnection;
     [ObservableProperty] private string _folderPath = "";
 
-    // 臨時連線
-    public IReadOnlyList<DatabaseKindOption> Kinds => DatabaseKindOption.All;
-    public IReadOnlyList<OracleConnectByOption> OracleConnectByOptions => OracleConnectByOption.All;
-
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsTempSqlServer), nameof(IsTempOracle), nameof(TempHostLabel), nameof(TempDatabaseLabel), nameof(TempUsernameLabel))]
-    private DatabaseKindOption _tempKind = DatabaseKindOption.All[0];
-
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(TempDatabaseLabel))]
-    private OracleConnectByOption _tempOracleConnectBy = OracleConnectByOption.All[0];
-
-    [ObservableProperty] private string _tempHost = "";
-    [ObservableProperty] private string _tempPort = "";
-    [ObservableProperty] private string _tempDatabase = "";
-    [ObservableProperty] private string _tempUsername = "";
-    [ObservableProperty] private bool _tempTrustServerCertificate;
-
-    public bool IsTempSqlServer => TempKind.Kind == DatabaseKind.SqlServer;
-    public bool IsTempOracle => TempKind.Kind == DatabaseKind.Oracle;
-    public string TempHostLabel => IsTempSqlServer ? "Server" : "Host";
-    public string TempDatabaseLabel => IsTempOracle ? TempOracleConnectBy.Label : "Database";
-
-    public string TempUsernameLabel => TempKind.Kind switch
-    {
-        DatabaseKind.SqlServer => "Login",
-        DatabaseKind.MySql => "User",
-        _ => "Username",
-    };
+    /// <summary>「手動輸入...」的連線欄位。</summary>
+    public ConnectionFieldsViewModel TempFields { get; } = new();
 
     public PasswordFieldViewModel PasswordField { get; }
 
@@ -181,36 +153,15 @@ public sealed partial class SourceEditorViewModel : ObservableObject
                 return new DatabaseSource(SelectedConnection);
 
             case SourceType.TempConnection:
-                if (string.IsNullOrWhiteSpace(TempHost) || string.IsNullOrWhiteSpace(TempDatabase))
+                if (string.IsNullOrWhiteSpace(TempFields.Host) || string.IsNullOrWhiteSpace(TempFields.Database))
                 {
-                    error = $"請填寫 {TempHostLabel} 與 {TempDatabaseLabel}";
+                    error = $"請填寫 {TempFields.HostLabel} 與 {TempFields.DatabaseLabel}";
                     return null;
                 }
 
-                int? port = null;
-                if (!string.IsNullOrWhiteSpace(TempPort))
-                {
-                    if (!int.TryParse(TempPort.Trim(), out var parsed) || parsed is < 1 or > 65535)
-                    {
-                        error = "Port 必須是 1 到 65535 的數字";
-                        return null;
-                    }
-
-                    port = parsed;
-                }
-
-                return new DatabaseSource(new ConnectionSettings
-                {
-                    Id = _tempConnectionId,
-                    Name = "臨時連線",
-                    Kind = TempKind.Kind,
-                    Host = TempHost.Trim(),
-                    Port = port,
-                    Database = TempDatabase.Trim(),
-                    Username = TempUsername.Trim(),
-                    TrustServerCertificate = IsTempSqlServer && TempTrustServerCertificate,
-                    OracleConnectBy = IsTempOracle ? TempOracleConnectBy.Value : default,
-                });
+                return TempFields.TryBuild(_tempConnectionId, "臨時連線", out error) is { } connection
+                    ? new DatabaseSource(connection)
+                    : null;
 
             case SourceType.ProjectFolder:
                 return new FolderSource(_project!.YamlFolder);
@@ -265,13 +216,7 @@ public sealed partial class SourceEditorViewModel : ObservableObject
         {
             case SourceType.TempConnection when saved.Connection is { } c:
                 _tempConnectionId = c.Id;
-                TempKind = Kinds.FirstOrDefault(k => k.Kind == c.Kind) ?? Kinds[0];
-                TempOracleConnectBy = OracleConnectByOptions.FirstOrDefault(o => o.Value == c.OracleConnectBy) ?? OracleConnectByOptions[0];
-                TempHost = c.Host;
-                TempPort = c.Port?.ToString() ?? "";
-                TempDatabase = c.Database;
-                TempUsername = c.Username;
-                TempTrustServerCertificate = c.TrustServerCertificate;
+                TempFields.Load(c);
                 break;
 
             case SourceType.OtherFolder:
@@ -287,7 +232,7 @@ public sealed partial class SourceEditorViewModel : ObservableObject
     public string DisplayName => SelectedType switch
     {
         SourceType.ProjectConnection => $"連線 {SelectedConnection?.Name}",
-        SourceType.TempConnection => $"臨時連線 {TempHost}/{TempDatabase}",
+        SourceType.TempConnection => $"臨時連線 {TempFields.Host}/{TempFields.Database}",
         SourceType.ProjectFolder => $"YAML {ProjectFolder}",
         _ => $"YAML {FolderPath}",
     };

@@ -59,7 +59,7 @@
             </StackPanel>
             <StackPanel Grid.Row="0" Grid.Column="2">
               <TextBlock Classes="label" Text="資料庫類型" />
-              <ComboBox ItemsSource="{Binding Kinds}" SelectedItem="{Binding Kind}" HorizontalAlignment="Stretch">
+              <ComboBox ItemsSource="{Binding Fields.Kinds}" SelectedItem="{Binding Fields.Kind}" HorizontalAlignment="Stretch">
                 <ComboBox.ItemTemplate>
                   <DataTemplate x:DataType="vm:DatabaseKindOption">
                     <TextBlock Text="{Binding Label}" />
@@ -67,9 +67,9 @@
                 </ComboBox.ItemTemplate>
               </ComboBox>
             </StackPanel>
-            <StackPanel Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="3" IsVisible="{Binding IsOracle}">
+            <StackPanel Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="3" IsVisible="{Binding Fields.IsOracle}">
               <TextBlock Classes="label" Text="連線方式" />
-              <ComboBox ItemsSource="{Binding OracleConnectByOptions}" SelectedItem="{Binding OracleConnectBy}" MinWidth="200">
+              <ComboBox ItemsSource="{Binding Fields.OracleConnectByOptions}" SelectedItem="{Binding Fields.OracleConnectBy}" MinWidth="200">
                 <ComboBox.ItemTemplate>
                   <DataTemplate x:DataType="vm:OracleConnectByOption">
                     <TextBlock Text="{Binding Label}" />
@@ -78,23 +78,23 @@
               </ComboBox>
             </StackPanel>
             <StackPanel Grid.Row="2" Grid.Column="0">
-              <TextBlock Classes="label" Text="{Binding HostLabel}" />
-              <TextBox Text="{Binding Host}" PlaceholderText="localhost" />
+              <TextBlock Classes="label" Text="{Binding Fields.HostLabel}" />
+              <TextBox Text="{Binding Fields.Host}" PlaceholderText="localhost" />
             </StackPanel>
             <StackPanel Grid.Row="2" Grid.Column="2">
               <TextBlock Classes="label" Text="Port" />
-              <TextBox Text="{Binding Port}" PlaceholderText="空白時使用預設 port" />
+              <TextBox Text="{Binding Fields.Port}" PlaceholderText="空白時使用預設 port" />
             </StackPanel>
             <StackPanel Grid.Row="3" Grid.Column="0">
-              <TextBlock Classes="label" Text="{Binding DatabaseLabel}" />
-              <TextBox Text="{Binding Database}" />
+              <TextBlock Classes="label" Text="{Binding Fields.DatabaseLabel}" />
+              <TextBox Text="{Binding Fields.Database}" />
             </StackPanel>
             <StackPanel Grid.Row="3" Grid.Column="2">
-              <TextBlock Classes="label" Text="{Binding UsernameLabel}" />
-              <TextBox Text="{Binding Username}" />
+              <TextBlock Classes="label" Text="{Binding Fields.UsernameLabel}" />
+              <TextBox Text="{Binding Fields.Username}" />
             </StackPanel>
           </Grid>
-          <CheckBox Margin="0,12,0,0" IsChecked="{Binding TrustServerCertificate}" IsVisible="{Binding IsSqlServer}"
+          <CheckBox Margin="0,12,0,0" IsChecked="{Binding Fields.TrustServerCertificate}" IsVisible="{Binding Fields.IsSqlServer}"
                     Content="信任伺服器憑證（不驗證憑證，用於自簽憑證的 SQL Server）" />
           <TextBlock Classes="muted" Margin="0,14,0,0"
                      Text="密碼不儲存在設定中。比對、執行更新或測試連線時，第一次使用這個連線才會要求輸入，工具開著期間記住。" />

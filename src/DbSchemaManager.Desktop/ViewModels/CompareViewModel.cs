@@ -295,7 +295,7 @@ public sealed partial class CompareViewModel : PageViewModel
     /// <summary>來源的名稱，與第一步「選擇來源」的名稱相同；用於 Commit Message 預設值與 SQL 預覽的說明。</summary>
     private static string SourceName(SourceEditorViewModel side) => side.SelectedType switch
     {
-        SourceType.TempConnection => $"{side.TempHost}/{side.TempDatabase}",
+        SourceType.TempConnection => $"{side.TempFields.Host}/{side.TempFields.Database}",
         SourceType.OtherFolder => side.FolderPath.Trim(),
         _ => side.SelectedChoice.Label,
     };

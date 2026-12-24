@@ -1,35 +1,13 @@
-using System.ComponentModel;
 using DbSchemaManager.Application.Settings;
 using DbSchemaManager.Desktop.ViewModels;
 using DbSchemaManager.Domain;
 
 namespace DbSchemaManager.Desktop.Tests;
 
-/// <summary>畫面上的連線欄位。</summary>
-public interface IConnectionForm
-{
-    INotifyPropertyChanged Source { get; }
-    DatabaseKindOption Kind { get; set; }
-    OracleConnectByOption OracleConnectBy { get; set; }
-    string Host { get; set; }
-    string Port { get; set; }
-    string Database { get; set; }
-    string Username { get; set; }
-    bool TrustServerCertificate { get; set; }
-    bool IsSqlServer { get; }
-    bool IsOracle { get; }
-    string HostLabel { get; }
-    string DatabaseLabel { get; }
-    string UsernameLabel { get; }
-}
-
 /// <summary>「資料庫連線」頁與比對第一步的「手動輸入...」共同的連線欄位行為。</summary>
 public abstract class ConnectionFieldsTests
 {
-    protected abstract IConnectionForm Form { get; }
-
-    /// <summary>「Port 填錯」時的完整訊息。</summary>
-    protected abstract string PortError { get; }
+    protected abstract ConnectionFieldsViewModel Form { get; }
 
     /// <summary>以目前的欄位建立連線；不能建立時 Connection 為 null，Error 是顯示的訊息。</summary>
     protected abstract (ConnectionSettings? Connection, string Error) Build();
@@ -72,7 +50,7 @@ public abstract class ConnectionFieldsTests
     public void Changing_an_option_notifies_the_labels()
     {
         var changed = new List<string>();
-        Form.Source.PropertyChanged += (_, e) => changed.Add(e.PropertyName!.Replace("Temp", ""));
+        Form.PropertyChanged += (_, e) => changed.Add(e.PropertyName!);
 
         Fill(DatabaseKind.Oracle);
         Assert.Superset(new HashSet<string> { "IsSqlServer", "IsOracle", "HostLabel", "DatabaseLabel", "UsernameLabel" }, changed.ToHashSet());
@@ -106,7 +84,7 @@ public abstract class ConnectionFieldsTests
         Fill();
         Form.Port = text;
 
-        Assert.Equal((null, PortError), Build());
+        Assert.Equal((null, "Port 必須是 1～65535 的數字"), Build());
     }
 
     [Fact]
