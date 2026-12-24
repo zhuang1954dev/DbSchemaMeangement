@@ -18,14 +18,14 @@ public sealed partial class BrowseFolderRow(int depth, string key, string title,
     public bool IsTop { get; } = depth == 0;
 
     [RelayCommand]
-    private void Toggle() => owner.ToggleCollapsed(key);
+    private void Toggle() => owner.Tree.ToggleCollapsed(key);
 }
 
 /// <summary>物件列：table 可以展開到分類與子項；程式物件沒有子項。</summary>
 public sealed partial class BrowseObjectRow(BrowseObject item, bool expanded, BrowseViewModel owner) : DiffRow(1)
 {
     public BrowseObject Item { get; } = item;
-    public string Key { get; } = BrowseViewModel.KeyOf(item);
+    public override string Key { get; } = BrowseViewModel.KeyOf(item);
     public string FullName => Item.Name;
     public string Name { get; } = ObjectNames.WithoutSchema(item.Name);
     public bool HasChildren => Item.Children.Count > 0;
@@ -36,7 +36,7 @@ public sealed partial class BrowseObjectRow(BrowseObject item, bool expanded, Br
     {
         if (HasChildren)
         {
-            owner.ToggleExpanded(Key);
+            owner.Tree.ToggleExpanded(Key);
         }
     }
 
@@ -48,7 +48,7 @@ public sealed partial class BrowseObjectRow(BrowseObject item, bool expanded, Br
 public sealed partial class BrowseItemRow(BrowseChild child, string key, BrowseViewModel owner) : DiffRow(3)
 {
     public BrowseChild Child { get; } = child;
-    public string Key { get; } = key;
+    public override string Key { get; } = key;
     public string Name => Child.Name;
 
     [RelayCommand]
@@ -81,13 +81,9 @@ public sealed partial class BrowseViewModel : PageViewModel, IDetailSource
         (BrowseCategory.Constraints, "Constraints"),
     ];
 
-    // 進入頁面時全部收合，只看得到物件類型；物件展開時分類預設展開
-    private readonly HashSet<string> _collapsed = [];
-    private readonly HashSet<string> _expanded = [];
     private readonly ProjectSettings? _project;
     private readonly ISchemaFolderStore _folders;
     private IReadOnlyList<BrowseObject> _objects = [];
-    private string? _selectedKey;
 
     public BrowseViewModel(ProjectSettings? project, ISchemaFolderStore folders)
     {
@@ -99,7 +95,7 @@ public sealed partial class BrowseViewModel : PageViewModel, IDetailSource
             .. Enum.GetValues<SchemaObjectKind>().Select(k => new ObjectFilterOption(k.ToString(), k)),
         ];
         _selectedObject = ObjectFilters[0];
-        CollapseObjectKinds();
+        Tree.Changed += Rebuild;
         if (project is null)
         {
             Message = "尚未選擇專案";
@@ -132,6 +128,9 @@ public sealed partial class BrowseViewModel : PageViewModel, IDetailSource
     [ObservableProperty] private string _search = "";
     [ObservableProperty] private ObjectFilterOption _selectedObject;
     [ObservableProperty] private BrowseDetailViewModel? _detail;
+
+    /// <summary>樹的展開、收合與選取。</summary>
+    public TreeState Tree { get; } = new();
 
     public IReadOnlyList<ObjectFilterOption> ObjectFilters { get; }
 
@@ -186,55 +185,11 @@ public sealed partial class BrowseViewModel : PageViewModel, IDetailSource
 
     public static string KeyOf(BrowseObject item) => $"O|{item.Kind}|{item.Name}";
 
-    public void ToggleCollapsed(string key)
-    {
-        if (!_collapsed.Remove(key))
-        {
-            _collapsed.Add(key);
-        }
-
-        Rebuild();
-    }
-
-    public void ToggleExpanded(string key)
-    {
-        if (!_expanded.Remove(key))
-        {
-            _expanded.Add(key);
-        }
-
-        Rebuild();
-    }
-
-    /// <summary>展開到物件：列出每個物件，物件底下的分類與子項不展開。</summary>
     [RelayCommand]
-    private void ExpandAll()
-    {
-        foreach (var kind in Enum.GetValues<SchemaObjectKind>())
-        {
-            _collapsed.Remove(kind.ToString());
-        }
+    private void ExpandAll() => Tree.ExpandAll();
 
-        _expanded.Clear();
-        Rebuild();
-    }
-
-    /// <summary>全部收合到物件類型。</summary>
     [RelayCommand]
-    private void CollapseAll()
-    {
-        _expanded.Clear();
-        CollapseObjectKinds();
-        Rebuild();
-    }
-
-    private void CollapseObjectKinds()
-    {
-        foreach (var kind in Enum.GetValues<SchemaObjectKind>())
-        {
-            _collapsed.Add(kind.ToString());
-        }
-    }
+    private void CollapseAll() => Tree.CollapseAll();
 
     public void Select(BrowseObjectRow row)
     {
@@ -248,30 +203,14 @@ public sealed partial class BrowseViewModel : PageViewModel, IDetailSource
                     .Select((l, i) => new BrowseLineViewModel((i + 1).ToString(), l))
                     .ToList(),
             };
-        MarkSelected(row.Key);
+        Tree.Select(row.Key, Rows);
     }
 
     public void Select(BrowseItemRow row)
     {
         Detail = new BrowseDetailViewModel($"{row.Child.Type}  {row.Child.Name}") { Properties = row.Child.Properties };
-        MarkSelected(row.Key);
+        Tree.Select(row.Key, Rows);
     }
-
-    private void MarkSelected(string key)
-    {
-        _selectedKey = key;
-        foreach (var r in Rows)
-        {
-            r.IsSelected = RowKey(r) == key;
-        }
-    }
-
-    private static string? RowKey(DiffRow row) => row switch
-    {
-        BrowseObjectRow o => o.Key,
-        BrowseItemRow i => i.Key,
-        _ => null,
-    };
 
     private void Rebuild()
     {
@@ -290,7 +229,7 @@ public sealed partial class BrowseViewModel : PageViewModel, IDetailSource
             }
 
             var groupKey = kind.ToString();
-            var groupCollapsed = _collapsed.Contains(groupKey);
+            var groupCollapsed = Tree.IsCollapsed(groupKey);
             rows.Add(new BrowseFolderRow(0, groupKey, groupKey, $"{items.Count} 個物件", groupCollapsed, this));
             if (groupCollapsed)
             {
@@ -300,7 +239,7 @@ public sealed partial class BrowseViewModel : PageViewModel, IDetailSource
             foreach (var item in items)
             {
                 var objectKey = KeyOf(item);
-                var expanded = _expanded.Contains(objectKey);
+                var expanded = Tree.IsExpanded(objectKey);
                 rows.Add(new BrowseObjectRow(item, expanded, this));
                 if (!expanded)
                 {
@@ -316,7 +255,7 @@ public sealed partial class BrowseViewModel : PageViewModel, IDetailSource
                     }
 
                     var categoryKey = $"{objectKey}|{title}";
-                    var categoryCollapsed = _collapsed.Contains(categoryKey);
+                    var categoryCollapsed = Tree.IsCollapsed(categoryKey);
                     rows.Add(new BrowseFolderRow(2, categoryKey, title, children.Count.ToString(), categoryCollapsed, this));
                     if (!categoryCollapsed)
                     {
@@ -326,10 +265,7 @@ public sealed partial class BrowseViewModel : PageViewModel, IDetailSource
             }
         }
 
-        foreach (var r in rows)
-        {
-            r.IsSelected = _selectedKey is not null && RowKey(r) == _selectedKey;
-        }
+        Tree.MarkSelected(rows);
 
         // 一次換掉整份清單，避免逐筆觸發畫面更新
         Rows = new ObservableCollection<DiffRow>(rows);
