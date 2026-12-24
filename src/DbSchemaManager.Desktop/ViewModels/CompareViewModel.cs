@@ -106,8 +106,8 @@ public sealed partial class CompareViewModel : PageViewModel
     private void BackToSources()
     {
         Step = 1;
-        BaseSide.RefreshPassword();
-        TargetSide.RefreshPassword();
+        BaseSide.PasswordField.Refresh();
+        TargetSide.PasswordField.Refresh();
     }
 
     [RelayCommand]
@@ -180,7 +180,7 @@ public sealed partial class CompareViewModel : PageViewModel
 
         foreach (var (side, source) in new[] { (BaseSide, baseSource), (TargetSide, targetSource) })
         {
-            if (_deps.Loader.NeedsPassword(source) && string.IsNullOrEmpty(side.Password))
+            if (_deps.Loader.NeedsPassword(source) && string.IsNullOrEmpty(side.PasswordField.Text))
             {
                 Error = $"請輸入 {side.DisplayName} 的密碼";
                 return;
@@ -191,7 +191,7 @@ public sealed partial class CompareViewModel : PageViewModel
         try
         {
             var result = await _deps.Compare.CompareAsync(
-                baseSource, targetSource, NullIfEmpty(BaseSide.Password), NullIfEmpty(TargetSide.Password));
+                baseSource, targetSource, NullIfEmpty(BaseSide.PasswordField.Text), NullIfEmpty(TargetSide.PasswordField.Text));
             var diff = new DiffViewModel(result, BaseSide.DisplayName, TargetSide.DisplayName);
             if (Collection is not null)
             {
@@ -232,8 +232,8 @@ public sealed partial class CompareViewModel : PageViewModel
         finally
         {
             IsBusy = false;
-            BaseSide.RefreshPassword();
-            TargetSide.RefreshPassword();
+            BaseSide.PasswordField.Refresh();
+            TargetSide.PasswordField.Refresh();
         }
     }
 

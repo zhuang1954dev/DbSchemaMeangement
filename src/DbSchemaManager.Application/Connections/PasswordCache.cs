@@ -25,6 +25,24 @@ public sealed class PasswordCache
         _failed[connectionId] = password;
     }
 
+    /// <summary>以 <paramref name="password"/> 連線：成功時記住密碼，失敗時改記為上次失敗的密碼；取消時不變。</summary>
+    public async Task<T> UseAsync<T>(Guid connectionId, string password, Func<string, Task<T>> connect)
+    {
+        T result;
+        try
+        {
+            result = await connect(password);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Fail(connectionId, password);
+            throw;
+        }
+
+        Set(connectionId, password);
+        return result;
+    }
+
     public void Remove(Guid connectionId)
     {
         _passwords.Remove(connectionId);

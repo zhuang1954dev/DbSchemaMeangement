@@ -1,6 +1,5 @@
 using System.Text.RegularExpressions;
 using CommunityToolkit.Mvvm.ComponentModel;
-using CommunityToolkit.Mvvm.Input;
 using DbSchemaManager.Application.Connections;
 using DbSchemaManager.Application.Settings;
 using DbSchemaManager.Application.Sql;
@@ -26,8 +25,10 @@ public sealed partial class ExecuteDialogViewModel : ObservableObject
         Targets = targets;
         Sql = sql;
         _selectedTarget = preselect ?? targets.FirstOrDefault();
-        _password = LastFailedPassword();
-        Refresh();
+        PasswordField = new PasswordFieldViewModel(passwords,
+            () => SelectedTarget is { } t ? new PasswordTarget(t.ConfirmName, t.Connection.Id) : null);
+        PasswordField.PropertyChanged += (_, _) => OnPropertyChanged(nameof(CanExecute));
+        PasswordField.Refresh();
     }
 
     public IReadOnlyList<ExecuteTarget> Targets { get; }
@@ -39,9 +40,9 @@ public sealed partial class ExecuteDialogViewModel : ObservableObject
     public CollectionSql Sql { get; }
 
     [ObservableProperty] private ExecuteTarget? _selectedTarget;
-    [ObservableProperty] private string _password = "";
     [ObservableProperty] private string _confirmText = "";
-    [ObservableProperty] private bool _passwordRemembered;
+
+    public PasswordFieldViewModel PasswordField { get; }
 
     public int StatementCount => Sql.Statements.Count;
 
@@ -68,57 +69,26 @@ public sealed partial class ExecuteDialogViewModel : ObservableObject
 
     public string RestorePreview => Sql.RestoreText(RestoreScript.Preview(Sql.Statements)).TrimEnd();
 
-    public bool ShowPasswordBox => SelectedTarget is not null && !PasswordRemembered;
-
-    public string PasswordLabel => $"{SelectedTarget?.ConfirmName} 的密碼";
-
-    public string PasswordRememberedText => $"✓ 已輸入 {SelectedTarget?.ConfirmName} 的密碼（工具開著期間記住）";
-
     public bool CanConfirm => SelectedTarget is not null && !IsBlocked;
 
     public bool CanExecute => CanConfirm
-        && (PasswordRemembered || Password.Length > 0)
+        && (PasswordField.IsRemembered || PasswordField.Text.Length > 0)
         && ConfirmText.Trim() == SelectedTarget!.ConfirmName;
 
     /// <summary>執行時使用的密碼：記住的密碼，或這次輸入的密碼。</summary>
     public string EffectivePassword =>
-        SelectedTarget is { } t && _passwords.TryGet(t.Connection.Id, out var saved) ? saved : Password;
+        SelectedTarget is { } t && _passwords.TryGet(t.Connection.Id, out var saved) ? saved : PasswordField.Text;
 
     partial void OnSelectedTargetChanged(ExecuteTarget? value)
     {
-        Password = LastFailedPassword();
         ConfirmText = "";
-        Refresh();
-    }
-
-    partial void OnPasswordChanged(string value) => OnPropertyChanged(nameof(CanExecute));
-
-    partial void OnConfirmTextChanged(string value) => OnPropertyChanged(nameof(CanExecute));
-
-    [RelayCommand]
-    private void ReenterPassword()
-    {
-        if (SelectedTarget is { } t)
-        {
-            _passwords.Remove(t.Connection.Id);
-        }
-
-        Refresh();
-    }
-
-    private string LastFailedPassword() =>
-        SelectedTarget is { } t ? _passwords.LastFailed(t.Connection.Id) : "";
-
-    private void Refresh()
-    {
-        PasswordRemembered = SelectedTarget is { } t && _passwords.TryGet(t.Connection.Id, out _);
+        PasswordField.Reset();
         OnPropertyChanged(nameof(IsProduction));
-        OnPropertyChanged(nameof(ShowPasswordBox));
-        OnPropertyChanged(nameof(PasswordLabel));
-        OnPropertyChanged(nameof(PasswordRememberedText));
         OnPropertyChanged(nameof(CanConfirm));
         OnPropertyChanged(nameof(CanExecute));
     }
+
+    partial void OnConfirmTextChanged(string value) => OnPropertyChanged(nameof(CanExecute));
 
     [GeneratedRegex("production", RegexOptions.IgnoreCase)]
     private static partial Regex Production();

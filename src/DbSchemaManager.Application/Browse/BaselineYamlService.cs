@@ -1,4 +1,5 @@
 using DbSchemaManager.Application.Compare;
+using DbSchemaManager.Application.Connections;
 using DbSchemaManager.Application.Schemas;
 using DbSchemaManager.Application.Settings;
 using DbSchemaManager.Domain.Compare;
@@ -9,14 +10,7 @@ namespace DbSchemaManager.Application.Browse;
 /// <summary>專案 YAML 資料夾還沒有 schema 時，讀取資料庫的結構存成基準版 YAML。</summary>
 public sealed class BaselineYamlService(SchemaSourceLoader loader, ISchemaFolderStore folders)
 {
-    public bool NeedsPassword(ConnectionSettings connection) => loader.NeedsPassword(new DatabaseSource(connection));
-
-    public bool HasPassword(ConnectionSettings connection) => loader.HasPassword(new DatabaseSource(connection));
-
-    public string LastFailedPassword(ConnectionSettings connection) =>
-        loader.LastFailedPassword(new DatabaseSource(connection));
-
-    public void ForgetPassword(ConnectionSettings connection) => loader.ForgetPassword(new DatabaseSource(connection));
+    public PasswordCache Passwords => loader.Passwords;
 
     /// <param name="password">null 時使用已記住的密碼。</param>
     /// <param name="choose">資料庫有名稱只差大小寫的物件時，選擇要保留的物件；回傳 null 表示取消。</param>

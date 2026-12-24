@@ -29,7 +29,7 @@ public class ExecutePasswordTests : PasswordTests
     {
         _dialog = new ExecuteDialogViewModel(
             targets, null, _sql, _sql.Generate(DatabaseKind.SqlServer, Compare.Differences, Compare), Passwords);
-        return new Input(_dialog);
+        return new PasswordInput(_dialog.PasswordField);
     }
 
     protected override void Select(ConnectionSettings connection) =>
@@ -48,7 +48,7 @@ public class ExecutePasswordTests : PasswordTests
         {
             Execute = dialog =>
             {
-                if (new Input(dialog) is { ShowBox: true } input)
+                if (new PasswordInput(dialog.PasswordField) is { ShowBox: true } input)
                 {
                     input.Text = typed;
                 }
@@ -121,15 +121,5 @@ public class ExecutePasswordTests : PasswordTests
 
         Assert.False(input.ShowBox);
         Assert.False(input.Remembered);
-    }
-
-    private sealed class Input(ExecuteDialogViewModel dialog) : IPasswordInput
-    {
-        public string Text { get => dialog.Password; set => dialog.Password = value; }
-        public bool ShowBox => dialog.ShowPasswordBox;
-        public bool Remembered => dialog.PasswordRemembered;
-        public string Label => dialog.PasswordLabel;
-        public string RememberedText => dialog.PasswordRememberedText;
-        public void Reenter() => dialog.ReenterPasswordCommand.Execute(null);
     }
 }

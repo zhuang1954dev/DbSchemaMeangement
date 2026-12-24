@@ -1,5 +1,6 @@
 using DbSchemaManager.Application.Connections;
 using DbSchemaManager.Application.Settings;
+using DbSchemaManager.Desktop.ViewModels;
 using DbSchemaManager.Domain;
 
 namespace DbSchemaManager.Desktop.Tests;
@@ -13,6 +14,16 @@ public interface IPasswordInput
     string Label { get; }
     string RememberedText { get; }
     void Reenter();
+}
+
+internal sealed class PasswordInput(PasswordFieldViewModel password) : IPasswordInput
+{
+    public string Text { get => password.Text; set => password.Text = value; }
+    public bool ShowBox => password.ShowBox;
+    public bool Remembered => password.IsRemembered;
+    public string Label => password.Label;
+    public string RememberedText => password.RememberedText;
+    public void Reenter() => password.ReenterCommand.Execute(null);
 }
 
 /// <summary>選擇比對來源、建立基準版 YAML、執行更新共同的密碼行為。</summary>

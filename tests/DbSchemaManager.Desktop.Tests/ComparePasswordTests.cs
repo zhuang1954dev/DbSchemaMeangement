@@ -26,7 +26,7 @@ public class ComparePasswordTests : PasswordTests
                 new YamlApplyService(folders, new FakeGit())),
             new FakeDialogs(), () => { });
         _page.TargetSide.SelectedCategory = _page.TargetSide.Categories.Single(c => !c.IsDatabase);
-        return new Input(Side);
+        return new PasswordInput(Side.PasswordField);
     }
 
     protected override void Select(ConnectionSettings connection) =>
@@ -35,7 +35,7 @@ public class ComparePasswordTests : PasswordTests
     protected override async Task<IPasswordInput> ConnectAsync()
     {
         await _page.StartCommand.ExecuteAsync(null);
-        return new Input(Side);
+        return new PasswordInput(Side.PasswordField);
     }
 
     private void SelectTemp() => Side.SelectedChoice = Side.Choices.Single(c => c.Type == SourceType.TempConnection);
@@ -83,7 +83,7 @@ public class ComparePasswordTests : PasswordTests
 
         // 先輸入密碼、後填連線欄位時，密碼不會被清除
         input.Text = FakeServer.Password;
-        Side.RefreshPassword();
+        Side.PasswordField.Refresh();
         Assert.Equal(FakeServer.Password, input.Text);
 
         Side.TempHost = "h";
@@ -97,17 +97,7 @@ public class ComparePasswordTests : PasswordTests
         input.Reenter();
         Assert.True(input.ShowBox);
         Side.TempHost = "h";
-        Side.RefreshPassword();
+        Side.PasswordField.Refresh();
         Assert.True(input.Remembered);
-    }
-
-    private sealed class Input(SourceEditorViewModel side) : IPasswordInput
-    {
-        public string Text { get => side.Password; set => side.Password = value; }
-        public bool ShowBox => side.ShowPasswordBox;
-        public bool Remembered => side.PasswordRemembered;
-        public string Label => side.PasswordLabel;
-        public string RememberedText => side.PasswordRememberedText;
-        public void Reenter() => side.ReenterPasswordCommand.Execute(null);
     }
 }

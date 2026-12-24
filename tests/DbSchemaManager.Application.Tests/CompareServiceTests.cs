@@ -126,7 +126,7 @@ public class CompareServiceTests
         await loader.LoadAsync(source, "pw");
 
         Assert.False(loader.NeedsPassword(source));
-        Assert.True(loader.HasPassword(source));
+        Assert.True(_passwords.TryGet(_connection.Id, out _));
         await loader.LoadAsync(source, null);
         Assert.Equal(2, reader.Calls);
     }
@@ -141,7 +141,7 @@ public class CompareServiceTests
         await Assert.ThrowsAsync<InvalidOperationException>(() => loader.LoadAsync(source, "bad"));
 
         Assert.True(loader.NeedsPassword(source));
-        Assert.Equal("bad", loader.LastFailedPassword(source));
+        Assert.Equal("bad", _passwords.LastFailed(_connection.Id));
     }
 
     [Fact]
@@ -161,7 +161,7 @@ public class CompareServiceTests
         var source = new DatabaseSource(_connection);
         await loader.LoadAsync(source, "pw");
 
-        loader.ForgetPassword(source);
+        _passwords.Remove(_connection.Id);
 
         Assert.True(loader.NeedsPassword(source));
     }

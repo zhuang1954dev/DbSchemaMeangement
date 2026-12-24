@@ -19,7 +19,6 @@ public sealed record SourceChoice(string Label, SourceType Type, ConnectionSetti
 public sealed partial class SourceEditorViewModel : ObservableObject
 {
     private readonly ProjectSettings? _project;
-    private readonly SchemaSourceLoader _loader;
     private readonly IDialogService _dialogs;
     private Guid _tempConnectionId = Guid.NewGuid();
 
@@ -28,7 +27,6 @@ public sealed partial class SourceEditorViewModel : ObservableObject
         SchemaSourceLoader loader, IDialogService dialogs)
     {
         _project = project;
-        _loader = loader;
         _dialogs = dialogs;
         _tag = tag;
         Description = description;
@@ -49,7 +47,8 @@ public sealed partial class SourceEditorViewModel : ObservableObject
         _selectedChoice = db[0];
         _selectedType = db[0].Type;
         _selectedConnection = db[0].Connection;
-        RefreshPassword();
+        PasswordField = new PasswordFieldViewModel(loader.Passwords, PasswordTarget);
+        PasswordField.Refresh();
     }
 
     public string Description { get; }
@@ -146,61 +145,16 @@ public sealed partial class SourceEditorViewModel : ObservableObject
         _ => "Username",
     };
 
-    // 密碼：資料庫連線
-    [ObservableProperty] private string _password = "";
-    [ObservableProperty] private bool _showPasswordBox;
-    [ObservableProperty] private bool _passwordRemembered;
+    public PasswordFieldViewModel PasswordField { get; }
 
-    /// <summary>密碼欄的連線名稱：專案的連線為連線名稱，手動輸入為「臨時連線」。</summary>
-    private string PasswordConnectionName => IsProjectConnection ? SelectedConnection?.Name ?? "" : "臨時連線";
+    partial void OnSelectedTypeChanged(SourceType value) => PasswordField.Reset();
 
-    public string PasswordLabel => $"{PasswordConnectionName} 的密碼";
+    partial void OnSelectedConnectionChanged(ConnectionSettings? value) => PasswordField.Reset();
 
-    public string PasswordRememberedText => $"✓ 已輸入 {PasswordConnectionName} 的密碼（工具開著期間記住）";
-
-    partial void OnSelectedTypeChanged(SourceType value)
-    {
-        Password = "";
-        RefreshPassword();
-    }
-
-    partial void OnSelectedConnectionChanged(ConnectionSettings? value)
-    {
-        Password = "";
-        RefreshPassword();
-    }
-
-    /// <summary>依目前選擇更新密碼欄：還沒輸入過就顯示輸入框，輸入過就顯示「已輸入」。</summary>
-    public void RefreshPassword()
-    {
-        var source = TryBuildSource(out _);
-        var isDatabase = SelectedType is SourceType.ProjectConnection or SourceType.TempConnection;
-        ShowPasswordBox = source is null ? isDatabase : _loader.NeedsPassword(source);
-        PasswordRemembered = source is not null && _loader.HasPassword(source);
-        if (!ShowPasswordBox)
-        {
-            Password = "";
-        }
-        else if (Password.Length == 0 && source is not null)
-        {
-            Password = _loader.LastFailedPassword(source);
-        }
-
-        OnPropertyChanged(nameof(PasswordLabel));
-        OnPropertyChanged(nameof(PasswordRememberedText));
-    }
-
-    [RelayCommand]
-    private void ReenterPassword()
-    {
-        if (TryBuildSource(out _) is { } source)
-        {
-            _loader.ForgetPassword(source);
-        }
-
-        Password = "";
-        RefreshPassword();
-    }
+    /// <summary>來源是資料庫時才需要密碼；連線名稱為專案的連線名稱，手動輸入為「臨時連線」。</summary>
+    private PasswordTarget? PasswordTarget() => SelectedType is SourceType.ProjectConnection or SourceType.TempConnection
+        ? new(IsProjectConnection ? SelectedConnection?.Name ?? "" : "臨時連線", (TryBuildSource(out _) as DatabaseSource)?.Connection.Id)
+        : null;
 
     [RelayCommand]
     private async Task BrowseFolderAsync()
@@ -325,7 +279,7 @@ public sealed partial class SourceEditorViewModel : ObservableObject
                 break;
         }
 
-        RefreshPassword();
+        PasswordField.Refresh();
         return null;
     }
 

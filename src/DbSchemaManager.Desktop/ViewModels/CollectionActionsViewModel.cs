@@ -282,22 +282,21 @@ public sealed partial class CollectionActionsViewModel : ObservableObject
         {
             if (dialog.UsesTransaction)
             {
-                var run = await _context.Sql.ExecuteInTransactionAsync(connection, password, sql.Statements, CancellationToken.None);
-                _context.Passwords.Set(connection.Id, password);
+                var run = await _context.Passwords.UseAsync(connection.Id, password,
+                    p => _context.Sql.ExecuteInTransactionAsync(connection, p, sql.Statements, CancellationToken.None));
                 _transactionRun = run;
                 ShowTransaction();
             }
             else
             {
-                var run = await _context.Sql.ExecuteWithRestoreAsync(connection, password, sql.Statements, CancellationToken.None);
-                _context.Passwords.Set(connection.Id, password);
+                var run = await _context.Passwords.UseAsync(connection.Id, password,
+                    p => _context.Sql.ExecuteWithRestoreAsync(connection, p, sql.Statements, CancellationToken.None));
                 _restorableRun = run;
                 ShowRestorable();
             }
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            _context.Passwords.Fail(connection.Id, password);
             Summary = [new("無法執行", "ng")];
             ResultError = ex.Message;
             HasResult = true;

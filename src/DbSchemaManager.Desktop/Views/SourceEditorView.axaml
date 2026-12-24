@@ -80,13 +80,13 @@
     </StackPanel>
 
     <!-- 密碼 -->
-    <StackPanel IsVisible="{Binding ShowPasswordBox}">
-      <TextBlock Classes="label" Text="{Binding PasswordLabel}" />
-      <TextBox Text="{Binding Password}" PasswordChar="●" PlaceholderText="第一次連線需要輸入" />
+    <StackPanel IsVisible="{Binding PasswordField.ShowBox}">
+      <TextBlock Classes="label" Text="{Binding PasswordField.Label}" />
+      <TextBox Text="{Binding PasswordField.Text}" PasswordChar="●" PlaceholderText="第一次連線需要輸入" />
     </StackPanel>
-    <StackPanel IsVisible="{Binding PasswordRemembered}" Orientation="Horizontal" Spacing="10" Margin="0,10,0,0">
-      <TextBlock Text="{Binding PasswordRememberedText}" Foreground="#2f7a4b" FontSize="{DynamicResource Fs12}" VerticalAlignment="Center" />
-      <Button Content="重新輸入" Command="{Binding ReenterPasswordCommand}" />
+    <StackPanel IsVisible="{Binding PasswordField.IsRemembered}" Orientation="Horizontal" Spacing="10" Margin="0,10,0,0">
+      <TextBlock Text="{Binding PasswordField.RememberedText}" Foreground="#2f7a4b" FontSize="{DynamicResource Fs12}" VerticalAlignment="Center" />
+      <Button Content="重新輸入" Command="{Binding PasswordField.ReenterCommand}" />
     </StackPanel>
   </StackPanel>
   </Border>

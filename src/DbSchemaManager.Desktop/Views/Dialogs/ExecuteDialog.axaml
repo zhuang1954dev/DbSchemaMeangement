@@ -40,14 +40,14 @@
         </ScrollViewer>
       </Border>
     </StackPanel>
-    <StackPanel IsVisible="{Binding ShowPasswordBox}">
-      <TextBlock Classes="label" Text="{Binding PasswordLabel}" />
-      <TextBox Text="{Binding Password}" PasswordChar="•" PlaceholderText="第一次連線需要輸入" IsEnabled="{Binding CanConfirm}" />
+    <StackPanel IsVisible="{Binding PasswordField.ShowBox}">
+      <TextBlock Classes="label" Text="{Binding PasswordField.Label}" />
+      <TextBox Text="{Binding PasswordField.Text}" PasswordChar="•" PlaceholderText="第一次連線需要輸入" IsEnabled="{Binding CanConfirm}" />
     </StackPanel>
-    <StackPanel Orientation="Horizontal" Spacing="12" Margin="0,10,0,0" IsVisible="{Binding PasswordRemembered}">
-      <TextBlock Text="{Binding PasswordRememberedText}" Foreground="#47876b" FontSize="{DynamicResource Fs12}" VerticalAlignment="Center" />
+    <StackPanel Orientation="Horizontal" Spacing="12" Margin="0,10,0,0" IsVisible="{Binding PasswordField.IsRemembered}">
+      <TextBlock Text="{Binding PasswordField.RememberedText}" Foreground="#47876b" FontSize="{DynamicResource Fs12}" VerticalAlignment="Center" />
       <Button Classes="flat" Content="重新輸入" Foreground="{StaticResource AccentBrush}" FontSize="{DynamicResource Fs12}" Padding="0"
-              Command="{Binding ReenterPasswordCommand}" />
+              Command="{Binding PasswordField.ReenterCommand}" />
     </StackPanel>
     <TextBlock Classes="label" Text="請輸入連線名稱以確認" />
     <TextBox Text="{Binding ConfirmText}" PlaceholderText="{Binding SelectedTarget.ConfirmName, FallbackValue=''}"

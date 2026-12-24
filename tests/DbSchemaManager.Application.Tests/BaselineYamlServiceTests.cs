@@ -81,7 +81,7 @@ public class BaselineYamlServiceTests
 
         Assert.Same(Db, schema);
         Assert.Same(Db, _folders.Schemas["yaml"]);
-        Assert.True(service.HasPassword(SqlServer));
+        Assert.True(_passwords.TryGet(SqlServer.Id, out _));
     }
 
     [Fact]
@@ -113,6 +113,6 @@ public class BaselineYamlServiceTests
         await Assert.ThrowsAsync<InvalidOperationException>(() => service.CreateAsync("yaml", SqlServer, "bad", NoConflict));
 
         Assert.Empty(_folders.Schemas);
-        Assert.True(service.NeedsPassword(SqlServer));
+        Assert.False(_passwords.TryGet(SqlServer.Id, out _));
     }
 }

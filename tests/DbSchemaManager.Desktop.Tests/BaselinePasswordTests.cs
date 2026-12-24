@@ -16,7 +16,7 @@ public class BaselinePasswordTests : PasswordTests
         var folders = new FakeFolders();
         var loader = new SchemaSourceLoader([new FakeServer()], folders, Passwords);
         _dialog = new BaselineYamlDialogViewModel(new BaselineYamlService(loader, folders), project, new FakeDialogs());
-        return new Input(_dialog);
+        return new PasswordInput(_dialog.PasswordField);
     }
 
     protected override void Select(ConnectionSettings connection) =>
@@ -25,7 +25,7 @@ public class BaselinePasswordTests : PasswordTests
     protected override async Task<IPasswordInput> ConnectAsync()
     {
         await _dialog.CreateCommand.ExecuteAsync(null);
-        return new Input(_dialog);
+        return new PasswordInput(_dialog.PasswordField);
     }
 
     [Fact]
@@ -58,15 +58,5 @@ public class BaselinePasswordTests : PasswordTests
 
         Assert.False(input.ShowBox);
         Assert.False(input.Remembered);
-    }
-
-    private sealed class Input(BaselineYamlDialogViewModel dialog) : IPasswordInput
-    {
-        public string Text { get => dialog.Password; set => dialog.Password = value; }
-        public bool ShowBox => dialog.ShowPasswordBox;
-        public bool Remembered => dialog.PasswordRemembered;
-        public string Label => dialog.PasswordLabel;
-        public string RememberedText => dialog.PasswordRememberedText;
-        public void Reenter() => dialog.ReenterPasswordCommand.Execute(null);
     }
 }
