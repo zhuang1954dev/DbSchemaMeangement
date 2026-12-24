@@ -9,6 +9,7 @@
 | 需求 issue | 一個需求，作為 parent | `enhancement`＋`scope:*` |
 | task issue | 需求拆出的一件事，以 sub-issue 掛在需求 issue 下 | `enhancement` 或 `documentation`＋`scope:*` |
 | bug issue | 一個 bug，格式見 `/bugfix` | `bug`＋`scope:*` |
+| 討論 issue | 一個待討論的議題，以 sub-issue 掛在需求 issue 或 bug issue 下，規則見 §4 | `question`＋`scope:*` |
 
 - 標題寫「要做的事」，不加 Tn 編號；issue 編號即唯一識別。
 
@@ -50,6 +51,27 @@ task issue 內文：
 - #<編號>（沒有則省略此段）
 ```
 
+討論 issue 標題為「討論：<議題>」，內文：
+
+```markdown
+## 問題
+
+<要決定的事，附一個具體例子>
+
+## 選項
+
+- A（推薦）：<做法、結果、推薦理由>
+- B：<做法、結果>
+
+## 影響
+
+- <會受影響的 task、步驟或功能規格>
+
+## 結論
+
+未決定
+```
+
 ## 2. Labels
 
 - 類型：建立 issue 前先讀取 repo 現有的 label，依 label 的說明選一個最符合的類型。
@@ -61,7 +83,7 @@ task issue 內文：
 ## 3. 進度與確認
 
 - issue 開啟＝未完成；以 completed 關閉＝完成。
-- 需求進度看需求 issue 的 sub-issue 完成數。
+- 需求進度看需求 issue 的 task issue 完成數，不計入討論 issue（帶 `question` label 的 sub-issue）。
 - 勾選框只在使用者確認後才打勾。
 - 需要使用者核對的 issue 加上 `needs-confirmation`；使用者核對確認後移除。
 - 核對發現問題：重新開啟 issue，在同一個 issue 修正。
@@ -71,7 +93,16 @@ task issue 內文：
   - 修正目前批次引入的問題，或調整目前 task 的畫面細節（例如欄寬、顏色）：在批次 branch 直接修改；調整畫面時，同一個 commit 也修改對應的原型（`docs/prototype/`）。
   - 例：#19 進行中提出「明細在獨立視窗開啟」屬於新功能，先說明並推薦 `/req`；提出「左側欄位加寬」屬於畫面細節，在批次 branch 直接修改。
 
-## 4. 開發流程
+## 4. 討論
+
+- 有待討論的議題時，先把目前找到的議題全部建立成討論 issue，再開始討論。一個議題一個 issue；建立時不另外確認，建立後列出編號與標題。
+- 待討論的議題：需要使用者決定，而且會改變功能、畫面、資料或範圍的事。以下不建立討論 issue：技術做法（由 Claude 決定）、流程中固定的確認（例如「確認 issue 清單」「確認 push」）。
+- 一次討論一個 issue。使用者決定後，把結論寫進該 issue 的「結論」，更新受影響的 issue 內文，再以 completed 關閉，接著討論下一個。
+- 同一個需求或 bug 還有開啟中的討論 issue 時，不開始執行：需求不執行任何 task，bug 不執行下一個步驟。使用者指定可以先做的 task 或步驟除外，只執行指定的項目。
+- 執行中發現新的議題時，先建立討論 issue，暫停後續的 task 或步驟，討論完再繼續。
+- 例：需求 #105 有「IDENTITY 數值不同時怎麼處理」與「sequence 的執行順序」兩個議題，先建立兩個討論 issue，兩個都關閉後才執行第一個 task；使用者說「#106 可以先做」時，只執行 #106。
+
+## 5. 開發流程
 
 - 需求：一個批次（milestone）對應一個 branch、一個 PR；PR 內文每個 task 一行 `Closes #<編號>`，合併後 issue 自動關閉。
 - bug：一個 bug issue 對應一個 branch、一個 PR，PR 內文寫 `Closes #<編號>`。批次 branch 尚未合併時發現由該批引入的問題，直接在批次 branch 修正，不另建 bug issue。
@@ -87,7 +118,7 @@ task issue 內文：
 - Project 看板由使用者在 GitHub 網頁管理，Claude 不操作；issue 由 Auto-add 自動加入。
 - 掛 sub-issue：`gh api -X POST repos/{owner}/{repo}/issues/<需求編號>/sub_issues -F sub_issue_id=<task 的 id>`（`{owner}/{repo}` 由 `gh` 自動從 git remote 帶入；`id` 不是編號，從 issue 的 `.id` 取得）。
 
-## 5. 交接
+## 6. 交接
 
 使用者輸入「交接」時，在需求 issue 或 bug issue 留言：
 
@@ -103,7 +134,7 @@ task issue 內文：
 - 已有交接留言時，編輯該留言覆寫，不新增。
 - 接續並開始執行下一個動作後，刪除該交接留言。
 
-## 6. 結案
+## 7. 結案
 
 - 完成：所有 sub-issue 關閉後，以 completed 關閉需求 issue。
 - 中止：未完成的 sub-issue 與需求 issue 以 not planned 關閉，在需求 issue 留言中止原因。
