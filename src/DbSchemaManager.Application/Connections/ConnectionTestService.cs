@@ -29,15 +29,17 @@ public sealed class ConnectionTestService(IEnumerable<IConnectionTester> testers
 
         try
         {
-            await tester.TestAsync(connection, password, cancellationToken);
+            await passwords.UseAsync(connection.Id, password, async p =>
+            {
+                await tester.TestAsync(connection, p, cancellationToken);
+                return true;
+            });
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            passwords.Fail(connection.Id, password);
             return new ConnectionTestResult(false, ex.Message);
         }
 
-        passwords.Set(connection.Id, password);
         return new ConnectionTestResult(true, "連線成功");
     }
 

@@ -28,7 +28,9 @@ public sealed partial class BaselineYamlDialogViewModel : ObservableObject
         Description = $"讀取資料庫的結構，存到專案 YAML 資料夾 {project.YamlFolder}。";
         Connections = project.Connections.Select(c => new BaselineConnectionOption(c)).ToList();
         _selectedConnection = Connections.FirstOrDefault();
-        RefreshPassword();
+        PasswordField = new PasswordFieldViewModel(service.Passwords,
+            () => SelectedConnection?.Connection is { } c ? new PasswordTarget(c.Name, c.Id) : null);
+        PasswordField.Refresh();
     }
 
     /// <summary>建立成功後通知視窗關閉。</summary>
@@ -39,12 +41,10 @@ public sealed partial class BaselineYamlDialogViewModel : ObservableObject
     public IReadOnlyList<BaselineConnectionOption> Connections { get; }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(PasswordLabel), nameof(PasswordRememberedText), nameof(CanCreate))]
+    [NotifyPropertyChangedFor(nameof(CanCreate))]
     private BaselineConnectionOption? _selectedConnection;
 
-    [ObservableProperty] private string _password = "";
-    [ObservableProperty] private bool _showPasswordBox;
-    [ObservableProperty] private bool _passwordRemembered;
+    public PasswordFieldViewModel PasswordField { get; }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasError))]
@@ -54,49 +54,14 @@ public sealed partial class BaselineYamlDialogViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(CanCreate))]
     private bool _isBusy;
 
-    private string ConnectionName => SelectedConnection?.Connection.Name ?? "";
-
-    public string PasswordLabel => $"{ConnectionName} 的密碼";
-
-    public string PasswordRememberedText => $"✓ 已輸入 {ConnectionName} 的密碼（工具開著期間記住）";
-
     public bool HasError => Error.Length > 0;
 
     public bool CanCreate => SelectedConnection is not null && !IsBusy;
 
     partial void OnSelectedConnectionChanged(BaselineConnectionOption? value)
     {
-        Password = "";
         Error = "";
-        RefreshPassword();
-    }
-
-    private void RefreshPassword()
-    {
-        var connection = SelectedConnection?.Connection;
-        ShowPasswordBox = connection is not null && _service.NeedsPassword(connection);
-        PasswordRemembered = connection is not null && _service.HasPassword(connection);
-        if (ShowPasswordBox && Password.Length == 0)
-        {
-            Password = _service.LastFailedPassword(connection!);
-        }
-        else if (!ShowPasswordBox)
-        {
-            Password = "";
-        }
-
-    }
-
-    [RelayCommand]
-    private void ReenterPassword()
-    {
-        if (SelectedConnection is { } option)
-        {
-            _service.ForgetPassword(option.Connection);
-        }
-
-        Password = "";
-        RefreshPassword();
+        PasswordField.Reset();
     }
 
     [RelayCommand]
@@ -107,7 +72,7 @@ public sealed partial class BaselineYamlDialogViewModel : ObservableObject
             return;
         }
 
-        if (ShowPasswordBox && Password.Length == 0)
+        if (PasswordField is { ShowBox: true, Text.Length: 0 })
         {
             Error = $"請輸入 {option.Connection.Name} 的密碼";
             return;
@@ -117,7 +82,7 @@ public sealed partial class BaselineYamlDialogViewModel : ObservableObject
         Error = "";
         try
         {
-            var created = await _service.CreateAsync(_folder, option.Connection, ShowPasswordBox ? Password : null,
+            var created = await _service.CreateAsync(_folder, option.Connection, PasswordField.ShowBox ? PasswordField.Text : null,
                 (schema, conflicts) => _dialogs.AskKeepAsync(new KeepObjectsDialogViewModel(schema, conflicts)));
             if (created is not null)
             {
@@ -135,7 +100,7 @@ public sealed partial class BaselineYamlDialogViewModel : ObservableObject
         finally
         {
             IsBusy = false;
-            RefreshPassword();
+            PasswordField.Refresh();
         }
     }
 }
