@@ -9,7 +9,6 @@
 | 需求 issue | 一個需求，作為 parent | `enhancement`＋`scope:*` |
 | task issue | 需求拆出的一件事，以 sub-issue 掛在需求 issue 下 | `enhancement` 或 `documentation`＋`scope:*` |
 | bug issue | 一個 bug，格式見 `/bugfix` | `bug`＋`scope:*` |
-| 重構 issue | 一項不改變功能的程式調整，單獨處理；內文依 task issue 格式，最前面加「背景」寫明為什麼要做 | `refactor`＋`scope:*` |
 
 - 標題寫「要做的事」，不加 Tn 編號；issue 編號即唯一識別。
 
