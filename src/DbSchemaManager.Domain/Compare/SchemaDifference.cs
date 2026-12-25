@@ -41,6 +41,9 @@ public enum DifferenceRestriction
     /// <summary>刪除 table、刪除 column：不產生 SQL（不支援 DROP）。</summary>
     UnsupportedDrop,
 
+    /// <summary>YAML 多出來的 sequence：工具不刪除，由使用者自行刪除檔案。</summary>
+    ManualDelete,
+
     /// <summary>型別無法換算成目標資料庫的型別：不產生 SQL。</summary>
     NotConvertible,
 }

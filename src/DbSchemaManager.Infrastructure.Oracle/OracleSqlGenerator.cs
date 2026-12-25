@@ -383,6 +383,12 @@ public sealed partial class OracleSqlGenerator : ISqlGenerator
             }
 
             var parts = Split(d.BaseText!);
+            if (d.ObjectKind == SchemaObjectKind.Package && parts.Count < targetDefinition.Count)
+            {
+                // CREATE OR REPLACE 規格不會移除目標原本的 body
+                parts = [.. parts, $"DROP PACKAGE BODY {TableName(d.ObjectName)}"];
+            }
+
             if (d.Kind == DifferenceKind.Added)
             {
                 // 規格與 body 分兩條；還原時 DROP 一次就會一起移除
@@ -392,7 +398,7 @@ public sealed partial class OracleSqlGenerator : ISqlGenerator
             return parts.Select((p, i) => new SqlStatement(p, Restore: i == 0 ? targetDefinition : [])).ToList();
         }
 
-        /// <summary>type 的定義為規格與 body，以單獨一行的 <c>/</c> 分隔。</summary>
+        /// <summary>type、package 的定義為規格與 body，以單獨一行的 <c>/</c> 分隔。</summary>
         private static IReadOnlyList<string> Split(string definition) =>
             definition.Replace("\r\n", "\n").Split("\n/\n").Select(p => p.Trim()).Where(p => p.Length > 0).ToList();
 
@@ -403,6 +409,8 @@ public sealed partial class OracleSqlGenerator : ISqlGenerator
             SchemaObjectKind.Function => "FUNCTION",
             SchemaObjectKind.Trigger => "TRIGGER",
             SchemaObjectKind.Type => "TYPE",
+            SchemaObjectKind.Package => "PACKAGE",
+            SchemaObjectKind.Sequence => "SEQUENCE",
             _ => throw new ArgumentOutOfRangeException(nameof(kind)),
         };
     }
