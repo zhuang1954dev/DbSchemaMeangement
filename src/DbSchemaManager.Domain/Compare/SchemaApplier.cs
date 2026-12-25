@@ -9,7 +9,7 @@ namespace DbSchemaManager.Domain.Compare;
 public static class SchemaApplier
 {
     /// <exception cref="ArgumentException">基準與目標的資料庫種類不同。</exception>
-    /// <exception cref="InvalidOperationException">項目是刪除 table、刪除 column，或型別無法轉換。</exception>
+    /// <exception cref="InvalidOperationException">項目是刪除 table、column、sequence，或型別無法轉換。</exception>
     public static DatabaseSchema Apply(DatabaseSchema baseSchema, DatabaseSchema target, IEnumerable<SchemaDifference> items)
     {
         if (baseSchema.Kind != target.Kind)
@@ -23,6 +23,8 @@ public static class SchemaApplier
         var functions = target.Functions.ToList();
         var triggers = target.Triggers.ToList();
         var types = target.Types.ToList();
+        var packages = target.Packages.ToList();
+        var sequences = target.Sequences.ToList();
 
         foreach (var d in items)
         {
@@ -48,6 +50,12 @@ public static class SchemaApplier
                 case SchemaObjectKind.Trigger:
                     ApplyProgram(triggers, baseSchema.Triggers, d, v => v.Name);
                     break;
+                case SchemaObjectKind.Package:
+                    ApplyProgram(packages, baseSchema.Packages, d, v => v.Name);
+                    break;
+                case SchemaObjectKind.Sequence:
+                    ApplyProgram(sequences, baseSchema.Sequences, d, v => v.Name);
+                    break;
                 default:
                     ApplyProgram(types, baseSchema.Types, d, v => v.Name);
                     break;
@@ -62,6 +70,8 @@ public static class SchemaApplier
             Functions = functions,
             Triggers = triggers,
             Types = types,
+            Packages = packages,
+            Sequences = sequences,
         };
     }
 

@@ -39,4 +39,6 @@ public sealed record SchemaRows
     public IReadOnlyList<DefinitionRow> Functions { get; init; } = [];
     public IReadOnlyList<DefinitionRow> Triggers { get; init; } = [];
     public IReadOnlyList<DefinitionRow> Types { get; init; } = [];
+    public IReadOnlyList<DefinitionRow> Packages { get; init; } = [];
+    public IReadOnlyList<DefinitionRow> Sequences { get; init; } = [];
 }

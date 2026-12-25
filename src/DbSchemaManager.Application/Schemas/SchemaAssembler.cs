@@ -21,7 +21,9 @@ public static class SchemaAssembler
             Procedures: rows.Procedures.OrderBy(r => r.Name, StringComparer.Ordinal).Select(r => new StoredProcedure(r.Name, r.Definition)).ToList(),
             Functions: rows.Functions.OrderBy(r => r.Name, StringComparer.Ordinal).Select(r => new Function(r.Name, r.Definition)).ToList(),
             Triggers: rows.Triggers.OrderBy(r => r.Name, StringComparer.Ordinal).Select(r => new Trigger(r.Name, r.Definition)).ToList(),
-            Types: rows.Types.OrderBy(r => r.Name, StringComparer.Ordinal).Select(r => new UserType(r.Name, r.Definition)).ToList());
+            Types: rows.Types.OrderBy(r => r.Name, StringComparer.Ordinal).Select(r => new UserType(r.Name, r.Definition)).ToList(),
+            Packages: rows.Packages.OrderBy(r => r.Name, StringComparer.Ordinal).Select(r => new Package(r.Name, r.Definition)).ToList(),
+            Sequences: rows.Sequences.OrderBy(r => r.Name, StringComparer.Ordinal).Select(r => new Sequence(r.Name, r.Definition)).ToList());
     }
 
     private static Table BuildTable(DatabaseKind kind, string name, List<ColumnRow> columns, SchemaRows rows)

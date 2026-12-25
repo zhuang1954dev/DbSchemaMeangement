@@ -51,6 +51,22 @@ public class DiffSelectionTests
         Assert.Contains("DROP TABLE", table.BlockedReason);
     }
 
+    [Theory]
+    [InlineData(DifferenceRestriction.UnsupportedDrop, "不支援 DROP", null, 1, 0)]
+    [InlineData(DifferenceRestriction.ManualDelete, null, "工具不會刪除 sequence，請自行刪除 sequences/SEQ_OLD.yaml", 0, 1)]
+    public void Extra_sequence_cannot_be_selected_and_says_why(
+        DifferenceRestriction restriction, string? blockedTag, string? manualReason, int blocked, int manual)
+    {
+        var s = new DiffSelection([new SchemaDifference(
+            SchemaObjectKind.Sequence, "SEQ_OLD", SchemaChildKind.Definition, null, DifferenceKind.Removed, null, "X", restriction)]);
+
+        s.SetRange(s.Items, true);
+
+        Assert.Empty(s.Selected);
+        Assert.Equal((blockedTag, manualReason), (s.Items[0].BlockedTag, s.Items[0].ManualReason));
+        Assert.Equal((blocked, manual), (s.BlockedCount, s.ManualCount));
+    }
+
     [Fact]
     public void Manual_handling_item_cannot_be_selected()
     {

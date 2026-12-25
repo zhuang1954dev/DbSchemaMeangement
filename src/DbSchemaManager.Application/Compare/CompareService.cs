@@ -105,5 +105,6 @@ public sealed class CompareService(SchemaSourceLoader loader)
 
     private static bool IsEmpty(DatabaseSchema schema) =>
         schema.Tables.Count + schema.Views.Count + schema.Procedures.Count
-        + schema.Functions.Count + schema.Triggers.Count + schema.Types.Count == 0;
+        + schema.Functions.Count + schema.Triggers.Count + schema.Types.Count
+        + schema.Packages.Count + schema.Sequences.Count == 0;
 }

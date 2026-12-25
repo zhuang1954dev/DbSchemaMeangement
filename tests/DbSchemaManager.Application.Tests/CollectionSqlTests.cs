@@ -138,6 +138,21 @@ public class CollectionSqlTests
         Assert.Equal(["Email：時間精度可能改變", "IX_Old：包含 DROP 語句"], group.Reasons.Select(r => r.Text));
     }
 
+    [Theory]
+    [InlineData("MINVALUE 1 MAXVALUE 99999 INCREMENT BY 1 CACHE 20", "1")]
+    [InlineData("MINVALUE -50 MAXVALUE 99999 INCREMENT BY 10 NOCACHE", "-50")]
+    [InlineData("MINVALUE 1 MAXVALUE 100 INCREMENT BY -1 NOCACHE", "100")]
+    public void Added_sequence_warns_about_its_first_number(string options, string start)
+    {
+        var d = new SchemaDifference(SchemaObjectKind.Sequence, "SEQ_ORDER", SchemaChildKind.Definition, null,
+            DifferenceKind.Added, $"CREATE SEQUENCE \"SEQ_ORDER\" {options}");
+
+        var group = Assert.Single(CollectionSqlService.Warnings([new ItemSql(d, [], [])]));
+
+        Assert.Equal(("SEQ_ORDER", false), (group.ObjectName, group.IsSevere));
+        Assert.Equal([$"sequence 從 {start} 開始，目標已有資料時請先調整"], group.Reasons.Select(r => r.Text));
+    }
+
     [Fact]
     public void No_warnings_for_a_plain_list()
     {

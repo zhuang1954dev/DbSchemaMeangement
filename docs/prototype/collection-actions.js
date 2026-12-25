@@ -12,7 +12,7 @@ function txOption(t){
 const blockedExec=t=>!NO_TX_DDL(t)&&noTxItems().length>0;
 // 還原腳本：依執行的相反順序，把每一項還原成目標原本的狀態
 function restoreOf(d){
-  const kw={View:'VIEW',Procedure:'PROCEDURE',Function:'FUNCTION',Trigger:'TRIGGER',Type:'TYPE'}[d.obj];
+  const kw={View:'VIEW',Procedure:'PROCEDURE',Function:'FUNCTION',Trigger:'TRIGGER',Type:'TYPE',Package:'PACKAGE',Sequence:'SEQUENCE'}[d.obj];
   if(d.obj==='Table'){
     if(d.item==='（資料表）')return `DROP TABLE ${d.name};`;
     if(d.item.startsWith('IX_'))return `DROP INDEX ${d.item} ON ${d.name};`;
@@ -24,7 +24,7 @@ function restoreOf(d){
   return `-- 還原 ${d.name} 為目標原定義\n`+(d.defB||`CREATE OR REPLACE ${kw} ${d.name} ...`).replace(/^CREATE /,'CREATE OR REPLACE ')+';';
 }
 const restoreScript=list=>[...list].reverse().map(restoreOf).join('\n');
-const DIR={Table:'tables',View:'views',Procedure:'procedures',Function:'functions',Trigger:'triggers',Type:'types'};
+const DIR={Table:'tables',View:'views',Procedure:'procedures',Function:'functions',Trigger:'triggers',Type:'types',Package:'packages',Sequence:'sequences'};
 const FST={'新增':['Added','ready'],'刪除':['Deleted','risk'],'修改':['Modified','']};
 const fileOf=d=>DIR[d.obj]+'/'+d.name+'.yaml';
 // compare.html#case 示範收集的 ORDERS 與 YAML 資料夾現有的 Orders 只差大小寫

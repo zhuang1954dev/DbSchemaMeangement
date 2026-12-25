@@ -53,7 +53,7 @@ public abstract class SqlGenerationRun(
 
     protected abstract SqlStatement DropConstraint(TableConstraint constraint, string table);
 
-    /// <summary>view、stored procedure、function、trigger、type 的語句。</summary>
+    /// <summary>table 以外的物件的語句。</summary>
     protected abstract IReadOnlyList<SqlStatement> ProgramSql(SchemaDifference d);
 
     /// <param name="b">基準的 table；基準沒有時為 null。</param>

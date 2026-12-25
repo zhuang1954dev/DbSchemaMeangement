@@ -2,19 +2,22 @@ using DbSchemaManager.Domain.Schema;
 
 namespace DbSchemaManager.Domain.Compare;
 
+/// <summary>依使用關係排列：前面的類型會被後面的使用；差異清單與「全選」都依這個順序。</summary>
 public enum SchemaObjectKind
 {
+    Sequence,
     Table,
     View,
     Procedure,
     Function,
+    Package,
     Trigger,
     Type,
 }
 
 public enum SchemaChildKind
 {
-    /// <summary>view、stored procedure、function、trigger、type 的定義文字。</summary>
+    /// <summary>table 以外的物件的定義文字。</summary>
     Definition,
     Column,
     Index,
@@ -37,6 +40,9 @@ public enum DifferenceRestriction
 
     /// <summary>刪除 table、刪除 column：不產生 SQL（不支援 DROP）。</summary>
     UnsupportedDrop,
+
+    /// <summary>YAML 多出來的 sequence：工具不刪除，由使用者自行刪除檔案。</summary>
+    ManualDelete,
 
     /// <summary>型別無法換算成目標資料庫的型別：不產生 SQL。</summary>
     NotConvertible,

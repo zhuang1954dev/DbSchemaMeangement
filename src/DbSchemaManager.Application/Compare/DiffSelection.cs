@@ -25,16 +25,18 @@ public sealed class DiffItem
     /// <summary>差異說明，例如 <c>Length：100 → 200</c>；搜尋時也會比對。</summary>
     public string Hint { get; internal set; } = "";
 
-    /// <summary>型別無法轉換，或刪除 table、column（不支援 DROP）：不能勾選。</summary>
-    public bool IsBlocked => BlockedTag is not null;
+    /// <summary>不能勾選：型別無法轉換，刪除 table、column、sequence（不支援 DROP），或要自行刪除的 YAML 檔案。</summary>
+    public bool IsBlocked => Difference.Restriction != DifferenceRestriction.None;
 
-    /// <summary>名稱後顯示的標籤：「無法轉換」或「不支援 DROP」。</summary>
+    /// <summary>名稱後顯示的標籤：「無法轉換」或「不支援 DROP」；標示為需手動處理時為 null。</summary>
     public string? BlockedTag { get; }
 
     public string? BlockedReason { get; }
 
     /// <summary>需手動處理的原因；可以由工具執行時為 null。</summary>
-    public string? ManualReason => Difference.ManualReason;
+    public string? ManualReason => Difference.Restriction == DifferenceRestriction.ManualDelete
+        ? $"工具不會刪除 sequence，請自行刪除 sequences/{Difference.ObjectName}.yaml"
+        : Difference.ManualReason;
 
     public bool IsManual => ManualReason is not null;
 
@@ -57,6 +59,7 @@ public sealed class DiffItem
     private static (string?, string?) Block(SchemaDifference d) => d.Restriction switch
     {
         DifferenceRestriction.NotConvertible => ("無法轉換", "型別無法換算成目標資料庫的型別（通用型別為 other），不會產生 SQL"),
+        DifferenceRestriction.UnsupportedDrop when d.ObjectKind == SchemaObjectKind.Sequence => ("不支援 DROP", "目標有、基準沒有的 sequence：不支援 DROP SEQUENCE，不會產生 SQL"),
         DifferenceRestriction.UnsupportedDrop when d.ChildKind is null => ("不支援 DROP", "目標有、基準沒有的 table：不支援 DROP TABLE，不會產生 SQL"),
         DifferenceRestriction.UnsupportedDrop => ("不支援 DROP", "目標有、基準沒有的 column：不支援 DROP COLUMN，不會產生 SQL"),
         _ => (null, null),
@@ -116,7 +119,8 @@ public sealed class DiffSelection
 
     public int Count(DifferenceKind kind) => Items.Count(i => i.Difference.Kind == kind);
 
-    public int BlockedCount => Items.Count(i => i.IsBlocked);
+    /// <summary>不支援 DROP 或無法轉換的項目數。</summary>
+    public int BlockedCount => Items.Count(i => i.BlockedTag is not null);
 
     public int ManualCount => Items.Count(i => i.IsManual);
 

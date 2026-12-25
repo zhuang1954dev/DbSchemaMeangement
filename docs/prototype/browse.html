@@ -28,8 +28,8 @@
         <span class="lg"></span>
         <input type="text" id="q" placeholder="搜尋名稱或內容..." oninput="renderTree()">
         <select id="fObj" onchange="renderTree()">
-          <option value="">全部物件</option><option>Table</option><option>View</option><option>Procedure</option>
-          <option>Function</option><option>Trigger</option><option>Type</option>
+          <option value="">全部物件</option><option>Sequence</option><option>Table</option><option>View</option><option>Procedure</option>
+          <option>Function</option><option>Package</option><option>Trigger</option><option>Type</option>
         </select>
         <button class="btn btn-sm" onclick="expandAll(true)" title="展開到物件">展開</button>
         <button class="btn btn-sm" onclick="expandAll(false)" title="全部收合">收合</button>
@@ -100,7 +100,24 @@ AS
 INSERT INTO OrderAudit (OrderId, ChangedAt)
 SELECT OrderId, SYSDATETIME() FROM inserted;`}
 ];
-const OBJ_ORDER=['Table','View','Procedure','Function','Trigger','Type'],CAT_ORDER=['Columns','Keys','Indexes','Constraints'];
+// browse.html#oracle 示範 Oracle 的 Sequence 與 Package
+if(location.hash==='#oracle')SCHEMA.splice(0,SCHEMA.length,
+  {obj:'Sequence',name:'SEQ_ORDER',def:'CREATE SEQUENCE "SEQ_ORDER" MINVALUE 1 MAXVALUE 99999 INCREMENT BY 1 CACHE 20 NOCYCLE NOORDER'},
+  {obj:'Package',name:'PKG_ORDER',def:`CREATE OR REPLACE PACKAGE PKG_ORDER AS
+  FUNCTION NEXT_ID RETURN NUMBER;
+END;
+/
+CREATE OR REPLACE PACKAGE BODY PKG_ORDER AS
+  FUNCTION NEXT_ID RETURN NUMBER IS
+  BEGIN
+    RETURN SEQ_ORDER.NEXTVAL;
+  END;
+END;`},
+  {obj:'Trigger',name:'TRG_ORDER',def:`CREATE OR REPLACE TRIGGER TRG_ORDER BEFORE INSERT ON ORDERS FOR EACH ROW
+BEGIN
+  :NEW.ID := SEQ_ORDER.NEXTVAL;
+END;`});
+const OBJ_ORDER=['Sequence','Table','View','Procedure','Function','Package','Trigger','Type'],CAT_ORDER=['Columns','Keys','Indexes','Constraints'];
 const collapsed=new Set(),opened=new Set();
 let selKey=null;
 const bare=n=>{const k=n.indexOf('.');return k<0?n:n.slice(k+1);};

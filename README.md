@@ -31,7 +31,7 @@
 - 套用到 YAML：第三步暫存清單後按「套用到 YAML」，選 YAML 資料夾，確認異動的檔案（Added、Modified、Deleted）後按「套用」；收集項目改成基準的內容，其他內容不變。
 - Commit：第三步暫存清單後按「Commit」，確認檔案與 Commit Message 後按「套用並 Commit」；套用到專案 YAML，只 commit 這個資料夾內的檔案。專案 YAML 不在 git repo 內時不能 Commit，要先到專案設定按「git init 並 commit」。
 - 第三步的「警告」只針對收集清單中的項目，一個物件一個區塊，逐條列出原因（時間精度、DROP 語句、不能在交易中執行）。
-- 讀取資料庫、產生 SQL 與執行更新目前只支援 SQL Server 與 Oracle。
+- 讀取資料庫、產生 SQL 與執行更新目前只支援 SQL Server 與 Oracle。Oracle 另外支援 package 與 sequence；sequence 只比對是否存在，不比對目前號碼與設定，新增時從最小值開始。
 
 ### 專案 Schema
 

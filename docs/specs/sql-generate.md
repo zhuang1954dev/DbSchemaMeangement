@@ -13,10 +13,10 @@
 ### 行為
 
 - 依收集清單的順序產生 SQL，每個項目一段，段首以註解寫出項目：子項為 `物件.子項`，整個 table 與程式物件只寫物件名稱，例如 `-- dbo.Customer.Email`、`-- dbo.OrderHistory`、`-- dbo.vCustomer`。「SQL 預覽」視窗顯示這份內容，按「複製」複製到剪貼簿，按「關閉」關閉視窗。
-- 產生的 SQL 中，物件名稱不加 schema，SQL 預覽、SQL 檔案、執行更新都適用，例如 `CREATE TABLE [dbo].[Customer_x]` 產生為 `CREATE TABLE [Customer_x]`；view、stored procedure、function、trigger、type 的定義照原樣輸出。段首註解、警告與檔名保留 schema，例如 `-- dbo.Customer.Email`、`001_Table_dbo.Customer_Column_Email.sql`（[ADR 0006](../adr/0006-sql-without-schema.md)）。
+- 產生的 SQL 中，物件名稱不加 schema，SQL 預覽、SQL 檔案、執行更新都適用，例如 `CREATE TABLE [dbo].[Customer_x]` 產生為 `CREATE TABLE [Customer_x]`；view、stored procedure、function、package、trigger、type、sequence 的定義照原樣輸出。段首註解、警告與檔名保留 schema，例如 `-- dbo.Customer.Email`、`001_Table_dbo.Customer_Column_Email.sql`（[ADR 0006](../adr/0006-sql-without-schema.md)）。
 - 預覽與執行更新使用目標的資料庫種類產生 SQL；目標的種類還不能產生 SQL 時，預覽改用第一個可以產生的種類（依 SQL Server、Oracle 的順序）。
 - 不產生 DROP TABLE、TRUNCATE TABLE、DROP COLUMN（[ADR 0001](../adr/0001-no-drop-in-update-sql.md)）；刪除 table、刪除 column 的差異不能勾選。
-- 跨 DB（只有 YAML 對 YAML）時，只有 table 依 `type` 換算成目標型別；`type` 為 `other` 的 column 標成「無法轉換」，不能勾選。view、stored procedure、function、trigger、type 照來源的原始定義原樣輸出，不翻譯。
+- 跨 DB（只有 YAML 對 YAML）時，只有 table 依 `type` 換算成目標型別；`type` 為 `other` 的 column 標成「無法轉換」，不能勾選。view、stored procedure、function、package、trigger、type、sequence 照來源的原始定義原樣輸出，不翻譯。
 - 跨 DB 換算時間型別時，第三步的警告在該物件列出「時間精度可能改變」。
 - 同一批新增的 column 與它的 default constraint 併成一條語句（例如 `ADD [Status] int NOT NULL DEFAULT 0`）；default constraint 那一項的 SQL 段只寫「-- 已併入新增欄位 Status 的語句」。
 - 欄位描述與欄位在同一段 SQL：新增 table、新增欄位時，在建立語句之後寫入描述；修改欄位時，描述不同才寫入。只有描述不同時，只產生寫入描述的語句，不產生 `ALTER COLUMN`／`MODIFY`；基準沒有描述時，清除目標的描述（[ADR 0007](../adr/0007-column-description-in-schema.md)）。
@@ -32,6 +32,8 @@
   - Oracle 的 IDENTITY 起始值不同：語句是註解，並註明會重新編號；一般欄位改成 IDENTITY：只有註解，寫出重建 table 的步驟。
   - Oracle 的 virtual column 運算式不同：`MODIFY`，使用新的運算式。
   - 跨資料庫種類新增 table 或欄位：換算後的語句；不能換算的設定以註解列出，例如「IX_Open：Oracle 沒有篩選條件 ([Status]=(1))，改為包含全部資料的 index」。
+- Oracle 的 package 可以新增、修改、刪除：規格與 body 各一條語句；基準只有規格、目標有 body 時，再加一句 `DROP PACKAGE BODY "PKG_ORDER"`。修改失敗時，還原腳本改回目標原本的規格與 body。
+- Oracle 的 sequence 只能新增，語句不寫 `START WITH`，所以從最小值開始；遞減的 sequence（`INCREMENT BY` 為負數）從最大值開始。還原腳本為 `DROP SEQUENCE "SEQ_ORDER"`。
 - 存檔格式依資料庫的工具慣例：SQL Server 每條語句後加一行 `GO`；Oracle 的一般 DDL 以 `;` 結尾，PL/SQL（procedure、function、trigger、type、package）以單獨一行的 `/` 結尾。檔案為 UTF-8（含 BOM）。
 
 #### 情境：SQL 預覽的顯示方式
@@ -53,7 +55,7 @@
 - 操作：按「產生 SQL 檔案」，選資料庫類型與輸出方式，按「產生檔案」。
 - 結果：
   - 「集中在同一個檔案」：寫出一個檔案，內容與 SQL 預覽相同；預設存檔位置為專案 YAML 資料夾的上一層的 `sql\update_<今天日期>.sql`，例如 `D:\Projects\ERP\sql\update_20261221.sql`（沒有選擇專案時為「文件」資料夾下的 `sql`）。
-  - 「一個項目一個檔案」：在存放資料夾（預設 `sql\update_<今天日期>\`）寫出 3 個檔案，檔名為「順序_物件類型_物件_項目類型_項目」，例如 `001_Table_dbo.Customer_Column_Email.sql`、`002_Table_dbo.Customer_Index_IX_Name.sql`、`003_Table_dbo.OrderHistory.sql`。項目類型為 `Column`、`PrimaryKey`、`ForeignKey`、`Index`、`Constraint`；整個 table 與程式物件沒有項目類型。同一個欄位拆成兩項時，結尾加上屬性，例如 `003_Table_dbo.Customer_Column_Id_Description.sql`。
+  - 「一個項目一個檔案」：在存放資料夾（預設 `sql\update_<今天日期>\`）寫出 3 個檔案，檔名為「順序_物件類型_物件_項目類型_項目」，例如 `001_Table_dbo.Customer_Column_Email.sql`、`002_Table_dbo.Customer_Index_IX_Name.sql`、`003_Table_dbo.OrderHistory.sql`。項目類型為 `Column`、`PrimaryKey`、`ForeignKey`、`Index`、`Constraint`；整個 table 與程式物件沒有項目類型，例如 `001_Sequence_SEQ_ORDER.sql`、`002_Package_PKG_ORDER.sql`。同一個欄位拆成兩項時，結尾加上屬性，例如 `003_Table_dbo.Customer_Column_Id_Description.sql`。
   - 結果面板顯示「產生 SQL 檔案 結果」「完成 3」與每個檔案的完整路徑；寫入失敗時顯示「無法寫入 SQL 檔案：<原因>」。
 
 #### 情境：產生 SQL 檔案，含有需手動處理的項目

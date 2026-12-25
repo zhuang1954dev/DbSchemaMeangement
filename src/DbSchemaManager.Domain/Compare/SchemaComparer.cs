@@ -57,6 +57,7 @@ internal sealed class Comparison(bool cross, ManualRules? manual = null)
     public IReadOnlyList<SchemaDifference> Run(DatabaseSchema baseSchema, DatabaseSchema target)
     {
         var result = new List<SchemaDifference>();
+        CompareSequences(baseSchema, target, result);
 
         foreach (var (name, b, t) in PairObjects(baseSchema.Tables, target.Tables, x => x.Name))
         {
@@ -66,6 +67,7 @@ internal sealed class Comparison(bool cross, ManualRules? manual = null)
         ComparePrograms(SchemaObjectKind.View, baseSchema.Views.Select(x => (x.Name, x.Definition)), target.Views.Select(x => (x.Name, x.Definition)), result);
         ComparePrograms(SchemaObjectKind.Procedure, baseSchema.Procedures.Select(x => (x.Name, x.Definition)), target.Procedures.Select(x => (x.Name, x.Definition)), result);
         ComparePrograms(SchemaObjectKind.Function, baseSchema.Functions.Select(x => (x.Name, x.Definition)), target.Functions.Select(x => (x.Name, x.Definition)), result);
+        ComparePrograms(SchemaObjectKind.Package, baseSchema.Packages.Select(x => (x.Name, x.Definition)), target.Packages.Select(x => (x.Name, x.Definition)), result);
         ComparePrograms(SchemaObjectKind.Trigger, baseSchema.Triggers.Select(x => (x.Name, x.Definition)), target.Triggers.Select(x => (x.Name, x.Definition)), result);
         ComparePrograms(SchemaObjectKind.Type, baseSchema.Types.Select(x => (x.Name, x.Definition)), target.Types.Select(x => (x.Name, x.Definition)), result);
 
@@ -336,6 +338,28 @@ internal sealed class Comparison(bool cross, ManualRules? manual = null)
         ConstraintKind.Default => $"{Columns(c.Columns)} = {Normalize(c.Expression)}",
         _ => Normalize(c.Expression),
     };
+
+    /// <summary>
+    /// sequence 只比對是否存在：兩邊都有時，不論號碼與設定是否相同都不列出。
+    /// 目標多出來的不能刪除：目標是資料庫時不支援 DROP，是 YAML 時由使用者自行刪除檔案。
+    /// </summary>
+    private void CompareSequences(DatabaseSchema baseSchema, DatabaseSchema target, List<SchemaDifference> result)
+    {
+        foreach (var (name, b, t) in PairObjects(baseSchema.Sequences, target.Sequences, x => x.Name))
+        {
+            if (t is null)
+            {
+                result.Add(Definition(SchemaObjectKind.Sequence, name, DifferenceKind.Added, b!.Definition, null));
+            }
+            else if (b is null)
+            {
+                result.Add(Definition(SchemaObjectKind.Sequence, name, DifferenceKind.Removed, null, t.Definition) with
+                {
+                    Restriction = manual is null ? DifferenceRestriction.ManualDelete : DifferenceRestriction.UnsupportedDrop,
+                });
+            }
+        }
+    }
 
     private void ComparePrograms(
         SchemaObjectKind kind,

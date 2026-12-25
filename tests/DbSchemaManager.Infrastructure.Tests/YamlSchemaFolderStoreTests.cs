@@ -42,7 +42,9 @@ public sealed class YamlSchemaFolderStoreTests : IDisposable
         Procedures: [new StoredProcedure("dbo.pGet", "CREATE PROCEDURE dbo.pGet AS\nBEGIN\n    SELECT 1;\nEND")],
         Functions: [new Function("dbo.fOne", "CREATE FUNCTION dbo.fOne() RETURNS int AS BEGIN RETURN 1 END")],
         Triggers: [new Trigger("dbo.trCustomer", "CREATE TRIGGER dbo.trCustomer ON dbo.Customer AFTER INSERT AS\n\n  SELECT 1;")],
-        Types: [new UserType("dbo.Phone", "CREATE TYPE dbo.Phone FROM varchar(20) NOT NULL")]);
+        Types: [new UserType("dbo.Phone", "CREATE TYPE dbo.Phone FROM varchar(20) NOT NULL")],
+        Packages: [new Package("PKG_ORDER", "CREATE OR REPLACE PACKAGE PKG_ORDER AS\nEND;\n/\nCREATE OR REPLACE PACKAGE BODY PKG_ORDER AS\nEND;")],
+        Sequences: [new Sequence("SEQ_ORDER", "CREATE SEQUENCE \"SEQ_ORDER\" MINVALUE 1")]);
 
     private static Dictionary<string, string> Snapshot(string folder) =>
         Directory.EnumerateFiles(folder, "*", SearchOption.AllDirectories)
@@ -69,6 +71,8 @@ public sealed class YamlSchemaFolderStoreTests : IDisposable
         Assert.Equal("Balance >= 0", table.Constraints[0].Expression);
         Assert.Equal("dbo.vCustomer", Assert.Single(read.Views).Name);
         Assert.Equal("dbo.Phone", Assert.Single(read.Types).Name);
+        Assert.Equal(Sample().Packages, read.Packages);
+        Assert.Equal(Sample().Sequences, read.Sequences);
 
         var other = Path.Combine(_root, "again");
         var firstSnapshot = Snapshot(_root);
@@ -88,6 +92,8 @@ public sealed class YamlSchemaFolderStoreTests : IDisposable
         Assert.True(File.Exists(Path.Combine(_root, "functions", "dbo.fOne.yaml")));
         Assert.True(File.Exists(Path.Combine(_root, "triggers", "dbo.trCustomer.yaml")));
         Assert.True(File.Exists(Path.Combine(_root, "types", "dbo.Phone.yaml")));
+        Assert.True(File.Exists(Path.Combine(_root, "packages", "PKG_ORDER.yaml")));
+        Assert.True(File.Exists(Path.Combine(_root, "sequences", "SEQ_ORDER.yaml")));
     }
 
     [Fact]
@@ -98,6 +104,8 @@ public sealed class YamlSchemaFolderStoreTests : IDisposable
         var path = _store.RelativePath(SchemaObjectKind.View, "dbo.vCustomer");
 
         Assert.Equal("views/dbo.vCustomer.yaml", path);
+        Assert.Equal("packages/PKG_ORDER.yaml", _store.RelativePath(SchemaObjectKind.Package, "PKG_ORDER"));
+        Assert.Equal("sequences/SEQ_ORDER.yaml", _store.RelativePath(SchemaObjectKind.Sequence, "SEQ_ORDER"));
         Assert.True(File.Exists(Path.Combine(_root, path)));
     }
 

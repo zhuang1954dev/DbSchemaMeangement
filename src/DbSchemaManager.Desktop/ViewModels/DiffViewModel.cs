@@ -285,6 +285,11 @@ public sealed partial class DiffViewModel : ObservableObject, IDetailSource
         const string Next = "勾選後可在第三步取得 SQL 或操作步驟。";
         if (ManualTags.Reason(row) is { } reason)
         {
+            if (row[0].IsBlocked)
+            {
+                return $"需手動處理：{reason}。";
+            }
+
             var automatic = row.Where(i => !i.IsManual).Select(i => ItemNames.Of(i.Difference.Part!.Value)).ToList();
             return automatic.Count == 0
                 ? $"需手動處理：{reason}。工具不會執行，{Next}"

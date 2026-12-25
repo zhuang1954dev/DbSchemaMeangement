@@ -7,8 +7,8 @@
 
 ### 行為
 
-- 一個 schema 一個資料夾；`database.yaml` 記錄資料庫種類（`dbKind`），每個物件一個 YAML 檔，放在 `tables/`、`views/`、`procedures/`、`functions/`、`triggers/`、`types/`。例如 `dbo.Customer` 存成 `tables/dbo.Customer.yaml`。
-- 沒有物件的類型不建立資料夾；MySQL/MariaDB 沒有 type，不會有 `types/`。
+- 一個 schema 一個資料夾；`database.yaml` 記錄資料庫種類（`dbKind`），每個物件一個 YAML 檔，放在 `tables/`、`views/`、`procedures/`、`functions/`、`triggers/`、`types/`、`packages/`、`sequences/`。例如 `dbo.Customer` 存成 `tables/dbo.Customer.yaml`。
+- 沒有物件的類型不建立資料夾；MySQL/MariaDB 沒有 type，不會有 `types/`；只有 Oracle 會有 `packages/`、`sequences/`。
 - 只存結構，不存資料與連線資訊（主機、帳號、密碼）。
 - 檔名以物件名稱命名；名稱含檔名不能用的字元與 `%` 時，該字元寫成 `%` 加兩位十六進位（例如 `a/b` 存成 `a%2Fb.yaml`）。
 - 同一類型中名稱只差大小寫的物件（例如 table `ORDERS` 與 `Orders`）只能存一個，存檔前由使用者在「選擇要保留的物件」視窗選擇。
@@ -21,7 +21,9 @@
 - 沒有使用以上設定時，不寫對應的行。
 - 對照表沒有的型別，`type` 記成 `other`。
 - table 檔包含 columns、primaryKey、indexes、foreignKeys、constraints（`kind` 為 `check`、`default`、`unique`）。
-- view、stored procedure、function、trigger、type 的檔案只有 `name` 與 `definition`；`definition` 保存原始定義語法，多行時以 `|` 區塊原樣保存。
+- view、stored procedure、function、trigger、type、package、sequence 的檔案只有 `name` 與 `definition`；`definition` 保存原始定義語法，多行時以 `|` 區塊原樣保存。
+- package 的 `definition` 為規格加上 body（有的話），兩段以單獨一行的 `/` 分隔。
+- sequence 的 `definition` 為建立語句，例如 `CREATE SEQUENCE "SEQ_ORDER" MINVALUE 1 MAXVALUE 99999 INCREMENT BY 1 CACHE 20 NOCYCLE NOORDER`；不存目前號碼，取號後重新讀取，檔案內容不變。Oracle 為 IDENTITY 欄位自動建立的 sequence（`ISEQ$$_…`）不讀取。
 
 #### 情境：存檔時 schema 已沒有的物件
 - 前提：資料夾內已有 `tables/dbo.Customer.yaml`。
@@ -44,7 +46,7 @@
 - 左側依物件類型列出每一組物件，例如「ORDERS / Orders」，已選擇的組顯示「✓」；按一組後，右側左右對照這一組的物件，每個物件一欄。
 - 每一欄的標題是「保留 <名稱>」，每一組選一個；開啟時不預先選取。左下角顯示「已選擇 1 / 2」，每一組都選擇後才能按「確定」。
 - table 逐列對照欄位，接著是 primary key、index、foreign key 與 constraint。內容不同的列為黃色，只有左邊有的為綠色，只有右邊有的為紅色；沒有的一邊顯示「（不存在）」。
-- view、stored procedure、function、trigger、type 並排顯示定義，左邊不同的行為綠色，右邊不同的行為紅色，並標出不同的文字；各欄同步捲動。
+- view、stored procedure、function、trigger、type、package、sequence 並排顯示定義，左邊不同的行為綠色，右邊不同的行為紅色，並標出不同的文字；各欄同步捲動。
 - 一組有 3 個以上的物件時，內容不同的列或行一律為黃色；定義不對齊相同的行。
 - 按「確定」後，沒有選擇的物件不會存到 YAML；YAML 資料夾已有它的檔案時刪除該檔案。按「取消」不寫入任何檔案，回到原本的視窗。
 

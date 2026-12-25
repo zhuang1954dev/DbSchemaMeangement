@@ -26,10 +26,12 @@
   - column：IDENTITY 的起始值與增量、computed column（Oracle 為 virtual column）的運算式與 PERSISTED。
   - index：使用 DESC 的欄位、CLUSTERED、篩選條件；primary key：NONCLUSTERED；foreign key：`ON DELETE`、`ON UPDATE`。
   - 跨資料庫種類時，不比對只有 SQL Server 才有的設定：PERSISTED、CLUSTERED、NONCLUSTERED、篩選條件、`ON UPDATE`。
-- view、stored procedure、function、trigger、type 比對定義的文字差異（換行格式與結尾空白不算差異），跨 DB 也照樣比對。
+- view、stored procedure、function、package、trigger、type 比對定義的文字差異（換行格式與結尾空白不算差異），跨 DB 也照樣比對。
+- sequence 只比對是否存在：兩邊都有同名的 sequence 時不列出，不論目前號碼與設定（例如 `INCREMENT BY`）是否相同。
+- 物件類型依使用關係排列：Sequence → Table → View → Procedure → Function → Package → Trigger → Type；差異樹、物件類型篩選與「全選」加入收集清單的順序都相同。例如同時新增 `SEQ_ORDER` 與使用它的 `TRG_ORDER`，按「全選」後 `SEQ_ORDER` 排在前面。
 - 第二步的畫面分成三塊：上方一行工具列（新增、刪除、修改、需手動處理、不支援／無法轉換的數量，方向說明「ⓘ」，搜尋，差異類型與物件類型篩選，「全選」「取消」「展開」「收合」）、左側差異樹、右側選取項目的明細；不顯示頁面標題與說明文字，只保留步驟列。方向說明收在數量右側的「ⓘ」，滑鼠移上去分三行顯示，每行是顏色標籤加說明（「新增」只有基準有、「刪除」只有目標有、「修改」兩邊都有，內容不同）；工具列空間不足時搜尋框縮小。統計數字一律依完整的比對結果計算，不受篩選影響。
 - 差異樹依「物件類型 → 物件 → 分類 → 子項」分層。分類有 Columns、Keys（Primary Key、Foreign Key）、Indexes、Constraints（Check、Default、Unique，名稱後註明種類）。進入第二步時全部收合，只看得到物件類型；「展開」展開到物件（列出每個物件，物件底下的分類與子項不展開）；「收合」全部收合到物件類型。物件展開時，底下的分類預設展開。
-- table 整個新增或刪除、程式物件（view、stored procedure、function、trigger、type）只有一個差異項目，物件那一列本身就是項目，不能展開。
+- table 整個新增或刪除、程式物件（view、stored procedure、function、package、trigger、type、sequence）只有一個差異項目，物件那一列本身就是項目，不能展開。
 - 物件名稱不顯示 schema，例如 `dbo.PARAMETER_DAT` 顯示為 `PARAMETER_DAT`；比對、配對與搜尋仍使用完整名稱。
 - 每個節點顯示勾選框、名稱、差異數（可展開的節點）、差異類型標籤（新增、刪除、修改）與一句差異說明。差異說明的內容：
   - 修改的子項寫出不同的屬性，由目標的值變成基準的值，例如 `Length：100 → 200；Nullable：NULL → NOT NULL`、`描述：信箱 → 客戶電子郵件`；描述有多行時接成一行。
@@ -64,6 +66,13 @@
 - 操作：檢視並勾選該項目。
 - 結果：名稱後顯示「需手動處理」標籤，可以勾選；明細上方寫出原因，例如「需手動處理：IDENTITY 不同，要在 SSMS 重建 table。工具不會執行，勾選後可在第三步取得 SQL 或操作步驟。」，不顯示 SQL。
 - 只有下列差異時由工具執行，不顯示標籤：computed column 的描述或 PERSISTED、index 的篩選條件、foreign key 的 `ON DELETE`、SQL Server 新增的 IDENTITY 或 computed column，以及刪除 index、key。
+
+#### 情境：目標多出來的 sequence
+- 前提：目標有 `SEQ_OLD`，基準沒有。
+- 操作：檢視該項目。
+- 結果：列為「刪除」，不能勾選。
+  - 目標是資料庫：標示「不支援 DROP」。
+  - 目標是 YAML，且與基準種類相同：標示「需手動處理」，明細說明「需手動處理：工具不會刪除 sequence，請自行刪除 sequences/SEQ_OLD.yaml。」。
 
 #### 情境：同一個欄位只有一部分需手動處理
 - 前提：目標是資料庫，`Customer.Id` 的描述與 IDENTITY 都不同。

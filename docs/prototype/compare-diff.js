@@ -149,7 +149,8 @@ function defHtml(a,b,onlyChanged){
 let DIFF=BASE_DIFF;
 // Table 不支援 DROP TABLE / TRUNCATE TABLE：整張資料表的刪除差異不能收集
 BASE_DIFF.forEach(d=>{if(d.obj==='Table'&&d.kind==='刪除'){d.status='unsupported';d.on=false;d.reason='Table 不支援 DROP TABLE / TRUNCATE TABLE';d.note='目標有、基準沒有的資料表。工具不產生 DROP TABLE / TRUNCATE TABLE，需要刪除時請自行處理。';}});
-const blocked=d=>d.status==='manual'||d.status==='unsupported';
+// 目標 YAML 多出來的 sequence（delfile）：標示需手動處理，但不能勾選
+const blocked=d=>d.status==='manual'||d.status==='unsupported'||d.status==='delfile';
 DIFF.forEach(d=>{const c=CELL[d.id];d.item=c[0];d.av=c[1];d.bv=c[2];d.rk=c[3];
   if(DEF[d.id]){d.defA=DEF[d.id][0];d.defB=DEF[d.id][1];d.a=d.defA;d.b=d.defB;}});
 // 目標是 YAML 時可以直接寫入，不標示需手動處理
@@ -170,7 +171,25 @@ function emptyDiff(){
   return EMPTY_DIFF;
 }
 const targetEmpty=()=>!!srcOf('B').info[3];
-function useDataset(){const want=targetEmpty()?emptyDiff():BASE_DIFF;if(DIFF===want)return false;DIFF=want;return true;}
+// compare.html#oracle 示範 Oracle 的 Sequence 與 Package，基準與目標都是 YAML
+const PKG=(body,spec='  FUNCTION NEXT_ID RETURN NUMBER;')=>`CREATE OR REPLACE PACKAGE PKG_ORDER AS
+${spec}
+END;
+/
+CREATE OR REPLACE PACKAGE BODY PKG_ORDER AS
+  FUNCTION NEXT_ID RETURN NUMBER IS
+  BEGIN
+    RETURN ${body};
+  END;
+END;`;
+const ORACLE_DIFF=[
+  {id:201,rk:'新增',obj:'Sequence',name:'SEQ_ORDER',start:1,defA:'CREATE SEQUENCE "SEQ_ORDER" MINVALUE 1 MAXVALUE 99999 INCREMENT BY 1 CACHE 20 NOCYCLE NOORDER',defB:''},
+  {id:202,rk:'刪除',obj:'Sequence',name:'SEQ_OLD',status:'delfile',reason:'需手動處理：工具不會刪除 sequence，請自行刪除 sequences/SEQ_OLD.yaml。',defA:'',defB:'CREATE SEQUENCE "SEQ_OLD" MINVALUE 1 MAXVALUE 99999 INCREMENT BY 1 CACHE 20 NOCYCLE NOORDER'},
+  {id:203,rk:'修改',obj:'Package',name:'PKG_ORDER',defA:PKG('SEQ_ORDER.NEXTVAL'),defB:PKG('SEQ_OLD.NEXTVAL')},
+  {id:204,rk:'新增',obj:'Trigger',name:'TRG_ORDER',defA:'CREATE OR REPLACE TRIGGER TRG_ORDER BEFORE INSERT ON ORDERS FOR EACH ROW\nBEGIN\n  :NEW.ID := SEQ_ORDER.NEXTVAL;\nEND;',defB:''}
+].map(d=>({status:'ok',on:false,kind:d.rk,item:'（定義）',av:'',bv:'',a:d.defA,b:d.defB,sql:d.obj==='Sequence'?d.defA+';':d.defA+'\n/',...d}));
+const oracleDemo=()=>location.hash==='#oracle';
+function useDataset(){const want=oracleDemo()?ORACLE_DIFF:targetEmpty()?emptyDiff():BASE_DIFF;if(DIFF===want)return false;DIFF=want;return true;}
 let order=DIFF.filter(d=>d.on).map(d=>d.id);
 function runCompare(keepSel){
   const a=srcOf('A'),b=srcOf('B');
@@ -186,7 +205,7 @@ function runCompare(keepSel){
   document.getElementById('emptyHint').style.display=targetEmpty()?'flex':'none';
     const n=k=>oneRow(DIFF.filter(d=>d.rk===k)).length;
   document.getElementById('stats').innerHTML=
-    [['新增',n('新增'),'var(--green)'],['刪除',n('刪除'),'var(--red)'],['修改',n('修改'),'var(--yellow)'],['需手動處理',DIFF.filter(isHand).length,''],['不支援／無法轉換',DIFF.filter(blocked).length,'']]
+    [['新增',n('新增'),'var(--green)'],['刪除',n('刪除'),'var(--red)'],['修改',n('修改'),'var(--yellow)'],['需手動處理',DIFF.filter(d=>isHand(d)||d.status==='delfile').length,''],['不支援／無法轉換',DIFF.filter(d=>blocked(d)&&d.status!=='delfile').length,'']]
     .map(s=>`<span class="st">${s[0]}<b style="color:${s[2]}">${s[1]}</b></span>`).join('<span class="sep">｜</span>');
   document.getElementById('resultPanel').style.display='none';
   setStep('c',2);renderDiff();
@@ -195,7 +214,7 @@ function visible(d){
   const q=document.getElementById('q').value.toLowerCase(),k=document.getElementById('fKind').value,o=document.getElementById('fObj').value;
   return (!k||d.rk===k)&&(!o||d.obj===o)&&(!q||(d.name+d.obj+d.item+d.av+d.bv+(d.defA||'')+(d.defB||'')).toLowerCase().includes(q));
 }
-const OBJ_ORDER=['Table','View','Procedure','Function','Trigger','Type'];
+const OBJ_ORDER=['Sequence','Table','View','Procedure','Function','Package','Trigger','Type'];
 const collapsed=new Set(),opened=new Set();
 let selKey=null;
 const bare=n=>{const k=n.indexOf('.');return k<0?n:n.slice(k+1);};
@@ -220,6 +239,7 @@ const PROPS={
   17:[['IDENTITY','(1,1)','無']]
 };
 function hintOf(d){
+  if(d.rk!=='修改'&&d.defA!=null)return `定義 ${(d.defA||d.defB).split('\n').length} 行`;
   if(d.defA){const ops=lineOps(d.defA,d.defB);return `定義：${ops.filter(o=>o.t==='~').length} 行不同`;}
   if(whole(d)){const n=(d.rk==='刪除'?d.b:d.a).split('\n').filter(x=>x.trim()&&!x.startsWith('（')).length;
     return d.obj==='Table'?`整個 table（${n} 個欄位）`:`定義 ${n} 行`;}
@@ -244,7 +264,7 @@ function box(items,attr){
 }
 const pad=n=>`style="padding-left:${10+n*18}px"`;
 const pill=k=>`<span class="pill ${KIND_CLS[k]}">${k}</span>`;
-const tag=d=>d.status==='unsupported'?' <span class="pill delete" title="'+d.reason+'">不支援 DROP</span>':d.status==='manual'?' <span class="pill delete" title="'+d.reason+'">無法轉換</span>':isHand(d)?' <span class="pill modify" title="'+d.hand+'">需手動處理</span>':'';
+const tag=d=>d.status==='delfile'?' <span class="pill modify">需手動處理</span>':d.status==='unsupported'?' <span class="pill delete" title="'+d.reason+'">不支援 DROP</span>':d.status==='manual'?' <span class="pill delete" title="'+d.reason+'">無法轉換</span>':isHand(d)?' <span class="pill modify" title="'+d.hand+'">需手動處理</span>':'';
 function itemRow(d,depth,label){
   const k='I'+d.id,ps=partsOf(d),on=ps.filter(x=>x.on).length;
   return `<div class="trow ${blocked(d)?'disabled':''} ${selKey===k?'sel':''}" ${pad(depth)} onclick="pick('${k}')">
@@ -305,7 +325,7 @@ function detailOf(){
   const title=whole(d)?`${d.obj}  ${bare(d.name)}`:`${catOf(d)==='Indexes'?'Index':'Column'}  ${colOf(d)}`;
   const byHand=partsOf(d).filter(isHand),byTool=partsOf(d).filter(x=>!isHand(x));
   const desc=blocked(d)?{t:d.reason,w:true}:isPartHand(d)?{t:`部分需手動處理：${byTool.map(partOf).join('、')}由工具執行；${byHand.map(x=>x.hand).join('、')}，勾選後可在第三步取得 SQL 或操作步驟。`,w:true}:isHand(d)?{t:`需手動處理：${d.hand}。工具不會執行，勾選後可在第三步取得 SQL 或操作步驟。`,w:true}:{t:ACTION[d.rk]};
-  if(d.defA){const [a,b]=defHtml(d.defA,d.defB,false);
+  if(d.defA!=null){const [a,b]=defHtml(d.defA,d.defB,false);
     return {title,desc,defs:true,body:`<div class="panes"><div><div class="muted" style="font-size:calc(11px*var(--fs));margin-bottom:4px">基準</div><pre data-sync="1"><div class="lines">${a}</div></pre></div><div><div class="muted" style="font-size:calc(11px*var(--fs));margin-bottom:4px">目標</div><pre data-sync="1"><div class="lines">${b}</div></pre></div></div>`};}
   if(whole(d)){
     const base=d.rk!=='刪除',src=(base?d.a:d.b).split('\n').filter(x=>x.trim()&&!x.startsWith('（'));

@@ -100,6 +100,8 @@ public static class CaseConflictDetails
         SchemaObjectKind.Procedure => schema.Procedures.First(o => o.Name == key.Name).Definition,
         SchemaObjectKind.Function => schema.Functions.First(o => o.Name == key.Name).Definition,
         SchemaObjectKind.Trigger => schema.Triggers.First(o => o.Name == key.Name).Definition,
+        SchemaObjectKind.Package => schema.Packages.First(o => o.Name == key.Name).Definition,
+        SchemaObjectKind.Sequence => schema.Sequences.First(o => o.Name == key.Name).Definition,
         _ => schema.Types.First(o => o.Name == key.Name).Definition,
     };
 }

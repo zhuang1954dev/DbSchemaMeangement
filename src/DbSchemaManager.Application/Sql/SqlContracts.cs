@@ -41,7 +41,7 @@ public interface ISqlGenerator
     /// 依 <paramref name="items"/> 的順序產生語句。<paramref name="baseSchema"/> 的種類可以和 <see cref="Kind"/> 不同
     /// （YAML 對 YAML 跨 DB 比對後產生 SQL 檔案）：table 依通用型別換算，程式物件照原始定義輸出。
     /// </summary>
-    /// <exception cref="InvalidOperationException">項目是刪除 table、刪除 column，或型別無法轉換。</exception>
+    /// <exception cref="InvalidOperationException">項目是刪除 table、column、sequence，或型別無法轉換。</exception>
     IReadOnlyList<ItemSql> Generate(
         IReadOnlyList<SchemaDifference> items, DatabaseSchema baseSchema, DatabaseSchema targetSchema);
 

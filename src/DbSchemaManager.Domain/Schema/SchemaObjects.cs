@@ -101,7 +101,13 @@ public sealed record Trigger(string Name, string Definition);
 
 public sealed record UserType(string Name, string Definition);
 
-/// <summary>一個 schema 的完整結構；MySQL/MariaDB 沒有 type，<see cref="Types"/> 為空。</summary>
+/// <summary>Oracle 的 package；定義為規格加上 body（有的話），以單獨一行的 <c>/</c> 分隔。</summary>
+public sealed record Package(string Name, string Definition);
+
+/// <summary>Oracle 的 sequence；<see cref="Definition"/> 是建立語句，不含目前號碼。</summary>
+public sealed record Sequence(string Name, string Definition);
+
+/// <summary>一個 schema 的完整結構；MySQL/MariaDB 沒有 type，<see cref="Types"/> 為空；只有 Oracle 讀取 package 與 sequence。</summary>
 public sealed record DatabaseSchema(
     DatabaseKind Kind,
     IReadOnlyList<Table>? Tables = null,
@@ -109,7 +115,9 @@ public sealed record DatabaseSchema(
     IReadOnlyList<StoredProcedure>? Procedures = null,
     IReadOnlyList<Function>? Functions = null,
     IReadOnlyList<Trigger>? Triggers = null,
-    IReadOnlyList<UserType>? Types = null)
+    IReadOnlyList<UserType>? Types = null,
+    IReadOnlyList<Package>? Packages = null,
+    IReadOnlyList<Sequence>? Sequences = null)
 {
     public IReadOnlyList<Table> Tables { get; init; } = Tables ?? [];
     public IReadOnlyList<View> Views { get; init; } = Views ?? [];
@@ -117,4 +125,6 @@ public sealed record DatabaseSchema(
     public IReadOnlyList<Function> Functions { get; init; } = Functions ?? [];
     public IReadOnlyList<Trigger> Triggers { get; init; } = Triggers ?? [];
     public IReadOnlyList<UserType> Types { get; init; } = Types ?? [];
+    public IReadOnlyList<Package> Packages { get; init; } = Packages ?? [];
+    public IReadOnlyList<Sequence> Sequences { get; init; } = Sequences ?? [];
 }
