@@ -98,7 +98,7 @@
         <div class="panel-header"><strong>收集清單（<span id="colCount">0</span> 項）</strong>
           <span style="display:flex;align-items:center;gap:10px"><span id="saveState" style="font-size:calc(12px*var(--fs));white-space:nowrap"></span><input type="text" id="listName" placeholder="清單名稱" style="width:240px" oninput="renderOutput()"><button class="btn btn-primary" id="saveBtn" onclick="saveList()">暫存清單</button></span></div>
         <div class="muted" style="font-size:calc(11px*var(--fs));padding:10px 19px 0">拖曳 ⠿ 或按 ↑ ↓ 調整順序；所有功能都依此順序處理。清單變更後需重新暫存才能執行。</div>
-        <div class="panel-body"><table class="order"><thead><tr><th width="30"></th><th width="40">#</th><th>差異類型</th><th>物件</th><th>名稱</th><th width="130">操作</th></tr></thead><tbody id="orderBody"></tbody></table></div>
+        <div class="panel-body"><div id="orderBody"></div></div>
       </div>
       <div class="panel" id="warnPanel">
         <div class="panel-header"><strong>警告</strong><span class="muted" style="font-size:calc(11px*var(--fs))" id="warnCount"></span></div>
@@ -107,8 +107,8 @@
       <div class="panel">
         <div class="panel-header"><strong>對收集清單執行</strong><span style="display:flex;align-items:center;gap:10px"><span class="muted" style="font-size:calc(11px*var(--fs))">每個功能執行時各自選擇目標，可重複執行</span><button class="btn btn-sm" id="previewBtn" onclick="openPreview()">SQL 預覽</button></span></div>
         <div class="panel-body"><div class="notice" id="needSave" style="margin:0 0 14px">收集清單尚未暫存，請先按「暫存清單」。</div><div class="actions">
-          <button class="action act" onclick="openAction('sql')"><i>⤓</i><b>產生 SQL 檔案</b><span>選擇資料庫類型，輸出成單一檔案或每個項目一個檔案</span></button>
-          <button class="action act" onclick="openAction('exec')"><i>▶</i><b>執行更新</b><span>選擇資料庫連線，依清單順序執行；失敗時可還原到執行前狀態</span></button>
+          <button class="action act" onclick="openAction('sql')"><i>⤓</i><b>產生 SQL 檔案</b><span>選擇資料庫類型，輸出成單一檔案或每個項目一個檔案；需手動處理的項目各自一個檔案</span></button>
+          <button class="action act" id="actExec" onclick="openAction('exec')"><i>▶</i><b>執行更新</b><span>選擇資料庫連線，依清單順序執行；失敗時可還原到執行前狀態</span></button>
           <button class="action act" onclick="openAction('apply')"><i>✎</i><b>套用到 YAML</b><span>選擇 YAML 資料夾，寫入清單中的物件定義</span></button>
           <button class="action act" onclick="openAction('commit')"><i>⑂</i><b>Commit</b><span>套用到專案 YAML 並 commit 到 Git</span></button>
         </div></div>
@@ -144,14 +144,14 @@
 </div>
 <!-- SQL 預覽視窗 -->
 <div class="modal-bg" id="pvBg">
-  <div class="modal" style="width:min(900px,94vw)">
+  <div class="modal" style="width:min(1010px,94vw)">
     <h3>SQL 預覽</h3>
     <div class="muted" style="font-size:calc(12px*var(--fs))" id="pvDesc"></div>
     <div class="field"><label>顯示方式</label><div class="radio">
       <label><input type="radio" name="pvMode" checked onchange="pvMode='all';renderPreview()">全部一起顯示</label>
       <label><input type="radio" name="pvMode" onchange="pvMode='each';renderPreview()">一個檔案一個</label></div></div>
     <div style="display:flex;gap:12px;margin-top:12px">
-      <div id="pvFiles" class="pv-files" style="display:none"></div>
+      <div id="pvFiles" class="pv-files" style="display:none;width:370px"></div>
       <div style="flex:1;min-width:0"><div id="pvWarn" style="margin-bottom:12px"></div>
       <pre class="code" id="pvText" style="margin:0;max-height:420px;overflow:auto"></pre></div>
     </div>
@@ -168,7 +168,10 @@
 <script src="collection-actions.js"></script>
 <script>
 const loadId=+new URLSearchParams(location.search).get('load');
-if(loadId)loadSaved(loadId);else setStep('c',1);
+// compare.html#manual 示範目標是資料庫、清單含有需手動處理的項目
+if(loadId)loadSaved(loadId);
+else if(location.hash==='#manual'){fillType('B','實際資料庫');fillSource('B','ERP Production · SQL Server');runCompare(true);toSql();}
+else setStep('c',1);
 </script>
 </body>
 </html>

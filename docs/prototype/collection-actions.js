@@ -1,9 +1,11 @@
 /* 比對第三步：對收集清單執行（產生 SQL 檔案、執行更新、套用到 YAML、Commit） */
 const NO_TX_DDL=t=>/MySQL|Oracle/i.test(t);
-const noTxItems=()=>selected().filter(d=>d.noTx);
+// 需手動處理的項目不論比對目標是什麼都不執行，並各自存成一個 SQL 檔案
+const autoSel=()=>selected().filter(d=>!d.hand),handSel=()=>selected().filter(d=>d.hand);
+const noTxItems=()=>autoSel().filter(d=>d.noTx);
 function txOption(t){
   if(NO_TX_DDL(t))return `<div class="notice" style="margin-top:12px">此資料庫的 DDL 會自動 commit，無法以交易 Rollback。執行前會先備份目標中受影響物件的現有定義並產生還原腳本；失敗時可執行還原腳本，把已執行的語句依相反順序復原。</div>
-    <div class="field"><label>還原腳本預覽（執行失敗時使用）</label><div class="files" style="max-height:120px">${esc(restoreScript(selected()))}</div></div>`;
+    <div class="field"><label>還原腳本預覽（執行失敗時使用）</label><div class="files" style="max-height:120px">${esc(restoreScript(autoSel()))}</div></div>`;
   if(noTxItems().length)return '<div class="notice red" style="margin-top:12px">清單含有不能在交易中執行的項目：'+noTxItems().map(d=>d.name+'.'+d.item).join('、')+'。請移出清單後再執行。</div>';
   return '<div class="notice" style="margin-top:12px">所有語句在同一個交易中執行；任何一條失敗時，可選擇 Rollback 全部，或 Commit 已成功的語句。</div>';
 }
@@ -37,7 +39,7 @@ const ACT={
        extra:()=>sqlExtra()},
   exec:{title:'執行更新',label:'資料庫連線',go:'執行',danger:true,
        opts:()=>SRC['實際資料庫'].map(o=>o[0]),
-       desc:n=>`依清單順序執行 ${n} 條語句`+(selected().some(d=>d.kind==='刪除')?`，其中 <strong style="color:var(--red)">${selected().filter(d=>d.kind==='刪除').length} 條 DROP</strong>`:'')+'。',
+       desc:()=>`依清單順序執行 ${autoSel().length} 條語句`+(selected().some(d=>d.kind==='刪除')?`，其中 <strong style="color:var(--red)">${selected().filter(d=>d.kind==='刪除').length} 條 DROP</strong>`:'')+'。'+(handSel().length?`需手動處理的 ${handSel().length} 個項目不會執行。`:''),
        extra:t=>(/production/i.test(t)?'<div class="notice red">目標是正式環境（Production），請再次確認清單內容與順序。</div>':'')+
          txOption(t)+`<div class="field">${pwField(connName(t),'actPw')}</div><div class="field"><label>請輸入連線名稱以確認</label><input type="text" id="cfInput" placeholder="${t.split(' · ')[0]}" oninput="checkConfirm()"></div>`},
   apply:{title:'套用到 YAML',label:'YAML 資料夾',go:'套用',
@@ -50,14 +52,20 @@ const ACT={
        extra:()=>fileTable(selected())+`<div class="field"><label>Commit Message</label><textarea rows="3" style="resize:none" oninput="document.getElementById('actGo').disabled=!this.value.trim();autoGrow(this)">依比對結果更新 schema（${srcOf('A').val}）</textarea></div>`}
 };
 let act=null,sqlMode='single';
-const slug=d=>(d.item.startsWith('（')?d.name:d.name+'_'+d.item).replace(/[^\w.]+/g,'_');
+// 檔名：順序_物件類型_物件[_項目類型_項目[_屬性]]，由工具執行與需手動處理各自編號
+const slug=d=>(d.obj+'_'+d.name+(whole(d)?'':'_'+typeFile(d)+'_'+(d.part?d.item.split('（')[0]+'_'+d.part:d.item))).replace(/[^\w.]+/g,'_').replace(/_+$/,'');
+const sqlFile=d=>String((d.hand?handSel():autoSel()).indexOf(d)+1).padStart(3,'0')+'_'+slug(d)+'.sql';
+const autoFiles=()=>!autoSel().length?[]:sqlMode==='single'?['update_20261218.sql']:autoSel().map(sqlFile);
 function sqlExtra(){
-  const sel=selected(),files=sqlMode==='single'?['update_20261218.sql']:sel.map((d,i)=>String(i+1).padStart(3,'0')+'_'+slug(d)+'.sql');
+  const files=autoFiles(),hand=handSel().map(sqlFile);
   return `<div class="field"><label>輸出方式</label><div class="radio">
       <label><input type="radio" name="sqlMode" ${sqlMode==='single'?'checked':''} onchange="sqlMode='single';actChanged()">集中在同一個檔案</label>
       <label><input type="radio" name="sqlMode" ${sqlMode==='each'?'checked':''} onchange="sqlMode='each';actChanged()">一個項目一個檔案</label></div></div>
     <div class="field"><label>${sqlMode==='single'?'存檔位置':'存放資料夾'}</label><input type="text" value="D:\\Projects\\ERP\\sql${sqlMode==='single'?'\\update_20261218.sql':'\\update_20261218\\'}"></div>
-    <div class="field"><label>將產生 ${files.length} 個檔案${sqlMode==='each'?'（檔名前綴為清單順序）':''}</label><div class="files">${files.join('\n')}</div></div>`;
+    <div class="field"><label>將產生 ${files.length} 個檔案${sqlMode==='each'?'（檔名前綴為清單順序）':''}</label><div class="files">${files.join('\n')}</div></div>`+
+    (hand.length?`<div class="notice" style="margin-top:14px">需手動處理的 ${hand.length} 個項目會各自存成檔案，不會合併，請自行執行。</div>
+    <div class="field"><label>需手動處理的存放資料夾</label><input type="text" value="D:\\Projects\\ERP\\sql\\update_20261218_manual\\"></div>
+    <div class="field"><label>將產生 ${hand.length} 個檔案</label><div class="files">${hand.join('\n')}</div></div>`:'');
 }
 function openAction(k){
   if(!selected().length){toast('收集清單是空的，請回到差異勾選');return;}
@@ -91,8 +99,13 @@ function finishAction(kept){
   if(act==='exec')takePw(connName(t),'actPw');
   closeAction();
   if(act==='exec')return execute(t,!NO_TX_DDL(t));
-  const msg={sql:sqlMode==='single'?`已產生 1 個 SQL 檔案（${t}，${n} 段）`:`已產生 ${n} 個 SQL 檔案（${t}）`,apply:`已套用 ${n} 個檔案到 YAML`,commit:`已套用並 commit ${n} 個檔案`}[act];
-  showResult(ACT[act].title+' 結果',`<span class="ok">完成 ${n+(kept==='ORDERS'?2:0)}</span>`+(act==='commit'?'　<span class="muted">commit 4f57326</span>':''),selected().map(d=>`<div class="result-row"><span class="ok">✓</span><code>${act==='sql'?d.name:fileOf(d)}</code></div>`).join('')+(kept==='ORDERS'?['tables/Orders.yaml','tables/ORDERS.yaml'].map(f=>`<div class="result-row"><span class="ok">✓</span><code>${f}</code></div>`).join(''):''));
+  const msg={sql:`已產生 ${autoFiles().length+handSel().length} 個 SQL 檔案（${t}）`,apply:`已套用 ${n} 個檔案到 YAML`,commit:`已套用並 commit ${n} 個檔案`}[act];
+  if(act==='sql'){
+    const fs=[...autoFiles().map(f=>sqlMode==='single'?f:'update_20261218\\'+f),...handSel().map(d=>'update_20261218_manual\\'+sqlFile(d))];
+    showResult('產生 SQL 檔案 結果',`<span class="ok">完成 ${fs.length}</span>`,fs.map(f=>`<div class="result-row"><span class="ok">✓</span><code>${f}</code></div>`).join(''));
+    toast(msg);return;
+  }
+  showResult(ACT[act].title+' 結果',`<span class="ok">完成 ${n+(kept==='ORDERS'?2:0)}</span>`+(act==='commit'?'　<span class="muted">commit 4f57326</span>':''),selected().map(d=>`<div class="result-row"><span class="ok">✓</span><code>${fileOf(d)}</code></div>`).join('')+(kept==='ORDERS'?['tables/Orders.yaml','tables/ORDERS.yaml'].map(f=>`<div class="result-row"><span class="ok">✓</span><code>${f}</code></div>`).join(''):''));
   toast(msg);
 }
 function showResult(title,sum,body){
@@ -103,12 +116,13 @@ function showResult(title,sum,body){
 }
 let lastExec=null;
 function execute(target,tx){
-  const sel=selected(),failIdx=sel.findIndex(d=>d.name==='dbo.Product');
-  lastExec={target,tx,sel,failIdx,state:failIdx<0?'done':(tx?'pending':'restorePending')};
+  const sel=autoSel(),failIdx=sel.findIndex(d=>d.name==='dbo.Product');
+  lastExec={target,tx,sel,hand:handSel(),failIdx,state:failIdx<0?'done':(tx?'pending':'restorePending')};
   renderExec();
 }
 function renderExec(){
-  const {target,tx,sel,failIdx,state}=lastExec;
+  const {target,tx,sel,hand,failIdx,state}=lastExec;
+  const what=d=>`<span style="width:240px;flex-shrink:0;overflow-wrap:anywhere">${d.obj} ${d.name}${whole(d)?'':` / ${typeOf(d)} ${d.item}`}</span>`;
   const rows=sel.map((d,i)=>{
     let st;
     if(failIdx>=0&&i>failIdx)st='<span class="muted">– 未執行</span>';
@@ -116,7 +130,7 @@ function renderExec(){
     else if(state==='rolledback')st='<span class="muted">↶ 已 Rollback</span>';
     else if(state==='restored')st='<span class="muted">↶ 已還原</span>';
     else st='<span class="ok">✓ 成功</span>';
-    return `<div class="result-row"><span style="width:90px;flex-shrink:0">${st}</span><code>${d.sql.split('\n')[0]} …</code></div>`+
+    return `<div class="result-row"><span style="width:90px;flex-shrink:0">${st}</span>${what(d)}<code>${d.sql.split('\n')[0]} …</code></div>`+
       (i===failIdx?`<div class="notice red" style="margin:0 0 6px">ALTER TABLE ALTER COLUMN 失敗：The object 'DF_Product_Price' is dependent on column 'Price'.</div>`:'');
   }).join('');
   const okN=failIdx<0?sel.length:failIdx;
@@ -142,6 +156,7 @@ function renderExec(){
   else if(state==='restored'){sum='<span class="muted">已執行還原腳本，結構已回到執行前狀態</span>';
 }
   else {sum=`<span class="ok">已保留 ${okN} 條</span>　<span class="ng">失敗 1</span>　<span class="muted">未執行 ${sel.length-okN-1}</span>`;}
-  showResult('執行更新結果（'+target+(tx?'，交易模式':'，還原腳本模式')+'）',sum,head+rows);
+  showResult('執行更新結果（'+target+(tx?'，交易模式':'，還原腳本模式')+'）',sum+(hand.length?`　<span style="color:var(--yellow)">需手動處理 ${hand.length}</span>`:''),head+rows+
+    hand.map(d=>`<div class="result-row"><span style="width:90px;flex-shrink:0;color:var(--yellow)">– 需手動處理</span>${what(d)}<button class="btn btn-sm" onclick="toast('已複製 ${d.item} 的 SQL')">複製 SQL</button></div>`).join(''));
 }
 function finishTx(st){lastExec.state=st;renderExec();toast({rolledback:'已 Rollback',partial:'已 commit 成功的語句',restored:'已執行還原腳本',kept:'已保留執行結果'}[st]);}

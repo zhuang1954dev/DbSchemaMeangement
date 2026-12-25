@@ -26,14 +26,23 @@ function toSql(){
   document.getElementById('resultPanel').style.display='none';
   setStep('c',3);renderOutput();
 }
+// 收集清單的表格：由工具執行與需手動處理各一個，各自編號
+function orderTable(list,hand){
+  return `<table class="order" style="table-layout:fixed"><thead><tr><th width="30"></th><th width="36">#</th><th width="80">差異類型</th><th width="84">物件類型</th><th>物件</th><th width="84">項目類型</th><th>項目</th><th width="210">操作</th></tr></thead><tbody>`+
+    (list.map((d,i)=>`<tr draggable="true" data-id="${d.id}">
+    <td class="handle">⠿</td><td>${i+1}</td><td><span class="pill ${KIND_CLS[d.rk]}">${d.rk}</span></td><td>${d.obj}</td><td>${d.name}</td><td>${typeOf(d)}</td><td style="overflow-wrap:anywhere">${whole(d)?'—':d.item}${hand?`<div class="muted" style="font-size:calc(11px*var(--fs));margin-top:3px">${d.hand}</div>`:''}</td>
+    <td style="white-space:nowrap">${hand?`<button class="btn btn-sm" onclick="toast('已複製 ${d.item} 的 SQL')">複製 SQL</button> `:''}<button class="icon-btn" ${i?'':'disabled'} onclick="move(${d.id},-1)" title="上移">↑</button>
+        <button class="icon-btn" ${i<list.length-1?'':'disabled'} onclick="move(${d.id},1)" title="下移">↓</button>
+        <button class="icon-btn" onclick="removeItem(${d.id})" title="移出">✕</button></td></tr>`).join('')
+    ||'<tr><td colspan="8" class="muted">沒有項目</td></tr>')+'</tbody></table>';
+}
 function renderOutput(){
   const sel=selected();
-  document.getElementById('orderBody').innerHTML=sel.map((d,i)=>`<tr draggable="true" data-id="${d.id}">
-    <td class="handle">⠿</td><td>${i+1}</td><td><span class="pill ${KIND_CLS[d.rk]}">${d.rk}</span></td><td>${d.obj}</td><td>${d.name}<div class="muted" style="font-size:calc(11px*var(--fs));margin-top:3px">${d.item}</div></td>
-    <td><button class="icon-btn" ${i?'':'disabled'} onclick="move(${d.id},-1)" title="上移">↑</button>
-        <button class="icon-btn" ${i<sel.length-1?'':'disabled'} onclick="move(${d.id},1)" title="下移">↓</button>
-        <button class="icon-btn" onclick="removeItem(${d.id})" title="移出">✕</button></td></tr>`).join('')
-    ||'<tr><td colspan="6" class="muted">沒有收集的項目，請回到差異勾選</td></tr>';
+  const auto=sel.filter(d=>!isHand(d)),hand=sel.filter(isHand);
+  document.getElementById('orderBody').innerHTML=hand.length
+    ?`<div style="margin:4px 0 6px"><strong>由工具執行（${auto.length}）</strong></div>`+orderTable(auto,false)+
+     `<div style="margin:24px 0 6px"><strong>需手動處理（${hand.length}）</strong>　<span class="muted" style="font-size:calc(11px*var(--fs))">「執行更新」不會執行這一區，請複製 SQL 或產生 SQL 檔案後自行執行</span></div>`+orderTable(hand,true)
+    :orderTable(auto,false);
   bindDrag();
   document.getElementById('colCount').textContent=sel.length;
   const groups=warnGroups(sel);
@@ -45,6 +54,7 @@ function renderOutput(){
   document.getElementById('saveBtn').disabled=!sel.length||!dirty;
   document.getElementById('needSave').style.display=dirty?'':'none';
   document.querySelectorAll('.action.act').forEach(b=>b.disabled=dirty||!sel.length);
+  if(!autoSel().length)document.getElementById('actExec').disabled=true;
   document.getElementById('previewBtn').disabled=!sel.length;
 }
 // 警告：只看收集清單中的項目，同一個物件一個區塊，依清單順序列出原因
@@ -72,29 +82,32 @@ let pvMode='all',pvIdx=0;
 const sqlLabel=d=>'-- '+d.name+(d.item.startsWith('（')?'':'.'+d.item)+'\n'+d.sql;
 function openPreview(){
   pvMode='all';pvIdx=0;document.querySelector('input[name="pvMode"]').checked=true;
-  document.getElementById('pvDesc').textContent=`依清單順序產生 ${selected().length} 段 SQL（${srcOf('B').val}）。`;
+  document.getElementById('pvDesc').textContent=`依清單順序產生 ${selected().length} 段 SQL（${srcOf('B').val}）`+(handSel().length?`，其中 ${handSel().length} 段需手動處理。`:'。');
   renderPreview();document.getElementById('pvBg').classList.add('show');
 }
 function renderPreview(){
-  const sel=selected(),each=pvMode==='each',files=document.getElementById('pvFiles');
+  const auto=autoSel(),hand=handSel(),sel=[...auto,...hand],each=pvMode==='each',files=document.getElementById('pvFiles');
   files.style.display=each?'':'none';
   // 有警告的檔案在檔名前標示 ⚠（紅色原因為紅色）
-  files.innerHTML=sel.map((d,i)=>{const rs=reasonsOf(d),w=rs.length?`<span style="color:var(--${rs.some(r=>r.red)?'red':'yellow'})">⚠ </span>`:'';
-    return `<div class="pv-file ${i===pvIdx?'sel':''}" onclick="pvIdx=${i};renderPreview()">${w}${String(i+1).padStart(3,'0')}_${slug(d)}.sql</div>`;}).join('');
+  files.innerHTML=sel.map((d,i)=>{const head=hand.length&&i===auto.length?'<div class="muted" style="padding:10px 10px 5px;border-bottom:1px solid var(--border)">需手動處理</div>':'';
+    const rs=reasonsOf(d),w=rs.length?`<span style="color:var(--${rs.some(r=>r.red)?'red':'yellow'})">⚠ </span>`:'';
+    return head+`<div class="pv-file ${i===pvIdx?'sel':''}" title="${sqlFile(d)}" onclick="pvIdx=${i};renderPreview()">${w}${sqlFile(d)}</div>`;}).join('');
   // 警告：全部一起顯示時列出清單的所有警告；一個檔案一個時只列出這個檔案的警告
-  document.getElementById('pvWarn').innerHTML=warnHtml(warnGroups(each?[sel[pvIdx]]:sel));
-  document.getElementById('pvText').textContent=each?sel[pvIdx].sql:sel.map(sqlLabel).join('\n\n');
+  document.getElementById('pvWarn').innerHTML=(!each&&hand.length?`<div class="notice">需手動處理的 ${hand.length} 個項目不列在這裡，請選「一個檔案一個」查看。</div>`:'')+warnHtml(warnGroups(each?[sel[pvIdx]]:auto));
+  document.getElementById('pvText').textContent=each?sel[pvIdx].sql:auto.map(sqlLabel).join('\n\n')||'（沒有由工具執行的項目）';
 }
-function move(id,dir){const i=order.indexOf(id),j=i+dir;[order[i],order[j]]=[order[j],order[i]];renderOutput();}
+// 只在同一區內調整順序
+const peers=id=>{const h=isHand(DIFF.find(d=>d.id===id));return selected().filter(d=>isHand(d)===h).map(d=>d.id);};
+function move(id,dir){const p=peers(id),i=order.indexOf(id),j=order.indexOf(p[p.indexOf(id)+dir]);[order[i],order[j]]=[order[j],order[i]];renderOutput();}
 function removeItem(id){setOn(id,false);renderOutput();}
 let dragId=null;
 function bindDrag(){
   document.querySelectorAll('#orderBody tr[draggable]').forEach(tr=>{
     tr.ondragstart=()=>{dragId=+tr.dataset.id;tr.classList.add('dragging');};
     tr.ondragend=()=>tr.classList.remove('dragging');
-    tr.ondragover=e=>{e.preventDefault();tr.classList.add('over');};
+    tr.ondragover=e=>{if(!peers(dragId).includes(+tr.dataset.id))return;e.preventDefault();tr.classList.add('over');};
     tr.ondragleave=()=>tr.classList.remove('over');
-    tr.ondrop=e=>{e.preventDefault();const to=+tr.dataset.id;if(dragId===to)return;
+    tr.ondrop=e=>{e.preventDefault();const to=+tr.dataset.id;if(dragId===to||!peers(dragId).includes(to))return;
       order=order.filter(x=>x!==dragId);order.splice(order.indexOf(to),0,dragId);renderOutput();};
   });
 }
