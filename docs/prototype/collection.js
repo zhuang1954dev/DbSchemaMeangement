@@ -60,6 +60,7 @@ function renderOutput(){
 // 警告：只看收集清單中的項目，同一個物件一個區塊，依清單順序列出原因
 function reasonsOf(d){
   const sub=d.item.startsWith('（')?'':d.item+'：',rs=[];
+  if(d.start!=null)rs.push({t:`sequence 從 ${d.start} 開始，目標已有資料時請先調整`,red:false});
   if(d.precision)rs.push({t:sub+'時間精度可能改變',red:false});
   if(d.kind==='刪除')rs.push({t:sub+'包含 DROP 語句',red:true});
   if(d.noTx)rs.push({t:sub+'不能在交易中執行，無法「執行更新」到 SQL Server / PostgreSQL，請移出清單後改用「產生 SQL 檔案」',red:true});

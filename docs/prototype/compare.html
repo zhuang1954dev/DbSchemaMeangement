@@ -65,8 +65,8 @@
             <option value="">全部差異</option><option>新增</option><option>刪除</option><option>修改</option>
           </select>
           <select id="fObj" onchange="renderDiff()">
-            <option value="">全部物件</option><option>Table</option><option>View</option><option>Procedure</option>
-            <option>Function</option><option>Trigger</option><option>Type</option>
+            <option value="">全部物件</option><option>Sequence</option><option>Table</option><option>View</option><option>Procedure</option>
+            <option>Function</option><option>Package</option><option>Trigger</option><option>Type</option>
           </select>
           <button class="btn btn-sm" onclick="toggleVisible(true)">全選</button>
           <button class="btn btn-sm" onclick="toggleVisible(false)">取消</button>
@@ -171,6 +171,11 @@ const loadId=+new URLSearchParams(location.search).get('load');
 // compare.html#manual 示範目標是資料庫、清單含有需手動處理的項目
 if(loadId)loadSaved(loadId);
 else if(location.hash==='#manual'){fillType('B','實際資料庫');fillSource('B','ERP Production · SQL Server');runCompare(true);toSql();}
+// compare.html#oracle 示範 Oracle 的 Sequence 與 Package
+else if(oracleDemo()){
+  SRC['YAML 資料夾'].unshift(['Oracle 開發 YAML','yaml','D:\\Projects\\ORA\\Dev'],['Oracle 正式 YAML','yaml','D:\\Projects\\ORA\\Prod']);
+  fillType('A','YAML 資料夾');fillSource('A','Oracle 開發 YAML');fillType('B','YAML 資料夾');fillSource('B','Oracle 正式 YAML');runCompare();
+}
 else setStep('c',1);
 </script>
 </body>
