@@ -14,7 +14,7 @@ const BASE_DIFF=[
   {id:5,kind:'修改',obj:'View',name:'dbo.vw_Order',desc:'定義文字不同',status:'ok',on:false,
    a:'SELECT o.Id, o.Total, c.Email\nFROM Orders o JOIN Customer c ...',b:'SELECT o.Id, o.Total\nFROM Orders o',note:'View 定義保留基準原始文字。',sql:'ALTER VIEW dbo.vw_Order AS\nSELECT o.Id, o.Total, c.Email\nFROM Orders o JOIN Customer c ON c.CustomerId = o.CustomerId;'},
   {id:6,kind:'修改',obj:'Table',name:'dbo.EventLog',desc:'timestamp 型別轉換',status:'manual',on:false,
-   a:'RowVer  timestamp',b:'RowVer  bytea',note:'timestamp（rowversion）無法自動轉換到目標型別，需手動處理。',reason:'timestamp 型別無法自動轉換'},
+   a:'RowVer  timestamp',b:'RowVer  bytea',note:'timestamp（rowversion）無法自動轉換到目標型別。',reason:'timestamp 型別無法自動轉換'},
   {id:7,kind:'新增',obj:'Procedure',name:'dbo.sp_CreateOrder',desc:'新增 Stored Procedure',status:'ok',on:false,
    a:'CREATE PROCEDURE dbo.sp_CreateOrder ...',b:'（不存在）',note:'Procedure 保留基準原始定義。',sql:'CREATE PROCEDURE dbo.sp_CreateOrder\n    @CustomerId INT\nAS\nBEGIN\n    ...\nEND;'},
   {id:8,kind:'修改',obj:'Function',name:'dbo.fn_GetOrderTotal',desc:'定義不同',status:'ok',on:false,
@@ -33,7 +33,21 @@ const BASE_DIFF=[
    sql:'ALTER PROCEDURE dbo.sp_UpdateStock\n    @ProductId INT, @Qty INT, @UserId INT\nAS\n...'},
   {id:13,kind:'修改',obj:'Table',name:'dbo.Product',desc:'新增全文檢索索引',status:'ok',on:false,noTx:true,
    a:'FULLTEXT INDEX ON (ProductName)',b:'（無全文檢索索引）',note:'CREATE FULLTEXT INDEX 不能在交易中執行。',
-   sql:'CREATE FULLTEXT INDEX ON Product (ProductName)\nKEY INDEX PK_Product;'}
+   sql:'CREATE FULLTEXT INDEX ON Product (ProductName)\nKEY INDEX PK_Product;'},
+  // hand：目標是資料庫時需手動處理，工具只產生 SQL，不執行
+  {id:14,kind:'修改',obj:'Table',name:'dbo.Orders',desc:'IX_Date 排序不同',status:'ok',on:true,hand:'排序不同，要刪除並重建 index',
+   a:'INDEX IX_Date (OrderDate DESC)',b:'INDEX IX_Date (OrderDate)',note:'IX_Date：ASC → DESC。',
+   sql:'-- 需手動處理：排序不同，要刪除並重建 index\nDROP INDEX IX_Date ON Orders;\nCREATE INDEX IX_Date ON Orders (OrderDate DESC);'},
+  {id:15,kind:'修改',obj:'Table',name:'dbo.OrderDetail',desc:'Amount 運算式不同',status:'ok',on:true,hand:'運算式不同，要刪除並重建欄位',
+   a:'Amount AS (Qty * Price * 1.05)',b:'Amount AS (Qty * Price)',note:'Amount 運算式不同。',
+   sql:'-- 需手動處理：運算式不同，要刪除並重建欄位\n-- 確認後取消以下兩行的註解再執行\n-- ALTER TABLE OrderDetail DROP COLUMN Amount;\n-- ALTER TABLE OrderDetail ADD Amount AS (Qty * Price * 1.05);'},
+  // 同一個欄位有兩種差異：可由工具修改的與需手動處理的拆成兩列；part 為 SQL 檔名的結尾
+  {id:16,kind:'修改',obj:'Table',name:'dbo.Customer',desc:'Id 描述不同',status:'ok',on:true,part:'Description',
+   a:'Id 描述：客戶編號',b:'Id 描述：編號',note:'Id 描述：編號 → 客戶編號。',
+   sql:'DECLARE @schema sysname = SCHEMA_NAME(); EXEC sys.sp_updateextendedproperty @name = N\'MS_Description\', @value = N\'客戶編號\', @level0type = N\'SCHEMA\', @level0name = @schema, @level1type = N\'TABLE\', @level1name = N\'Customer\', @level2type = N\'COLUMN\', @level2name = N\'Id\';'},
+  {id:17,kind:'修改',obj:'Table',name:'dbo.Customer',desc:'Id IDENTITY 不同',status:'ok',on:true,part:'IDENTITY',hand:'IDENTITY 不同，要在 SSMS 重建 table',
+   a:'Id int IDENTITY(1,1)',b:'Id int',note:'Id IDENTITY：無 → (1,1)。',
+   sql:'-- 需手動處理：IDENTITY 不同，要在 SSMS 重建 table\n-- 1. 在 SSMS 對 Customer 按右鍵，選「設計」\n-- 2. 選 Id，將「識別規格」改為「是」，識別值種子 1、識別值增量 1\n-- 3. 按右鍵選「產生變更指令碼」，確認內容後再儲存'}
 ];
 // 程式物件的完整定義（基準 / 目標）
 const DEF={
@@ -86,7 +100,11 @@ const CELL={
   10:['CustomerName','nvarchar(150)','nvarchar(100)','修改'],
   11:['Status','tinyint NOT NULL DEFAULT 0','—','新增'],
   12:['（定義）','','','修改'],
-  13:['FT_Product（全文檢索）','FULLTEXT (ProductName)','—','新增']
+  13:['FT_Product（全文檢索）','FULLTEXT (ProductName)','—','新增'],
+  14:['IX_Date','INDEX (OrderDate DESC)','INDEX (OrderDate)','修改'],
+  15:['Amount','AS (Qty * Price * 1.05)','AS (Qty * Price)','修改'],
+  16:['Id（描述）','客戶編號','編號','修改'],
+  17:['Id（IDENTITY）','(1,1)','無','修改']
 };
 /* ---- 定義文字差異：逐行 LCS，成對修改的行再標出字元差異 ---- */
 function lineOps(a,b){
@@ -134,6 +152,8 @@ BASE_DIFF.forEach(d=>{if(d.obj==='Table'&&d.kind==='刪除'){d.status='unsupport
 const blocked=d=>d.status==='manual'||d.status==='unsupported';
 DIFF.forEach(d=>{const c=CELL[d.id];d.item=c[0];d.av=c[1];d.bv=c[2];d.rk=c[3];
   if(DEF[d.id]){d.defA=DEF[d.id][0];d.defB=DEF[d.id][1];d.a=d.defA;d.b=d.defB;}});
+// 目標是 YAML 時可以直接寫入，不標示需手動處理
+const isHand=d=>!!d.hand&&isDbSrc(srcOf('B'));
 const KIND_CLS={'新增':'add','刪除':'delete','修改':'modify'};
 // 目標是空的 YAML 資料夾：基準的每個物件都是「新增」
 let EMPTY_DIFF=null;
@@ -164,9 +184,9 @@ function runCompare(keepSel){
   // 進入第二步時全部收合，只看得到物件類型
   if(!keepSel){OBJ_ORDER.forEach(o=>collapsed.add(o));opened.clear();}
   document.getElementById('emptyHint').style.display=targetEmpty()?'flex':'none';
-    const n=k=>DIFF.filter(d=>d.rk===k).length;
+    const n=k=>oneRow(DIFF.filter(d=>d.rk===k)).length;
   document.getElementById('stats').innerHTML=
-    [['新增',n('新增'),'var(--green)'],['刪除',n('刪除'),'var(--red)'],['修改',n('修改'),'var(--yellow)'],['需手動處理／不支援',DIFF.filter(blocked).length,'']]
+    [['新增',n('新增'),'var(--green)'],['刪除',n('刪除'),'var(--red)'],['修改',n('修改'),'var(--yellow)'],['需手動處理',DIFF.filter(isHand).length,''],['不支援／無法轉換',DIFF.filter(blocked).length,'']]
     .map(s=>`<span class="st">${s[0]}<b style="color:${s[2]}">${s[1]}</b></span>`).join('<span class="sep">｜</span>');
   document.getElementById('resultPanel').style.display='none';
   setStep('c',2);renderDiff();
@@ -181,6 +201,9 @@ let selKey=null;
 const bare=n=>{const k=n.indexOf('.');return k<0?n:n.slice(k+1);};
 const whole=d=>d.item.startsWith('（');
 const catOf=d=>/^(IX|FT|UX)_/.test(d.item)?'Indexes':'Columns';
+// 項目類型：畫面用 typeOf，SQL 檔名用 typeFile
+const typeOf=d=>whole(d)?'—':catOf(d)==='Indexes'?'Index':'欄位';
+const typeFile=d=>catOf(d)==='Indexes'?'Index':'Column';
 // 子項的屬性表：[屬性, 基準, 目標]；只存在一邊時另一邊為「（不存在）」
 const NA='（不存在）';
 const PROPS={
@@ -190,7 +213,11 @@ const PROPS={
   9:[['Columns','(CustomerId)',NA],['Unique','否',NA]],
   10:[['dbType','nvarchar(150)','nvarchar(100)'],['type','string','string'],['Length','150','100'],['Unicode','是','是'],['Nullable','NOT NULL','NOT NULL'],['描述','客戶名稱','名稱']],
   11:[['dbType','tinyint',NA],['type','byte',NA],['Nullable','NOT NULL',NA],['描述','—',NA],['Default','0',NA]],
-  13:[['Columns','(ProductName)',NA],['種類','FULLTEXT',NA]]
+  13:[['Columns','(ProductName)',NA],['種類','FULLTEXT',NA]],
+  14:[['Columns','(OrderDate DESC)','(OrderDate)'],['Unique','否','否']],
+  15:[['運算式','(Qty * Price * 1.05)','(Qty * Price)'],['描述','—','—']],
+  16:[['描述','客戶編號','編號']],
+  17:[['IDENTITY','(1,1)','無']]
 };
 function hintOf(d){
   if(d.defA){const ops=lineOps(d.defA,d.defB);return `定義：${ops.filter(o=>o.t==='~').length} 行不同`;}
@@ -204,18 +231,25 @@ function visible(d){
   const q=document.getElementById('q').value.toLowerCase(),k=document.getElementById('fKind').value,o=document.getElementById('fObj').value;
   return (!k||d.rk===k)&&(!o||d.obj===o)&&(!q||(d.name+d.obj+d.item+d.av+d.bv+hintOf(d)+(d.defA||'')+(d.defB||'')).toLowerCase().includes(q));
 }
+// 同一個欄位拆成多項差異（part）時，樹狀結構與明細合併成一列；收集清單仍各自一列
+const colOf=d=>d.part?d.item.split('（')[0]:d.item;
+const partOf=d=>d.item.split('（')[1].replace('）','');
+const partsOf=d=>d.part?DIFF.filter(x=>x.part&&x.name===d.name&&colOf(x)===colOf(d)):[d];
+const oneRow=list=>list.map(d=>partsOf(d)[0]).filter((d,i,a)=>a.indexOf(d)===i);
+const rowHint=d=>partsOf(d).map(hintOf).join('；');
+const isPartHand=d=>partsOf(d).some(isHand)&&!partsOf(d).every(isHand);
 function box(items,attr){
   const pick=items.filter(d=>!blocked(d)),on=pick.filter(d=>d.on).length;
   return `<input type="checkbox" onclick="event.stopPropagation()" ${pick.length&&on===pick.length?'checked':''} ${pick.length?'':'disabled'} data-ind="${on>0&&on<pick.length?1:0}" onchange="${attr}">`;
 }
 const pad=n=>`style="padding-left:${10+n*18}px"`;
 const pill=k=>`<span class="pill ${KIND_CLS[k]}">${k}</span>`;
-const tag=d=>d.status==='unsupported'?' <span class="pill delete" title="'+d.reason+'">不支援 DROP</span>':d.status==='manual'?' <span class="pill delete" title="'+d.reason+'">需手動處理</span>':'';
+const tag=d=>d.status==='unsupported'?' <span class="pill delete" title="'+d.reason+'">不支援 DROP</span>':d.status==='manual'?' <span class="pill delete" title="'+d.reason+'">無法轉換</span>':isHand(d)?' <span class="pill modify" title="'+d.hand+'">需手動處理</span>':'';
 function itemRow(d,depth,label){
-  const k='I'+d.id;
+  const k='I'+d.id,ps=partsOf(d),on=ps.filter(x=>x.on).length;
   return `<div class="trow ${blocked(d)?'disabled':''} ${selKey===k?'sel':''}" ${pad(depth)} onclick="pick('${k}')">
-    <span class="caret none">▸</span><input type="checkbox" onclick="event.stopPropagation()" ${d.on?'checked':''} ${blocked(d)?`disabled title="${d.reason}"`:''} onchange="setOn(${d.id},this.checked);renderDiff()">
-    <span class="nm">${label}</span>${pill(d.rk)}${tag(d)}<span class="hint2">${esc(hintOf(d))}</span></div>`;
+    <span class="caret none">▸</span><input type="checkbox" onclick="event.stopPropagation()" ${on===ps.length?'checked':''} data-ind="${on&&on<ps.length?1:0}" ${blocked(d)?`disabled title="${d.reason}"`:''} onchange="setItems([${ps.map(x=>x.id)}],this.checked)">
+    <span class="nm">${label}</span>${pill(d.rk)}${isPartHand(d)?' <span class="pill modify">部分需手動處理</span>':tag(d)}<span class="hint2">${esc(rowHint(d))}</span></div>`;
 }
 function renderDiff(){
   const rows=DIFF.filter(visible),html=[];
@@ -230,13 +264,13 @@ function renderDiff(){
       const its=items.filter(d=>d.name===n),key=obj+'|'+n;
       if(its.length===1&&whole(its[0])){html.push(itemRow(its[0],1,`<b>${bare(n)}</b>`));return;}
       const op=opened.has(key);
-      html.push(`<div class="trow obj ${selKey==='O'+key?'sel':''}" ${pad(1)} onclick="pick('O${key}')"><span class="caret" onclick="event.stopPropagation();toggleObj('${key}')">${op?'▾':'▸'}</span>${box(its,`setObject('${n}',this.checked)`)}${bare(n)}<span class="cnt">${its.length}</span>${pill(its[0].kind)}</div>`);
+      html.push(`<div class="trow obj ${selKey==='O'+key?'sel':''}" ${pad(1)} onclick="pick('O${key}')"><span class="caret" onclick="event.stopPropagation();toggleObj('${key}')">${op?'▾':'▸'}</span>${box(its,`setObject('${n}',this.checked)`)}${bare(n)}<span class="cnt">${oneRow(its).length}</span>${pill(its[0].kind)}</div>`);
       if(!op)return;
       ['Columns','Indexes'].forEach(cat=>{
         const cs=its.filter(d=>catOf(d)===cat);if(!cs.length)return;
         const ck=key+'|'+cat,cc=collapsed.has(ck);
-        html.push(`<div class="trow cat" ${pad(2)} onclick="toggleGroup('${ck}')"><span class="caret">${cc?'▸':'▾'}</span>${box(cs,`setItems([${cs.map(d=>d.id)}],this.checked)`)}${cat}<span class="cnt">${cs.length}</span></div>`);
-        if(!cc)cs.forEach(d=>html.push(itemRow(d,3,d.item)));
+        html.push(`<div class="trow cat" ${pad(2)} onclick="toggleGroup('${ck}')"><span class="caret">${cc?'▸':'▾'}</span>${box(cs,`setItems([${cs.map(d=>d.id)}],this.checked)`)}${cat}<span class="cnt">${oneRow(cs).length}</span></div>`);
+        if(!cc)oneRow(cs).forEach(d=>html.push(itemRow(d,3,colOf(d))));
       });
     });
   });
@@ -261,15 +295,16 @@ const ACTION={'新增':'新增：基準有、目標沒有，勾選後會新增�
 function detailOf(){
   if(!selKey)return null;
   if(selKey[0]==='O'){
-    const [obj,name]=selKey.slice(1).split('|'),its=DIFF.filter(d=>d.obj===obj&&d.name===name);
+    const [obj,name]=selKey.slice(1).split('|'),its=oneRow(DIFF.filter(d=>d.obj===obj&&d.name===name));
     if(!its.length)return null;
     return {title:`${obj}  ${bare(name)}`,desc:{t:`修改：${obj.toLowerCase()} 底下有 ${its.length} 項差異。勾選這個節點會勾選底下全部可勾選的項目。`},
       body:'<table class="ptable"><tr><th>類型</th><th>名稱</th><th>差異</th><th>說明</th></tr>'+
-        its.map(d=>`<tr><td>${catOf(d)==='Indexes'?'Index':'Column'}</td><td>${d.item}</td><td>${pill(d.rk)}</td><td class="mono">${esc(hintOf(d))}</td></tr>`).join('')+'</table>'};
+        its.map(d=>`<tr><td>${catOf(d)==='Indexes'?'Index':'Column'}</td><td>${colOf(d)}</td><td>${pill(d.rk)}</td><td class="mono">${esc(rowHint(d))}</td></tr>`).join('')+'</table>'};
   }
   const d=DIFF.find(x=>x.id===+selKey.slice(1));if(!d)return null;
-  const title=whole(d)?`${d.obj}  ${bare(d.name)}`:`${catOf(d)==='Indexes'?'Index':'Column'}  ${d.item}`;
-  const desc=blocked(d)?{t:d.reason,w:true}:{t:ACTION[d.rk]};
+  const title=whole(d)?`${d.obj}  ${bare(d.name)}`:`${catOf(d)==='Indexes'?'Index':'Column'}  ${colOf(d)}`;
+  const byHand=partsOf(d).filter(isHand),byTool=partsOf(d).filter(x=>!isHand(x));
+  const desc=blocked(d)?{t:d.reason,w:true}:isPartHand(d)?{t:`部分需手動處理：${byTool.map(partOf).join('、')}由工具執行；${byHand.map(x=>x.hand).join('、')}，勾選後可在第三步取得 SQL 或操作步驟。`,w:true}:isHand(d)?{t:`需手動處理：${d.hand}。工具不會執行，勾選後可在第三步取得 SQL 或操作步驟。`,w:true}:{t:ACTION[d.rk]};
   if(d.defA){const [a,b]=defHtml(d.defA,d.defB,false);
     return {title,desc,defs:true,body:`<div class="panes"><div><div class="muted" style="font-size:calc(11px*var(--fs));margin-bottom:4px">基準</div><pre data-sync="1"><div class="lines">${a}</div></pre></div><div><div class="muted" style="font-size:calc(11px*var(--fs));margin-bottom:4px">目標</div><pre data-sync="1"><div class="lines">${b}</div></pre></div></div>`};}
   if(whole(d)){
@@ -278,7 +313,7 @@ function detailOf(){
     return {title,desc,body:'<table class="ptable"><tr><th>欄位</th><th>基準</th><th>目標</th></tr>'+
       (src.length?src.map(l=>{const [c,...t]=l.trim().split(/\s+/);return `<tr class="${cls}"><td>${c}</td><td class="mono">${base?t.join(' '):NA}</td><td class="mono">${base?NA:t.join(' ')}</td></tr>`;}).join(''):`<tr class="${cls}"><td colspan="3">${esc(d.a)}</td></tr>`)+'</table>'};
   }
-  const p=PROPS[d.id]||[['內容',d.av,d.bv]];
+  const p=partsOf(d).flatMap(x=>PROPS[x.id]||[['內容',x.av,x.bv]]);
   return {title,desc,body:'<table class="ptable"><tr><th>屬性</th><th>基準</th><th>目標</th></tr>'+
     p.map(r=>`<tr class="${r[2]===NA?'ob':r[1]===NA?'ot':r[1]!==r[2]?'d':''}"><td>${r[0]}</td><td class="mono">${esc(r[1])}</td><td class="mono">${esc(r[2])}</td></tr>`).join('')+'</table>'};
 }
