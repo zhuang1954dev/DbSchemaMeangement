@@ -7,14 +7,18 @@ namespace DbSchemaManager.Application.Schemas;
 
 public sealed record ColumnRow(
     string Table, string Name, int Ordinal, string DbType, int? Length, int? Precision, int? Scale, bool IsNullable,
-    string? Description = null);
+    string? Description = null, Identity? Identity = null, ComputedColumn? Computed = null);
 
-public sealed record KeyColumnRow(string Table, string ConstraintName, int Ordinal, string Column);
+public sealed record KeyColumnRow(
+    string Table, string ConstraintName, int Ordinal, string Column, bool IsNonClustered = false);
 
-public sealed record IndexColumnRow(string Table, string IndexName, bool IsUnique, int Ordinal, string Column);
+public sealed record IndexColumnRow(
+    string Table, string IndexName, bool IsUnique, int Ordinal, string Column,
+    bool IsDescending = false, bool IsClustered = false, string? Filter = null);
 
 public sealed record ForeignKeyColumnRow(
-    string Table, string ConstraintName, int Ordinal, string Column, string ReferencedTable, string ReferencedColumn);
+    string Table, string ConstraintName, int Ordinal, string Column, string ReferencedTable, string ReferencedColumn,
+    ReferentialAction OnDelete = ReferentialAction.NoAction, ReferentialAction OnUpdate = ReferentialAction.NoAction);
 
 /// <summary>Check（Column 為 null）或 Default（Column 為所屬欄位）constraint。</summary>
 public sealed record ExpressionConstraintRow(

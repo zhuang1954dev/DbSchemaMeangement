@@ -78,7 +78,7 @@ public sealed class DiffDetails(DatabaseSchema baseSchema, DatabaseSchema target
     private List<PropertyRow> Properties(SchemaDifference d, Table? b, Table? t)
     {
         var name = d.ChildName ?? "";
-        return d.ChildKind switch
+        var rows = d.ChildKind switch
         {
             SchemaChildKind.Column => Rows(Find(b?.Columns, name, c => c.Name), Find(t?.Columns, name, c => c.Name), SchemaProperties.Of),
             SchemaChildKind.Index => Rows(Find(b?.Indexes, name, i => i.Name), Find(t?.Indexes, name, i => i.Name), SchemaProperties.Of),
@@ -89,6 +89,7 @@ public sealed class DiffDetails(DatabaseSchema baseSchema, DatabaseSchema target
                 t is null ? null : _lookup.FindConstraint(t, d),
                 SchemaProperties.Of),
         };
+        return d.Part is { } part ? rows.Where(r => SchemaProperties.BelongsTo(r.Name, part)).ToList() : rows;
     }
 
     private List<PropertyRow> Rows<T>(T? b, T? t, Func<T, IReadOnlyList<(string Name, string Value)>> props)
@@ -103,7 +104,11 @@ public sealed class DiffDetails(DatabaseSchema baseSchema, DatabaseSchema target
             var tv = tp?[i].Value ?? Missing;
             var different = bp is not null && tp is not null && IsDifferent(n, bv, tv, b, t);
             return new PropertyRow(n, bv, tv, different);
-        }).ToList();
+        }).Where(r => !IsUnused(r)).ToList();
+
+        // 兩邊都沒有使用的設定（IDENTITY、運算式等）不列出
+        static bool IsUnused(PropertyRow r) =>
+            (r.Base, r.Target) is (SchemaProperties.NoSetting or Missing, SchemaProperties.NoSetting or Missing);
     }
 
     private bool IsDifferent<T>(string name, string b, string t, T? bo, T? to)
@@ -113,6 +118,11 @@ public sealed class DiffDetails(DatabaseSchema baseSchema, DatabaseSchema target
         {
             return (bc.DataType.Type == GenericType.Other || tc.DataType.Type == GenericType.Other)
                    && !string.Equals(b, t, StringComparison.OrdinalIgnoreCase);
+        }
+
+        if (_cross && SchemaProperties.IsSqlServerOnly(name))
+        {
+            return false;
         }
 
         if (name == SchemaProperties.Description && bo is Column { Description: var bd } && to is Column { Description: var td })
@@ -131,11 +141,11 @@ public sealed class DiffDetails(DatabaseSchema baseSchema, DatabaseSchema target
         var others = new List<string>();
         if (table.PrimaryKey is { } pk)
         {
-            others.Add($"Primary Key：{pk.Name} {Columns(pk.Columns)}");
+            others.Add($"Primary Key：{pk.Name} {Columns(pk.Columns)}{(pk.IsNonClustered ? " NONCLUSTERED" : "")}");
         }
 
-        others.AddRange(table.Indexes.Select(i => $"Index：{i.Name} {(i.IsUnique ? "UNIQUE " : "")}{Columns(i.Columns)}"));
-        others.AddRange(table.ForeignKeys.Select(f => $"Foreign Key：{f.Name} {Columns(f.Columns)} → {f.ReferencedTable}{Columns(f.ReferencedColumns)}"));
+        others.AddRange(table.Indexes.Select(i => $"Index：{i.Name} {SettingText.Of(i)}"));
+        others.AddRange(table.ForeignKeys.Select(f => $"Foreign Key：{f.Name} {Columns(f.Columns)} → {f.ReferencedTable}{Columns(f.ReferencedColumns)}{SettingText.Of(f)}"));
         others.AddRange(table.Constraints.Select(c => $"Constraint ({c.Kind})：{c.Name} {c.Expression}".TrimEnd()));
         return new TableOutlineDetail(columns, others);
     }
@@ -148,7 +158,7 @@ public sealed class DiffDetails(DatabaseSchema baseSchema, DatabaseSchema target
             : "";
         var name = type.DbType.Contains('(') ? type.DbType : type.DbType + size;
         var description = c.Description is null ? "" : $"，描述：{c.Description}";
-        return $"{name} {(c.IsNullable ? "NULL" : "NOT NULL")}{description}";
+        return $"{name} {(c.IsNullable ? "NULL" : "NOT NULL")}{SettingText.Of(c)}{description}";
     }
 
     private T? Find<T>(IEnumerable<T>? items, string name, Func<T, string> key) where T : class =>

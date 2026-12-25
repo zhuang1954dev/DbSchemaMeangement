@@ -8,7 +8,7 @@
   <StackPanel Margin="22">
     <TextBlock Text="執行更新" FontSize="{DynamicResource Fs16}" FontWeight="SemiBold" Margin="0,0,0,14" />
     <TextBlock Classes="muted">
-      <Run Text="{Binding DescriptionHead}" /><Run Text="{Binding DropText}" Foreground="{StaticResource RedBrush}" FontWeight="Bold" /><Run Text="。" />
+      <Run Text="{Binding DescriptionHead}" /><Run Text="{Binding DropText}" Foreground="{StaticResource RedBrush}" FontWeight="Bold" /><Run Text="{Binding DescriptionTail}" />
     </TextBlock>
     <TextBlock Classes="label" Text="資料庫連線" />
     <ComboBox ItemsSource="{Binding Targets}" SelectedItem="{Binding SelectedTarget}" HorizontalAlignment="Stretch"

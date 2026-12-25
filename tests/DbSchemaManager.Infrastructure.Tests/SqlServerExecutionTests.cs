@@ -187,6 +187,42 @@ public class SqlServerExecutionTests
     }
 
     [SqlServerFact]
+    public async Task Table_settings_are_read()
+    {
+        await using var t = await SqlServerTestDatabase.CreateAsync();
+        await t.ExecuteAsync(
+            "CREATE TABLE dbo.Customer (Id int NOT NULL CONSTRAINT PK_Customer PRIMARY KEY)",
+            """
+            CREATE TABLE dbo.Orders (
+                Id int IDENTITY(1000, 5) NOT NULL CONSTRAINT PK_Orders PRIMARY KEY NONCLUSTERED,
+                CustomerId int NULL CONSTRAINT FK_Orders_Customer REFERENCES dbo.Customer (Id) ON DELETE CASCADE ON UPDATE SET NULL,
+                Qty int NOT NULL,
+                Amount AS (Qty * 2) PERSISTED,
+                Total AS (Qty + 1))
+            """,
+            "CREATE CLUSTERED INDEX IX_Clustered ON dbo.Orders (CustomerId, Qty DESC)",
+            "CREATE INDEX IX_Filter ON dbo.Orders (Qty) WHERE CustomerId IS NOT NULL");
+
+        var tables = (await t.ReadAsync()).Tables;
+
+        var orders = tables.Single(x => x.Name == "dbo.Orders");
+        Assert.Equal([new Identity(1000, 5), null, null, null, null], orders.Columns.Select(c => c.Identity));
+        Assert.Equal(
+            [null, null, null, new ComputedColumn("([Qty]*(2))", true), new ComputedColumn("([Qty]+(1))")],
+            orders.Columns.Select(c => c.Computed));
+        Assert.True(orders.PrimaryKey!.IsNonClustered);
+        Assert.False(tables.Single(x => x.Name == "dbo.Customer").PrimaryKey!.IsNonClustered);
+        var clustered = orders.Indexes.Single(i => i.Name == "IX_Clustered");
+        Assert.True(clustered.IsClustered);
+        Assert.Equal(["Qty"], clustered.DescendingColumns);
+        var filter = orders.Indexes.Single(i => i.Name == "IX_Filter");
+        Assert.False(filter.IsClustered);
+        Assert.Equal("([CustomerId] IS NOT NULL)", filter.Filter);
+        var key = Assert.Single(orders.ForeignKeys);
+        Assert.Equal((ReferentialAction.Cascade, ReferentialAction.SetNull), (key.OnDelete, key.OnUpdate));
+    }
+
+    [SqlServerFact]
     public async Task Rollback_after_failure_restores_the_structure()
     {
         await using var t = await SqlServerTestDatabase.CreateAsync();

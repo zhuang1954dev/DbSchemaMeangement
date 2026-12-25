@@ -39,6 +39,7 @@ public sealed partial class CollectionActionsViewModel : ObservableObject
         _collection = collection;
         _diff = diff;
         _context = context;
+        Result = new ExecutionResultViewModel(context.Dialogs.CopyAsync);
         _previewKind = context.Sql.CanGenerate(context.Compare.TargetKind)
             ? context.Compare.TargetKind
             : context.Sql.GeneratorKinds[0];
@@ -68,7 +69,7 @@ public sealed partial class CollectionActionsViewModel : ObservableObject
 
     public string CommitDescription => CommitBlockedReason ?? "套用到專案 YAML 並 commit 到 Git";
 
-    public ExecutionResultViewModel Result { get; } = new();
+    public ExecutionResultViewModel Result { get; }
 
     [ObservableProperty] private bool _canGitCommit;
 
@@ -76,6 +77,9 @@ public sealed partial class CollectionActionsViewModel : ObservableObject
     [ObservableProperty] private bool _canPreview;
     [ObservableProperty] private bool _needsSave;
     [ObservableProperty] private bool _canAct;
+
+    /// <summary>清單只有需手動處理的項目時，沒有可以執行的語句。</summary>
+    [ObservableProperty] private bool _canExecute;
     [ObservableProperty] private bool _isBusy;
 
     public bool HasWarnings => Warnings.Count > 0;
@@ -99,6 +103,7 @@ public sealed partial class CollectionActionsViewModel : ObservableObject
         Warnings = CollectionSqlService.Warnings(sql.Items);
         NeedsSave = _collection.IsDirty;
         CanAct = !_collection.IsDirty && _collection.Count > 0 && !IsBusy && !Result.IsPending;
+        CanExecute = CanAct && sql.AutoItems.Count > 0;
         CanGitCommit = CanAct && CommitBlockedReason is null;
     }
 
@@ -167,6 +172,14 @@ public sealed partial class CollectionActionsViewModel : ObservableObject
             Generate(_previewKind), _context.TargetName, _context.Dialogs.CopyAsync))
         : Task.CompletedTask;
 
+    /// <summary>複製收集清單中一個需手動處理的項目的 SQL。</summary>
+    [RelayCommand]
+    private Task CopyManualAsync(CollectionRowViewModel row)
+    {
+        var sql = Generate(_previewKind);
+        return _context.Dialogs.CopyAsync(sql.Section(sql.Items.First(i => DiffItem.KeyOf(i.Difference) == row.Item.Key)));
+    }
+
     [RelayCommand]
     private async Task GenerateSqlFileAsync()
     {
@@ -185,7 +198,11 @@ public sealed partial class CollectionActionsViewModel : ObservableObject
         Result.Start("產生 SQL 檔案 結果");
         try
         {
-            var paths = _context.Sql.Save(dialog.Files, dialog.OutputFolder);
+            IReadOnlyList<string> paths =
+            [
+                .. _context.Sql.Save(dialog.Files, dialog.OutputFolder),
+                .. _context.Sql.Save(dialog.ManualFiles, dialog.ManualFolder.Trim()),
+            ];
             Result.ShowFiles([new($"完成 {paths.Count}", "ok")], paths);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
@@ -197,7 +214,7 @@ public sealed partial class CollectionActionsViewModel : ObservableObject
     [RelayCommand]
     private async Task ExecuteAsync()
     {
-        if (!CanAct)
+        if (!CanExecute)
         {
             return;
         }
@@ -220,7 +237,7 @@ public sealed partial class CollectionActionsViewModel : ObservableObject
             {
                 var run = await _context.Passwords.UseAsync(connection.Id, password,
                     p => _context.Sql.ExecuteInTransactionAsync(connection, p, sql.Statements, CancellationToken.None));
-                Result.Show(run);
+                Result.Show(run, sql);
             }
             else
             {

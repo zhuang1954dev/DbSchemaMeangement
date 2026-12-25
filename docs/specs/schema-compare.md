@@ -22,8 +22,12 @@
 - 資料庫連線失敗時，在第一步顯示錯誤訊息並且不進入第二步；錯誤的密碼不會被記住，密碼欄保留剛才使用的密碼。
 - 相同種類的資料庫之間依 `dbType`（原始型別）比對；種類不同時依 `type`（通用型別）比對，物件名稱以不含 schema 前綴、不分大小寫的名稱配對（例如 `dbo.Customer` 對 `public.customer`）。例如 SQL Server 的 `nvarchar(200)` 與 PostgreSQL 的 `varchar(200)` 視為相同。
 - 欄位描述也列入比對，跨資料庫種類也比對，區分大小寫；只有描述不同的欄位列為「修改」，可以勾選。
+- 以下設定也列入比對，差異說明例如 `IDENTITY：無 → (1,1)`、`ON DELETE：無 → CASCADE`：
+  - column：IDENTITY 的起始值與增量、computed column（Oracle 為 virtual column）的運算式與 PERSISTED。
+  - index：使用 DESC 的欄位、CLUSTERED、篩選條件；primary key：NONCLUSTERED；foreign key：`ON DELETE`、`ON UPDATE`。
+  - 跨資料庫種類時，不比對只有 SQL Server 才有的設定：PERSISTED、CLUSTERED、NONCLUSTERED、篩選條件、`ON UPDATE`。
 - view、stored procedure、function、trigger、type 比對定義的文字差異（換行格式與結尾空白不算差異），跨 DB 也照樣比對。
-- 第二步的畫面分成三塊：上方一行工具列（新增、刪除、修改、需手動處理／不支援的數量，方向說明「ⓘ」，搜尋，差異類型與物件類型篩選，「全選」「取消」「展開」「收合」）、左側差異樹、右側選取項目的明細；不顯示頁面標題與說明文字，只保留步驟列。方向說明收在數量右側的「ⓘ」，滑鼠移上去分三行顯示，每行是顏色標籤加說明（「新增」只有基準有、「刪除」只有目標有、「修改」兩邊都有，內容不同）；工具列空間不足時搜尋框縮小。統計數字一律依完整的比對結果計算，不受篩選影響。
+- 第二步的畫面分成三塊：上方一行工具列（新增、刪除、修改、需手動處理、不支援／無法轉換的數量，方向說明「ⓘ」，搜尋，差異類型與物件類型篩選，「全選」「取消」「展開」「收合」）、左側差異樹、右側選取項目的明細；不顯示頁面標題與說明文字，只保留步驟列。方向說明收在數量右側的「ⓘ」，滑鼠移上去分三行顯示，每行是顏色標籤加說明（「新增」只有基準有、「刪除」只有目標有、「修改」兩邊都有，內容不同）；工具列空間不足時搜尋框縮小。統計數字一律依完整的比對結果計算，不受篩選影響。
 - 差異樹依「物件類型 → 物件 → 分類 → 子項」分層。分類有 Columns、Keys（Primary Key、Foreign Key）、Indexes、Constraints（Check、Default、Unique，名稱後註明種類）。進入第二步時全部收合，只看得到物件類型；「展開」展開到物件（列出每個物件，物件底下的分類與子項不展開）；「收合」全部收合到物件類型。物件展開時，底下的分類預設展開。
 - table 整個新增或刪除、程式物件（view、stored procedure、function、trigger、type）只有一個差異項目，物件那一列本身就是項目，不能展開。
 - 物件名稱不顯示 schema，例如 `dbo.PARAMETER_DAT` 顯示為 `PARAMETER_DAT`；比對、配對與搜尋仍使用完整名稱。
@@ -35,7 +39,7 @@
 - 樹的上方寫明方向：新增＝基準有、目標沒有；刪除＝目標有、基準沒有；修改＝兩邊不同。
 - 每一層都可以整組勾選，只勾了部分時顯示半選；按半選的核取方塊會全部勾選。
 - 整列都可以點：按物件或子項那一列的任何位置（勾選框、▸ 除外），右側顯示明細，選取的那一列上底色；按物件類型或分類那一列的任何位置（勾選框除外）展開或收合。
-  - 子項：「屬性｜基準｜目標」表，相同的屬性也列出，不同的屬性整列上黃底。只存在一邊時，另一邊每一列寫「（不存在）」，整列以綠底（只有基準有）或紅底（只有目標有）標示。各子項的屬性：Column 為 dbType、type、Length、Precision、Scale、Unicode、Nullable、描述（沒有描述時顯示 `—`）；Index 為 Columns、Unique；Primary Key 為 Columns；Foreign Key 為 Columns、參照 table、參照欄位；Constraint 為種類、Columns、運算式。跨 DB 時 dbType 不同不算差異（`type` 為 `other` 時除外）。
+  - 子項：「屬性｜基準｜目標」表，相同的屬性也列出，不同的屬性整列上黃底。只存在一邊時，另一邊每一列寫「（不存在）」，整列以綠底（只有基準有）或紅底（只有目標有）標示。各子項的屬性：Column 為 dbType、type、Length、Precision、Scale、Unicode、Nullable、描述（沒有描述時顯示 `—`）、IDENTITY、運算式、PERSISTED；Index 為 Columns（使用 DESC 的欄位寫成 `OrderDate DESC`）、Unique、CLUSTERED、篩選條件；Primary Key 為 Columns、NONCLUSTERED；Foreign Key 為 Columns、參照 table、參照欄位、ON DELETE、ON UPDATE；IDENTITY 等設定兩邊都沒有使用時不列出；只有一邊使用時，另一邊寫「無」。Constraint 為種類、Columns、運算式。跨 DB 時 dbType 不同不算差異（`type` 為 `other` 時除外）。
   - 整個新增或刪除的 table：列出存在那一邊的所有欄位（有描述時寫在型別後面，例如 `nvarchar(200) NULL，描述：客戶電子郵件`），另一邊寫「（不存在）」，下方列出 Primary Key、Index、Foreign Key、Constraint 的摘要。
   - 修改的 table：列出底下每一項差異的「類型｜名稱｜差異｜說明」摘要表。
   - 程式物件：左右兩窗（基準、目標）顯示兩邊的完整定義，附行號，以背景色標出不同的行與字元，沒有該側的行以灰底標示，不折行。兩窗各有直向與橫向捲軸，捲動任一邊時另一邊同步捲到相同位置，對應的行停在同一個高度。例如在基準窗往下捲到第 30 行、往右捲 300px，目標窗也顯示第 30 行附近、同樣往右 300px。
@@ -48,7 +52,30 @@
 #### 情境：不能勾選的項目
 - 前提：差異清單中有下列項目：目標有、基準沒有的 table 或 column；跨 DB 時 `type` 為 `other` 的 column。
 - 操作：勾選該項目，或對它所在的群組按「全選」。
-- 結果：該項目不能勾選、不會被全選；名稱後顯示「不支援 DROP」（刪除 table、刪除 column）或「需手動處理」（`type` 為 `other`）標籤，滑鼠移上去顯示原因。
+- 結果：該項目不能勾選、不會被全選；名稱後顯示「不支援 DROP」（刪除 table、刪除 column）或「無法轉換」（`type` 為 `other`）標籤，滑鼠移上去顯示原因。
+
+#### 情境：需手動處理的項目
+- 前提：目標是資料庫，或跨資料庫種類；差異清單中有下列任一種項目：
+  - 已存在的 column：IDENTITY 不同；運算式不同；一般欄位與 computed column（virtual column）互換。
+  - 新增或修改的 index 使用 DESC 或 CLUSTERED、primary key 使用 NONCLUSTERED、foreign key 使用 `ON UPDATE`；修改時任一邊使用都算。
+  - 新增的 table 含有使用 DESC 或 CLUSTERED 的 index、使用 `ON UPDATE` 的 foreign key。
+  - Oracle 新增的 table 或 column 含有 IDENTITY、virtual column。
+  - 跨資料庫種類新增的 table 或 column 含有 IDENTITY、computed column，或不能換算的設定（例如篩選條件）。
+- 操作：檢視並勾選該項目。
+- 結果：名稱後顯示「需手動處理」標籤，可以勾選；明細上方寫出原因，例如「需手動處理：IDENTITY 不同，要在 SSMS 重建 table。工具不會執行，勾選後可在第三步取得 SQL 或操作步驟。」，不顯示 SQL。
+- 只有下列差異時由工具執行，不顯示標籤：computed column 的描述或 PERSISTED、index 的篩選條件、foreign key 的 `ON DELETE`、SQL Server 新增的 IDENTITY 或 computed column，以及刪除 index、key。
+
+#### 情境：同一個欄位只有一部分需手動處理
+- 前提：目標是資料庫，`Customer.Id` 的描述與 IDENTITY 都不同。
+- 操作：檢視並勾選 `Id`。
+- 結果：差異清單只有一列 `Id`，標示「部分需手動處理」；勾選後，描述（由工具執行）與 IDENTITY（需手動處理）兩項一起加入收集清單。在第三步只移出其中一項時，`Id` 顯示為部分勾選。
+- IDENTITY 與型別都不同，而且欄位被 primary key、foreign key、index 或 constraint 使用時，不拆成兩項，整個欄位標示「需手動處理」；要從 IDENTITY 改成可以是 NULL 的一般欄位時也一樣，因為 IDENTITY 欄位不能是 NULL。
+- SQL Server 的欄位要刪除並重建時（例如運算式不同），描述會一起消失，也不拆成兩項。
+
+#### 情境：目標是 YAML 資料夾
+- 前提：基準與目標的資料庫種類相同，目標是 YAML 資料夾。
+- 操作：檢視上述項目。
+- 結果：不標示「需手動處理」，可以勾選並套用到 YAML。
 
 #### 情境：目標是空的 YAML 資料夾
 - 前提：目標是沒有 schema 的 YAML 資料夾（不存在、沒有 `database.yaml`，或沒有任何物件）。

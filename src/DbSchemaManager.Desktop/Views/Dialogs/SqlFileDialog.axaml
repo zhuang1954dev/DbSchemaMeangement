@@ -27,6 +27,19 @@
         <SelectableTextBlock Text="{Binding FileNames}" />
       </ScrollViewer>
     </Border>
+    <StackPanel IsVisible="{Binding HasManual}">
+      <Border Classes="notice">
+        <TextBlock Text="{Binding ManualNotice}" />
+      </Border>
+      <TextBlock Classes="label" Text="需手動處理的存放資料夾" />
+      <TextBox Text="{Binding ManualFolder}" />
+      <TextBlock Classes="label" Text="{Binding ManualFilesLabel}" />
+      <Border Classes="files">
+        <ScrollViewer MaxHeight="130" HorizontalScrollBarVisibility="Auto">
+          <SelectableTextBlock Text="{Binding ManualFileNames}" />
+        </ScrollViewer>
+      </Border>
+    </StackPanel>
     <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right" Margin="0,18,0,0">
       <Button Content="取消" Click="OnCancel" IsCancel="True" />
       <Button Classes="primary" Content="產生檔案" Click="OnOk" IsDefault="True" IsEnabled="{Binding CanGenerate}" />

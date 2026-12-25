@@ -24,6 +24,12 @@ public class SqlGenerationRunTests
         protected override IReadOnlyList<SqlStatement> ModifyColumn(Table source, Column column, Column? old, string table) =>
             [new($"modify column {table}.{old?.Name} to {column.Name}")];
 
+        protected override IReadOnlyList<SqlStatement> ManualColumn(ManualColumnChange change)
+        {
+            Comment("line 1\nline 2");
+            return [new($"manual column {change.TableSql}.{change.Old.Name}")];
+        }
+
         protected override SqlStatement AddPrimaryKey(PrimaryKey key, string table) => new($"add pk {key.Name}");
 
         protected override SqlStatement DropPrimaryKey(PrimaryKey key, string table) => new($"drop pk {key.Name}");
@@ -138,5 +144,5 @@ public class SqlGenerationRunTests
     [Fact]
     public void Restricted_item_is_refused() =>
         Assert.Throws<InvalidOperationException>(() =>
-            Generate(AddedStatus with { Restriction = DifferenceRestriction.ManualHandling }));
+            Generate(AddedStatus with { Restriction = DifferenceRestriction.NotConvertible }));
 }

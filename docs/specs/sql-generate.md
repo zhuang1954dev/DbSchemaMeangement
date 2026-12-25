@@ -13,15 +13,25 @@
 ### 行為
 
 - 依收集清單的順序產生 SQL，每個項目一段，段首以註解寫出項目：子項為 `物件.子項`，整個 table 與程式物件只寫物件名稱，例如 `-- dbo.Customer.Email`、`-- dbo.OrderHistory`、`-- dbo.vCustomer`。「SQL 預覽」視窗顯示這份內容，按「複製」複製到剪貼簿，按「關閉」關閉視窗。
-- 產生的 SQL 中，物件名稱不加 schema，SQL 預覽、SQL 檔案、執行更新都適用，例如 `CREATE TABLE [dbo].[Customer_x]` 產生為 `CREATE TABLE [Customer_x]`；view、stored procedure、function、trigger、type 的定義照原樣輸出。段首註解、警告與檔名保留 schema，例如 `-- dbo.Customer.Email`、`001_dbo.Customer_Email.sql`（[ADR 0006](../adr/0006-sql-without-schema.md)）。
+- 產生的 SQL 中，物件名稱不加 schema，SQL 預覽、SQL 檔案、執行更新都適用，例如 `CREATE TABLE [dbo].[Customer_x]` 產生為 `CREATE TABLE [Customer_x]`；view、stored procedure、function、trigger、type 的定義照原樣輸出。段首註解、警告與檔名保留 schema，例如 `-- dbo.Customer.Email`、`001_Table_dbo.Customer_Column_Email.sql`（[ADR 0006](../adr/0006-sql-without-schema.md)）。
 - 預覽與執行更新使用目標的資料庫種類產生 SQL；目標的種類還不能產生 SQL 時，預覽改用第一個可以產生的種類（依 SQL Server、Oracle 的順序）。
 - 不產生 DROP TABLE、TRUNCATE TABLE、DROP COLUMN（[ADR 0001](../adr/0001-no-drop-in-update-sql.md)）；刪除 table、刪除 column 的差異不能勾選。
-- 跨 DB（只有 YAML 對 YAML）時，只有 table 依 `type` 換算成目標型別；`type` 為 `other` 的 column 標成「需手動處理」，不能勾選。view、stored procedure、function、trigger、type 照來源的原始定義原樣輸出，不翻譯。
+- 跨 DB（只有 YAML 對 YAML）時，只有 table 依 `type` 換算成目標型別；`type` 為 `other` 的 column 標成「無法轉換」，不能勾選。view、stored procedure、function、trigger、type 照來源的原始定義原樣輸出，不翻譯。
 - 跨 DB 換算時間型別時，第三步的警告在該物件列出「時間精度可能改變」。
 - 同一批新增的 column 與它的 default constraint 併成一條語句（例如 `ADD [Status] int NOT NULL DEFAULT 0`）；default constraint 那一項的 SQL 段只寫「-- 已併入新增欄位 Status 的語句」。
 - 欄位描述與欄位在同一段 SQL：新增 table、新增欄位時，在建立語句之後寫入描述；修改欄位時，描述不同才寫入。只有描述不同時，只產生寫入描述的語句，不產生 `ALTER COLUMN`／`MODIFY`；基準沒有描述時，清除目標的描述（[ADR 0007](../adr/0007-column-description-in-schema.md)）。
   - SQL Server：以 `sys.sp_addextendedproperty`、`sp_updateextendedproperty`、`sp_dropextendedproperty` 寫入 `MS_Description`，schema 為連線帳號的預設 schema（`SCHEMA_NAME()`）。
   - Oracle：例如 `COMMENT ON COLUMN "CUSTOMER"."EMAIL" IS '客戶電子郵件'`；清除時為 `IS ''`。
+- 新增 table、欄位、index、foreign key 時，SQL 包含來源的設定，例如 SQL Server 的 `[Id] int IDENTITY(1, 1) NOT NULL`、`[Amount] AS ([Qty]*[Price]) PERSISTED`、`CREATE CLUSTERED INDEX … ([OrderDate] DESC) WHERE …`、`ON DELETE CASCADE ON UPDATE CASCADE`；Oracle 的 `"ID" NUMBER(10) GENERATED ALWAYS AS IDENTITY (START WITH 1 INCREMENT BY 1) NOT NULL`、`GENERATED ALWAYS AS (…) VIRTUAL`。
+- SQL Server 的 computed column 只有 PERSISTED 不同時，只產生 `ALTER COLUMN [Amount] ADD PERSISTED` 或 `DROP PERSISTED`。
+- 「需手動處理」的項目只產生 SQL 或操作步驟，「執行更新」不執行，Oracle 的還原腳本也不包含（[ADR 0008](../adr/0008-manual-sql-not-executed.md)）。不論比對的目標是資料庫或 YAML，都依要產生的資料庫種類判斷。哪些情況需手動處理見 [schema-compare.md](schema-compare.md)；第一行寫 `-- 需手動處理：<原因>`，產生的內容如下：
+  - SQL Server 的 IDENTITY 不同：只有註解，寫出在 SSMS 修改的步驟。
+  - SQL Server 的運算式不同，以及 SQL Server、Oracle 的一般欄位與 computed column（virtual column）互換：`DROP COLUMN` 與 `ADD` 都是註解，確認後取消註解再執行。欄位被 index、key 或 constraint 使用時，註解列出要先移除的項目。
+  - index、primary key、foreign key：移除再建立，保留原本的設定。
+  - Oracle 的 IDENTITY 增量不同：`MODIFY ("ID" GENERATED ALWAYS AS IDENTITY (INCREMENT BY 10))`；移除 IDENTITY：`MODIFY ("ID" DROP IDENTITY)`，基準是 `NOT NULL` 時再加一句 `MODIFY ("ID" NOT NULL)`，因為 Oracle 會一併移除 `NOT NULL`。
+  - Oracle 的 IDENTITY 起始值不同：語句是註解，並註明會重新編號；一般欄位改成 IDENTITY：只有註解，寫出重建 table 的步驟。
+  - Oracle 的 virtual column 運算式不同：`MODIFY`，使用新的運算式。
+  - 跨資料庫種類新增 table 或欄位：換算後的語句；不能換算的設定以註解列出，例如「IX_Open：Oracle 沒有篩選條件 ([Status]=(1))，改為包含全部資料的 index」。
 - 存檔格式依資料庫的工具慣例：SQL Server 每條語句後加一行 `GO`；Oracle 的一般 DDL 以 `;` 結尾，PL/SQL（procedure、function、trigger、type、package）以單獨一行的 `/` 結尾。檔案為 UTF-8（含 BOM）。
 
 #### 情境：SQL 預覽的顯示方式
@@ -29,15 +39,32 @@
 - 操作：按「SQL 預覽」，選擇顯示方式。
 - 結果：
   - 「全部一起顯示」（預設）：顯示整份 SQL，上方列出收集清單的全部警告。說明文字為「依清單順序產生 3 段 SQL（<目標的來源名稱>）。」。
-  - 「一個檔案一個」：左側依清單順序列出檔名，規則同「一個項目一個檔案」，例如 `001_dbo.Customer_Email.sql`；有警告的檔名前標示 ⚠（有紅色原因時為紅色），例如 `⚠ 003_dbo.vOld.sql`。預設選取第一個檔案；點選檔名後，右側顯示該檔案的內容，上方只列出該檔案的警告。
+  - 「一個檔案一個」：左側依清單順序列出檔名，規則同「一個項目一個檔案」，例如 `001_Table_dbo.Customer_Column_Email.sql`；有警告的檔名前標示 ⚠（有紅色原因時為紅色），例如 `⚠ 003_View_dbo.vOld.sql`。預設選取第一個檔案；點選檔名後，右側顯示該檔案的內容，上方只列出該檔案的警告。
+
+#### 情境：SQL 預覽含有需手動處理的項目
+- 前提：收集清單有 5 項，其中 2 項需手動處理。
+- 操作：按「SQL 預覽」，選擇顯示方式。
+- 結果：說明文字為「依清單順序產生 5 段 SQL（<目標的來源名稱>），其中 2 段需手動處理。」。
+  - 「全部一起顯示」：只有由工具執行的 3 項，上方提示「需手動處理的 2 個項目不列在這裡，請選「一個檔案一個」查看。」；5 項都需手動處理時，顯示「（沒有由工具執行的項目）」。
+  - 「一個檔案一個」：檔名清單先列由工具執行的 3 個檔案，再於標題「需手動處理」之下列出 2 個檔案，各自從 `001` 編號。
 
 #### 情境：產生 SQL 檔案
 - 前提：收集清單有 3 項並已暫存。
 - 操作：按「產生 SQL 檔案」，選資料庫類型與輸出方式，按「產生檔案」。
 - 結果：
   - 「集中在同一個檔案」：寫出一個檔案，內容與 SQL 預覽相同；預設存檔位置為專案 YAML 資料夾的上一層的 `sql\update_<今天日期>.sql`，例如 `D:\Projects\ERP\sql\update_20261221.sql`（沒有選擇專案時為「文件」資料夾下的 `sql`）。
-  - 「一個項目一個檔案」：在存放資料夾（預設 `sql\update_<今天日期>\`）寫出 3 個檔案，檔名以清單順序為前綴，例如 `001_dbo.Customer_Email.sql`、`002_dbo.Customer_Name.sql`、`003_dbo.OrderHistory.sql`。
+  - 「一個項目一個檔案」：在存放資料夾（預設 `sql\update_<今天日期>\`）寫出 3 個檔案，檔名為「順序_物件類型_物件_項目類型_項目」，例如 `001_Table_dbo.Customer_Column_Email.sql`、`002_Table_dbo.Customer_Index_IX_Name.sql`、`003_Table_dbo.OrderHistory.sql`。項目類型為 `Column`、`PrimaryKey`、`ForeignKey`、`Index`、`Constraint`；整個 table 與程式物件沒有項目類型。同一個欄位拆成兩項時，結尾加上屬性，例如 `003_Table_dbo.Customer_Column_Id_Description.sql`。
   - 結果面板顯示「產生 SQL 檔案 結果」「完成 3」與每個檔案的完整路徑；寫入失敗時顯示「無法寫入 SQL 檔案：<原因>」。
+
+#### 情境：產生 SQL 檔案，含有需手動處理的項目
+- 前提：收集清單有 5 項並已暫存，其中 `Order.IX_Date` 與 `Customer.Id` 的 IDENTITY 需手動處理。
+- 操作：按「產生 SQL 檔案」，選任一種輸出方式，按「產生檔案」。
+- 結果：由工具執行的 3 項依輸出方式寫出。需手動處理的 2 項一律一個項目一個檔案，寫到「需手動處理的存放資料夾」（預設 `sql\update_<今天日期>_manual\`），從 `001` 編號：`001_Table_dbo.Order_Index_IX_Date.sql`、`002_Table_dbo.Customer_Column_Id_IDENTITY.sql`。清單只有需手動處理的項目時，只寫出這個資料夾。
+
+#### 情境：執行更新，含有需手動處理的項目
+- 前提：收集清單有 5 項並已暫存，其中 2 項需手動處理。
+- 操作：按「執行更新」，確認後按「執行」。
+- 結果：視窗的說明加上「需手動處理的 2 個項目不會執行。」；只執行其他 3 項。結果面板的摘要加上「需手動處理 2」，最下方列出這 2 項「– 需手動處理」，可以各自按「複製 SQL」。清單只有需手動處理的項目時，「執行更新」不能按。
 
 #### 情境：執行更新的確認
 - 前提：收集清單已暫存。
@@ -47,7 +74,7 @@
 #### 情境：SQL Server 執行成功
 - 前提：目標是 SQL Server 連線。
 - 操作：確認後按「執行」。
-- 結果：所有語句在同一個交易中依序執行，全部成功後 commit；結果面板標題為「執行更新結果（<連線>，交易模式）」，摘要「全部成功 N」，每條語句顯示「✓ 成功」與語句的第一行。
+- 結果：所有語句在同一個交易中依序執行，全部成功後 commit；結果面板標題為「執行更新結果（<連線>，交易模式）」，摘要「全部成功 N」，每條語句顯示「✓ 成功」、所屬的項目（例如 `Table dbo.Customer / 欄位 Email`）與語句的第一行。
 
 #### 情境：SQL Server 執行失敗，交易仍可 commit
 - 前提：清單第 2 條語句執行失敗，資料庫沒有把交易標成只能 Rollback（例如找不到語句中的 table）。

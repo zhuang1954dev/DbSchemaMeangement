@@ -9,7 +9,7 @@ namespace DbSchemaManager.Domain.Compare;
 public static class SchemaApplier
 {
     /// <exception cref="ArgumentException">基準與目標的資料庫種類不同。</exception>
-    /// <exception cref="InvalidOperationException">項目是刪除 table、刪除 column，或需手動處理。</exception>
+    /// <exception cref="InvalidOperationException">項目是刪除 table、刪除 column，或型別無法轉換。</exception>
     public static DatabaseSchema Apply(DatabaseSchema baseSchema, DatabaseSchema target, IEnumerable<SchemaDifference> items)
     {
         if (baseSchema.Kind != target.Kind)
@@ -111,7 +111,7 @@ public static class SchemaApplier
         var table = tables[index];
         tables[index] = d.ChildKind switch
         {
-            SchemaChildKind.Column => table with { Columns = SetColumn(baseTable!, table.Columns, d.ChildName!) },
+            SchemaChildKind.Column => table with { Columns = SetColumn(baseTable!, table.Columns, d.ChildName!, d.Part) },
             SchemaChildKind.PrimaryKey => table with { PrimaryKey = d.Kind == DifferenceKind.Removed ? null : baseTable!.PrimaryKey },
             SchemaChildKind.Index => table with { Indexes = Set(table.Indexes, baseTable?.Indexes, d.Kind, d.ChildName!, i => i.Name) },
             SchemaChildKind.ForeignKey => table with { ForeignKeys = Set(table.ForeignKeys, baseTable?.ForeignKeys, d.Kind, d.ChildName!, f => f.Name) },
@@ -123,14 +123,29 @@ public static class SchemaApplier
     }
 
     /// <summary>新增的 column 放在基準中前一個 column 之後；目標沒有那個 column 時往前找，都沒有時放在最前面。</summary>
-    private static List<Column> SetColumn(Table baseTable, IReadOnlyList<Column> current, string name)
+    private static List<Column> SetColumn(Table baseTable, IReadOnlyList<Column> current, string name, ColumnPart? part)
     {
         var columns = current.ToList();
         var column = baseTable.Columns.First(c => c.Name == name);
         var index = columns.FindIndex(c => c.Name == name);
         if (index >= 0)
         {
-            columns[index] = column;
+            columns[index] = part switch
+            {
+                ColumnPart.Identity => columns[index] with { Identity = column.Identity },
+                ColumnPart.Expression => columns[index] with
+                {
+                    Computed = column.Computed, DataType = column.DataType, IsNullable = column.IsNullable,
+                },
+                ColumnPart.Description or ColumnPart.Type => column with
+                {
+                    Identity = columns[index].Identity,
+                    Computed = columns[index].Computed,
+                    DataType = part == ColumnPart.Type ? column.DataType : columns[index].DataType,
+                    IsNullable = part == ColumnPart.Type ? column.IsNullable : columns[index].IsNullable,
+                },
+                _ => column,
+            };
             return columns;
         }
 

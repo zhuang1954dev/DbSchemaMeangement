@@ -38,14 +38,28 @@ public enum DifferenceRestriction
     /// <summary>刪除 table、刪除 column：不產生 SQL（不支援 DROP）。</summary>
     UnsupportedDrop,
 
-    /// <summary>無法自動換算，需手動處理。</summary>
-    ManualHandling,
+    /// <summary>型別無法換算成目標資料庫的型別：不產生 SQL。</summary>
+    NotConvertible,
+}
+
+/// <summary>同一個 column 同時有可以由工具執行與需手動處理的差異時，拆成兩項；這是該項包含的部分。</summary>
+public enum ColumnPart
+{
+    /// <summary>只有描述。</summary>
+    Description,
+
+    /// <summary>型別、大小與 nullable；描述也不同時一併包含。</summary>
+    Type,
+    Identity,
+
+    /// <summary>virtual column 的運算式與型別。</summary>
+    Expression,
 }
 
 /// <summary>
 /// 比對結果的一列。<see cref="ChildKind"/> 為 null 時是物件本身（table 的新增、刪除，或有子項差異而為「修改」）；
 /// 否則是物件底下的一個子項差異。<see cref="BaseText"/>、<see cref="TargetText"/> 是該列在兩邊的內容摘要，
-/// 程式物件的定義則是完整定義文字。
+/// 程式物件的定義則是完整定義文字。<see cref="ManualReason"/> 不為 null 時需手動處理（ADR 0008）：工具產生 SQL，但不執行。
 /// </summary>
 public sealed record SchemaDifference(
     SchemaObjectKind ObjectKind,
@@ -56,4 +70,6 @@ public sealed record SchemaDifference(
     string? BaseText = null,
     string? TargetText = null,
     DifferenceRestriction Restriction = DifferenceRestriction.None,
-    ConstraintKind? ConstraintType = null);
+    ConstraintKind? ConstraintType = null,
+    ColumnPart? Part = null,
+    string? ManualReason = null);

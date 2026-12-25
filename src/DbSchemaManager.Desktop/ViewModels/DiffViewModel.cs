@@ -70,10 +70,13 @@ public sealed partial class DiffViewModel : ObservableObject, IDetailSource
     [ObservableProperty] private KindFilterOption _selectedKind;
     [ObservableProperty] private ObjectFilterOption _selectedObject;
 
-    public int AddedCount => Selection.Count(DifferenceKind.Added);
-    public int RemovedCount => Selection.Count(DifferenceKind.Removed);
-    public int ModifiedCount => Selection.Count(DifferenceKind.Modified);
+    public int AddedCount => CountRows(DifferenceKind.Added);
+    public int RemovedCount => CountRows(DifferenceKind.Removed);
+    public int ModifiedCount => CountRows(DifferenceKind.Modified);
+    public int ManualCount => Selection.ManualCount;
     public int BlockedCount => Selection.BlockedCount;
+
+    private int CountRows(DifferenceKind kind) => ByRow(Selection.Items.Where(i => i.Difference.Kind == kind)).Count;
 
     public int CollectedCount => Selection.Selected.Count;
 
@@ -111,8 +114,20 @@ public sealed partial class DiffViewModel : ObservableObject, IDetailSource
         RefreshStates();
     }
 
-    private List<DiffItem> VisibleItems() =>
-        Selection.Items.Where(new DiffFilter(Search, SelectedKind.Value, SelectedObject.Value).Matches).ToList();
+    // 同一列的其中一項符合就顯示整列
+    private List<DiffItem> VisibleItems()
+    {
+        var filter = new DiffFilter(Search, SelectedKind.Value, SelectedObject.Value);
+        return ByRow(Selection.Items).Where(row => row.Any(filter.Matches)).SelectMany(row => row).ToList();
+    }
+
+    /// <summary>同一個欄位拆成多項差異時合併成一列；其他差異各自一列。</summary>
+    private static List<IReadOnlyList<DiffItem>> ByRow(IEnumerable<DiffItem> items) =>
+        items.GroupBy(i => DiffItem.KeyOf(i.Difference with { Part = null }))
+            .Select(g => (IReadOnlyList<DiffItem>)g.ToList())
+            .ToList();
+
+    public static string HintOf(IReadOnlyList<DiffItem> row) => string.Join('；', row.Select(i => i.Hint));
 
     public void RefreshStates()
     {
@@ -149,13 +164,13 @@ public sealed partial class DiffViewModel : ObservableObject, IDetailSource
 
     public void Select(ObjectRow row)
     {
-        Detail = row.IsLeaf ? ItemDetail(row.Items[0]) : Summary(row);
+        Detail = row.IsLeaf ? ItemDetail(row.Items) : Summary(row);
         Tree.Select(row.Key, Rows);
     }
 
     public void Select(ItemRow row)
     {
-        Detail = ItemDetail(row.Item);
+        Detail = ItemDetail(row.Items);
         Tree.Select(row.Key, Rows);
     }
 
@@ -199,12 +214,12 @@ public sealed partial class DiffViewModel : ObservableObject, IDetailSource
                 // 整個新增或刪除的 table、程式物件：只有一個差異項目，不展開
                 if (objectItems is [{ Difference.ChildKind: null or SchemaChildKind.Definition } single])
                 {
-                    rows.Add(new ObjectRow(objectKey, name, objectKind, null, SingleHint(single), objectItems, this));
+                    rows.Add(new ObjectRow(objectKey, name, objectKind, null, SingleHint(single), 1, objectItems, this));
                     continue;
                 }
 
                 var expanded = Tree.IsExpanded(objectKey);
-                rows.Add(new ObjectRow(objectKey, name, objectKind, expanded, "", objectItems, this));
+                rows.Add(new ObjectRow(objectKey, name, objectKind, expanded, "", ByRow(objectItems).Count, objectItems, this));
                 if (!expanded)
                 {
                     continue;
@@ -218,12 +233,13 @@ public sealed partial class DiffViewModel : ObservableObject, IDetailSource
                         continue;
                     }
 
+                    var categoryRows = ByRow(categoryItems);
                     var categoryKey = $"{objectKey}|{title}";
                     var categoryCollapsed = Tree.IsCollapsed(categoryKey);
-                    rows.Add(new FolderRow(2, categoryKey, title, categoryItems.Count.ToString(), categoryCollapsed, categoryItems, this));
+                    rows.Add(new FolderRow(2, categoryKey, title, categoryRows.Count.ToString(), categoryCollapsed, categoryItems, this));
                     if (!categoryCollapsed)
                     {
-                        rows.AddRange(categoryItems.Select(i => new ItemRow(i, this)));
+                        rows.AddRange(categoryRows.Select(r => new ItemRow(r, this)));
                     }
                 }
             }
@@ -264,28 +280,49 @@ public sealed partial class DiffViewModel : ObservableObject, IDetailSource
         return result;
     }
 
-    private static string Describe(DiffItem item) => item.BlockedReason ?? item.Difference.Kind switch
+    private static string Describe(IReadOnlyList<DiffItem> row)
     {
-        DifferenceKind.Added => "新增：基準有、目標沒有，勾選後會新增到目標。",
-        DifferenceKind.Removed => "刪除：目標有、基準沒有，勾選後會在目標移除。",
-        _ => "修改：兩邊不同，勾選後會把目標修改成基準的樣子。",
-    };
-
-    private DetailViewModel Summary(ObjectRow row) =>
-        new($"Table  {row.Name}",
-            $"修改：table 底下有 {row.Items.Count} 項差異。勾選這個節點會勾選底下全部可勾選的項目。", false)
+        const string Next = "勾選後可在第三步取得 SQL 或操作步驟。";
+        if (ManualTags.Reason(row) is { } reason)
         {
-            Summary = row.Items
-                .Select(i => new SummaryRowViewModel(ChildTypes.Of(i.Difference), i.Difference.ChildName ?? "", KindStyle.Of(i.Difference.Kind), i.Hint))
+            var automatic = row.Where(i => !i.IsManual).Select(i => ItemNames.Of(i.Difference.Part!.Value)).ToList();
+            return automatic.Count == 0
+                ? $"需手動處理：{reason}。工具不會執行，{Next}"
+                : $"部分需手動處理：{string.Join('、', automatic)}由工具執行；{reason}，{Next}";
+        }
+
+        return row[0].BlockedReason ?? row[0].Difference.Kind switch
+        {
+            DifferenceKind.Added => "新增：基準有、目標沒有，勾選後會新增到目標。",
+            DifferenceKind.Removed => "刪除：目標有、基準沒有，勾選後會在目標移除。",
+            _ => "修改：兩邊不同，勾選後會把目標修改成基準的樣子。",
+        };
+    }
+
+    private static DetailViewModel Summary(ObjectRow row)
+    {
+        var rows = ByRow(row.Items);
+        return new($"Table  {row.Name}",
+            $"修改：table 底下有 {rows.Count} 項差異。勾選這個節點會勾選底下全部可勾選的項目。", false)
+        {
+            Summary = rows
+                .Select(r => (r[0].Difference, Hint: HintOf(r)))
+                .Select(r => new SummaryRowViewModel(
+                    ChildTypes.Of(r.Difference), r.Difference.ChildName ?? "", KindStyle.Of(r.Difference.Kind), r.Hint))
                 .ToList(),
         };
+    }
 
-    private DetailViewModel ItemDetail(DiffItem item)
+    private DetailViewModel ItemDetail(IReadOnlyList<DiffItem> row)
     {
-        var d = item.Difference;
+        var item = row[0];
+        var isWarning = item.IsBlocked || row.Any(i => i.IsManual);
+
+        // 拆成兩項的欄位合併顯示全部屬性
+        var d = item.Difference with { Part = row.Count > 1 ? null : item.Difference.Part };
         var name = d.ChildKind is null or SchemaChildKind.Definition ? ObjectNames.WithoutSchema(d.ObjectName) : d.ChildName;
         var title = $"{(d.ChildKind is SchemaChildKind.Definition ? d.ObjectKind.ToString() : ChildTypes.Of(d))}  {name}";
-        var description = Describe(item);
+        var description = Describe(row);
         var side = d.Kind switch
         {
             DifferenceKind.Added => OnlyBase,
@@ -296,11 +333,11 @@ public sealed partial class DiffViewModel : ObservableObject, IDetailSource
         switch (_details.Of(d))
         {
             case DefinitionDetail:
-                return new DetailViewModel(title, description, item.IsBlocked) { Lines = Lines(item) };
+                return new DetailViewModel(title, description, isWarning) { Lines = Lines(item) };
 
             case TableOutlineDetail outline:
                 var inBase = d.Kind == DifferenceKind.Added;
-                return new DetailViewModel(title, description, item.IsBlocked)
+                return new DetailViewModel(title, description, isWarning)
                 {
                     FirstHeader = "欄位",
                     Rows = outline.Columns
@@ -310,7 +347,7 @@ public sealed partial class DiffViewModel : ObservableObject, IDetailSource
                 };
 
             case PropertyDetail properties:
-                return new DetailViewModel(title, description, item.IsBlocked)
+                return new DetailViewModel(title, description, isWarning)
                 {
                     Rows = properties.Rows
                         .Select(r => new DetailRowViewModel(r.Name, r.Base, r.Target, r.IsDifferent ? Different : side))

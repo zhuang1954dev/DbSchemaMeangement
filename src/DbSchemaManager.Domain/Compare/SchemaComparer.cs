@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using DbSchemaManager.Domain.Schema;
 
 namespace DbSchemaManager.Domain.Compare;
@@ -8,8 +9,38 @@ namespace DbSchemaManager.Domain.Compare;
 /// </summary>
 public static class SchemaComparer
 {
-    public static IReadOnlyList<SchemaDifference> Compare(DatabaseSchema baseSchema, DatabaseSchema target) =>
-        new Comparison(baseSchema.Kind != target.Kind).Run(baseSchema, target);
+    /// <param name="output">
+    /// 差異會產生成哪一種資料庫的 SQL，據此標示需手動處理的項目；null 表示直接寫入 YAML，不標示。
+    /// </param>
+    public static IReadOnlyList<SchemaDifference> Compare(
+        DatabaseSchema baseSchema, DatabaseSchema target, DatabaseKind? output = null) =>
+        new Comparison(
+            baseSchema.Kind != target.Kind,
+            output is { } kind ? new ManualRules(kind, baseSchema.Kind != kind) : null).Run(baseSchema, target);
+
+    /// <summary>
+    /// 把收集的差異換成產生 <paramref name="output"/> 語法時的差異，順序不變：需手動處理的項目加上原因，
+    /// 同時有兩種差異的 column 拆成兩項。
+    /// </summary>
+    public static IReadOnlyList<SchemaDifference> ForOutput(
+        IReadOnlyList<SchemaDifference> items, DatabaseSchema baseSchema, DatabaseSchema target, DatabaseKind output)
+    {
+        var all = Compare(baseSchema, target, output).ToLookup(Key);
+        return items
+            .SelectMany(item =>
+            {
+                var found = all[Key(item)]
+                    .Where(d => item.Part is null || d.Part is null || d.Part == item.Part)
+                    .Select(d => item with { Part = d.Part, ManualReason = d.ManualReason })
+                    .ToList();
+                return found.Count == 0 ? [item] : found;
+            })
+            .Distinct()
+            .ToList();
+
+        static object Key(SchemaDifference d) =>
+            (d.ObjectKind, d.ObjectName, d.ChildKind, d.ConstraintType, d.ChildName, d.Kind);
+    }
 
     /// <summary>型別、大小與 nullable 是否相同，不含描述；<paramref name="cross"/> 為兩邊是不同種類的資料庫。</summary>
     public static bool SameDefinition(Column b, Column t, bool cross) => new Comparison(cross).SameDefinition(b, t);
@@ -19,7 +50,7 @@ public static class SchemaComparer
 /// 相同種類的資料庫依 <c>dbType</c> 比對、名稱區分大小寫；不同種類（<paramref name="cross"/>）依通用型別 <c>type</c> 比對，
 /// 名稱不分大小寫，物件以不含 schema 前綴的名稱配對（例如 <c>dbo.Customer</c> 對 <c>public.customer</c>）。
 /// </summary>
-internal sealed class Comparison(bool cross)
+internal sealed class Comparison(bool cross, ManualRules? manual = null)
 {
     private readonly StringComparer _names = SchemaNames.Comparer(cross);
 
@@ -45,7 +76,8 @@ internal sealed class Comparison(bool cross)
     {
         if (t is null)
         {
-            result.Add(new SchemaDifference(SchemaObjectKind.Table, name, null, null, DifferenceKind.Added));
+            result.Add(new SchemaDifference(
+                SchemaObjectKind.Table, name, null, null, DifferenceKind.Added, ManualReason: manual?.AddedTable(b!)));
             return;
         }
 
@@ -78,7 +110,7 @@ internal sealed class Comparison(bool cross)
             if (tc is null)
             {
                 result.Add(Child(table, SchemaChildKind.Column, name, DifferenceKind.Added, Describe(bc!), null,
-                    restriction: ColumnRestriction(bc, null)));
+                    restriction: ColumnRestriction(bc, null), manualReason: manual?.AddedColumn(bc!)));
             }
             else if (bc is null)
             {
@@ -87,13 +119,79 @@ internal sealed class Comparison(bool cross)
             }
             else if (!SameColumn(bc, tc))
             {
-                result.Add(Child(table, SchemaChildKind.Column, name, DifferenceKind.Modified, Describe(bc), Describe(tc),
-                    restriction: ColumnRestriction(bc, tc)));
+                foreach (var (part, reason) in Parts(bc, tc, t))
+                {
+                    result.Add(Child(table, SchemaChildKind.Column, name, DifferenceKind.Modified, Describe(bc), Describe(tc),
+                        restriction: ColumnRestriction(bc, tc), part: part, manualReason: reason));
+                }
             }
         }
     }
 
-    private bool SameColumn(Column b, Column t) => SameDefinition(b, t) && b.Description == t.Description;
+    /// <summary>修改的 column 要列成哪幾項：可以由工具執行的在前，需手動處理的在後。</summary>
+    private IEnumerable<(ColumnPart? Part, string? Reason)> Parts(Column b, Column t, Table target)
+    {
+        if (manual is null || ColumnRestriction(b, t) != DifferenceRestriction.None)
+        {
+            return [(null, null)];
+        }
+
+        var sameDefinition = SameDefinition(b, t);
+        var sameDescription = b.Description == t.Description;
+        if (b.Computed is not null || t.Computed is not null)
+        {
+            if (sameDefinition && SameExpression(b.Computed, t.Computed))
+            {
+                return [(null, null)];
+            }
+
+            var (reason, rebuild) = manual.Expression(b, t);
+            // 刪除並重建欄位時描述會一起消失，不能先由工具更新描述
+            return rebuild || sameDescription
+                ? [(null, reason)]
+                : [(ColumnPart.Description, null), (ColumnPart.Expression, reason)];
+        }
+
+        if (SameIdentity(b.Identity, t.Identity))
+        {
+            return [(null, null)];
+        }
+
+        var identity = manual.Identity(b, t);
+        // IDENTITY 欄位不能是 NULL：要改成可以是 NULL 時，必須先移除 IDENTITY，不能由工具先修改
+        if (sameDefinition && sameDescription
+            || !sameDefinition && (IsUsed(target, t.Name) || t.Identity is not null && b.IsNullable))
+        {
+            return [(null, identity)];
+        }
+
+        return [(sameDefinition ? ColumnPart.Description : ColumnPart.Type, null), (ColumnPart.Identity, identity)];
+    }
+
+    private bool IsUsed(Table table, string column) =>
+        (table.PrimaryKey?.Columns ?? [])
+        .Concat(table.Indexes.SelectMany(i => i.Columns))
+        .Concat(table.ForeignKeys.SelectMany(f => f.Columns))
+        .Concat(table.Constraints.SelectMany(c => c.Columns))
+        .Contains(column, _names)
+        || table.Constraints.Any(c => c.Kind == ConstraintKind.Check && Mentions(c.Expression, column));
+
+    /// <summary>check constraint 只有運算式，沒有欄位清單。</summary>
+    private bool Mentions(string? expression, string column) => expression is not null && Regex.IsMatch(
+        expression, $@"(?<!\w){Regex.Escape(column)}(?!\w)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+
+    private bool SameColumn(Column b, Column t) =>
+        SameDefinition(b, t) && b.Description == t.Description
+        && SameIdentity(b.Identity, t.Identity) && SameComputed(b.Computed, t.Computed);
+
+    private bool SameIdentity(Identity? b, Identity? t) =>
+        cross && b is not null && t is not null ? b.Seed == t.Seed && b.Increment == t.Increment : b == t;
+
+    private bool SameComputed(ComputedColumn? b, ComputedColumn? t) =>
+        SameExpression(b, t) && (cross || b?.IsPersisted == t?.IsPersisted);
+
+    private bool SameExpression(ComputedColumn? b, ComputedColumn? t) =>
+        b is null == t is null && _names.Equals(Normalize(b?.Expression), Normalize(t?.Expression));
 
     public bool SameDefinition(Column b, Column t)
     {
@@ -115,7 +213,7 @@ internal sealed class Comparison(bool cross)
 
     private DifferenceRestriction ColumnRestriction(Column? b, Column? t) =>
         cross && (b?.DataType.Type == GenericType.Other || t?.DataType.Type == GenericType.Other)
-            ? DifferenceRestriction.ManualHandling
+            ? DifferenceRestriction.NotConvertible
             : DifferenceRestriction.None;
 
     private string Describe(Column c)
@@ -125,7 +223,7 @@ internal sealed class Comparison(bool cross)
         var size = type.Length is { } l ? $"({l})"
             : type.Precision is { } p ? (type.Scale is { } s ? $"({p},{s})" : $"({p})")
             : "";
-        return $"{typeName}{size} {(c.IsNullable ? "NULL" : "NOT NULL")}";
+        return $"{typeName}{size} {(c.IsNullable ? "NULL" : "NOT NULL")}{SettingText.Of(c)}";
     }
 
     private void ComparePrimaryKey(string table, Table b, Table t, List<SchemaDifference> result)
@@ -137,18 +235,22 @@ internal sealed class Comparison(bool cross)
 
         if (t.PrimaryKey is null)
         {
-            result.Add(Child(table, SchemaChildKind.PrimaryKey, b.PrimaryKey!.Name, DifferenceKind.Added, Columns(b.PrimaryKey.Columns), null));
+            result.Add(Child(table, SchemaChildKind.PrimaryKey, b.PrimaryKey!.Name, DifferenceKind.Added, Describe(b.PrimaryKey), null,
+                manualReason: manual?.PrimaryKey(b.PrimaryKey, null)));
         }
         else if (b.PrimaryKey is null)
         {
-            result.Add(Child(table, SchemaChildKind.PrimaryKey, t.PrimaryKey.Name, DifferenceKind.Removed, null, Columns(t.PrimaryKey.Columns)));
+            result.Add(Child(table, SchemaChildKind.PrimaryKey, t.PrimaryKey.Name, DifferenceKind.Removed, null, Describe(t.PrimaryKey)));
         }
-        else if (!b.PrimaryKey.Columns.SequenceEqual(t.PrimaryKey.Columns, _names))
+        else if (!b.PrimaryKey.Columns.SequenceEqual(t.PrimaryKey.Columns, _names)
+            || !cross && b.PrimaryKey.IsNonClustered != t.PrimaryKey.IsNonClustered)
         {
             result.Add(Child(table, SchemaChildKind.PrimaryKey, b.PrimaryKey.Name, DifferenceKind.Modified,
-                Columns(b.PrimaryKey.Columns), Columns(t.PrimaryKey.Columns)));
+                Describe(b.PrimaryKey), Describe(t.PrimaryKey), manualReason: manual?.PrimaryKey(b.PrimaryKey, t.PrimaryKey)));
         }
     }
+
+    private string Describe(PrimaryKey k) => Columns(k.Columns) + (k.IsNonClustered ? " NONCLUSTERED" : "");
 
     private void CompareIndexes(string table, Table b, Table t, List<SchemaDifference> result)
     {
@@ -156,20 +258,28 @@ internal sealed class Comparison(bool cross)
         {
             if (ti is null)
             {
-                result.Add(Child(table, SchemaChildKind.Index, name, DifferenceKind.Added, Describe(bi!), null));
+                result.Add(Child(table, SchemaChildKind.Index, name, DifferenceKind.Added, Describe(bi!), null,
+                    manualReason: manual?.Index(bi, null)));
             }
             else if (bi is null)
             {
                 result.Add(Child(table, SchemaChildKind.Index, name, DifferenceKind.Removed, null, Describe(ti)));
             }
-            else if (bi.IsUnique != ti.IsUnique || !bi.Columns.SequenceEqual(ti.Columns, _names))
+            else if (!SameIndex(bi, ti))
             {
-                result.Add(Child(table, SchemaChildKind.Index, name, DifferenceKind.Modified, Describe(bi), Describe(ti)));
+                result.Add(Child(table, SchemaChildKind.Index, name, DifferenceKind.Modified, Describe(bi), Describe(ti),
+                    manualReason: manual?.Index(bi, ti)));
             }
         }
     }
 
-    private string Describe(TableIndex i) => (i.IsUnique ? "UNIQUE " : "") + Columns(i.Columns);
+    private bool SameIndex(TableIndex b, TableIndex t) =>
+        b.IsUnique == t.IsUnique
+        && b.Columns.SequenceEqual(t.Columns, _names)
+        && b.DescendingColumns.SequenceEqual(t.DescendingColumns, _names)
+        && (cross || b.IsClustered == t.IsClustered && Normalize(b.Filter) == Normalize(t.Filter));
+
+    private string Describe(TableIndex i) => SettingText.Of(i);
 
     private void CompareForeignKeys(string table, Table b, Table t, List<SchemaDifference> result)
     {
@@ -177,7 +287,8 @@ internal sealed class Comparison(bool cross)
         {
             if (tf is null)
             {
-                result.Add(Child(table, SchemaChildKind.ForeignKey, name, DifferenceKind.Added, Describe(bf!), null));
+                result.Add(Child(table, SchemaChildKind.ForeignKey, name, DifferenceKind.Added, Describe(bf!), null,
+                    manualReason: manual?.ForeignKey(bf, null)));
             }
             else if (bf is null)
             {
@@ -185,13 +296,15 @@ internal sealed class Comparison(bool cross)
             }
             else if (!_names.Equals(Describe(bf), Describe(tf)))
             {
-                result.Add(Child(table, SchemaChildKind.ForeignKey, name, DifferenceKind.Modified, Describe(bf), Describe(tf)));
+                result.Add(Child(table, SchemaChildKind.ForeignKey, name, DifferenceKind.Modified, Describe(bf), Describe(tf),
+                    manualReason: manual?.ForeignKey(bf, tf)));
             }
         }
     }
 
     private string Describe(ForeignKey f) =>
-        $"{Columns(f.Columns)} → {(cross ? SchemaNames.Unqualified(f.ReferencedTable) : f.ReferencedTable)}{Columns(f.ReferencedColumns)}";
+        $"{Columns(f.Columns)} → {(cross ? SchemaNames.Unqualified(f.ReferencedTable) : f.ReferencedTable)}{Columns(f.ReferencedColumns)}"
+        + SettingText.Of(cross ? f with { OnUpdate = ReferentialAction.NoAction } : f);
 
     private void CompareConstraints(string table, Table b, Table t, List<SchemaDifference> result)
     {
@@ -253,8 +366,10 @@ internal sealed class Comparison(bool cross)
 
     private SchemaDifference Child(
         string table, SchemaChildKind child, string name, DifferenceKind kind, string? b, string? t,
-        ConstraintKind? constraint = null, DifferenceRestriction restriction = DifferenceRestriction.None) =>
-        new(SchemaObjectKind.Table, table, child, name, kind, b, t, restriction, constraint);
+        ConstraintKind? constraint = null, DifferenceRestriction restriction = DifferenceRestriction.None,
+        ColumnPart? part = null, string? manualReason = null) =>
+        new(SchemaObjectKind.Table, table, child, name, kind, b, t, restriction, constraint, part,
+            restriction == DifferenceRestriction.None ? manualReason : null);
 
     private string Columns(IReadOnlyList<string> columns) => "(" + string.Join(", ", columns) + ")";
 

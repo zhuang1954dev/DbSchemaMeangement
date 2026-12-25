@@ -31,29 +31,51 @@ public sealed partial class CollectionSql
 
     public IReadOnlyList<ItemSql> Items { get; }
 
-    public IReadOnlyList<SqlStatement> Statements => Items.SelectMany(i => i.Statements).ToList();
+    /// <summary>由工具執行的項目，依清單順序。</summary>
+    public IReadOnlyList<ItemSql> AutoItems => Items.Where(i => !i.IsManual).ToList();
+
+    /// <summary>需手動處理的項目，依清單順序；不會執行，也不在 <see cref="Statements"/> 與 <see cref="Preview"/>。</summary>
+    public IReadOnlyList<ItemSql> ManualItems => Items.Where(i => i.IsManual).ToList();
+
+    /// <summary>「執行更新」要執行的語句。</summary>
+    public IReadOnlyList<SqlStatement> Statements => AutoItems.SelectMany(i => i.Statements).ToList();
 
     /// <summary>含有不能在交易中執行的語句的項目。</summary>
     public IReadOnlyList<ItemSql> NonTransactionalItems =>
-        Items.Where(i => i.Statements.Any(s => !s.CanRunInTransaction)).ToList();
+        AutoItems.Where(i => i.Statements.Any(s => !s.CanRunInTransaction)).ToList();
 
     /// <summary>還原語句寫成可以用該資料庫的工具執行的文字。</summary>
     public string RestoreText(IEnumerable<string> statements) =>
         _generator.Script(statements.Select(s => new SqlStatement(s)));
 
-    /// <summary>SQL 預覽：每個項目一段，段首以註解寫出項目。</summary>
-    public string Preview => string.Join("\n", Items.Select(Section));
+    /// <summary>由工具執行的項目每個一段，段首以註解寫出項目。</summary>
+    public string Preview => string.Join("\n", AutoItems.Select(Section));
 
     /// <summary>
-    /// <paramref name="single"/> 時集中在一個檔案 <paramref name="fileName"/>；否則一個項目一個檔案，
-    /// 檔名以清單順序為前綴，例如 <c>001_dbo.Customer_Email.sql</c>。
+    /// 由工具執行的項目：<paramref name="single"/> 時集中在一個檔案 <paramref name="fileName"/>；否則一個項目一個檔案，
+    /// 檔名以清單順序為前綴，例如 <c>001_Table_dbo.Customer_Column_Email.sql</c>。
     /// </summary>
-    public IReadOnlyList<SqlFile> Files(bool single, string fileName) => single
-        ? [new SqlFile(fileName, Preview)]
-        : Items.Select((item, i) => new SqlFile($"{i + 1:000}_{Slug(item.Difference)}.sql", Section(item))).ToList();
+    public IReadOnlyList<SqlFile> Files(bool single, string fileName) =>
+        AutoItems.Count == 0 ? []
+        : single ? [new SqlFile(fileName, Preview)]
+        : Numbered(AutoItems);
 
-    private string Section(ItemSql item)
+    /// <summary>需手動處理的項目：一律一個項目一個檔案，從 001 編號。</summary>
+    public IReadOnlyList<SqlFile> ManualFiles => Numbered(ManualItems);
+
+    private List<SqlFile> Numbered(IReadOnlyList<ItemSql> items) =>
+        items.Select((item, i) => new SqlFile($"{i + 1:000}_{Slug(item.Difference)}.sql", Section(item))).ToList();
+
+    /// <summary>一個項目的 SQL；需手動處理的項目第一行寫出原因，接著是註解與可以執行的語句。</summary>
+    public string Section(ItemSql item)
     {
+        if (item.IsManual)
+        {
+            return $"-- 需手動處理：{item.Difference.ManualReason}\n"
+                + string.Concat(item.Comments.Select(c => $"-- {c}\n"))
+                + _generator.Script(item.Statements);
+        }
+
         var sb = new StringBuilder($"-- {Label(item.Difference)}\n");
         if (item.Statements.Count == 0 && item.Note is not null)
         {
@@ -68,9 +90,21 @@ public sealed partial class CollectionSql
     public static string Label(SchemaDifference d) =>
         d.ChildKind is null or SchemaChildKind.Definition ? d.ObjectName : $"{d.ObjectName}.{d.ChildName}";
 
+    /// <summary><c>物件類型_物件[_項目類型_項目[_屬性]]</c>；屬性只用於拆成兩項的 column。</summary>
     private static string Slug(SchemaDifference d)
     {
-        var name = d.ChildKind is null or SchemaChildKind.Definition ? d.ObjectName : $"{d.ObjectName}_{d.ChildName}";
+        var name = $"{d.ObjectKind}_{d.ObjectName}";
+        if (d.ChildKind is { } child and not SchemaChildKind.Definition)
+        {
+            name += $"_{child}_{d.ChildName}";
+        }
+
+        name += d.Part switch
+        {
+            null => "",
+            ColumnPart.Identity => "_IDENTITY",
+            var part => $"_{part}",
+        };
         return Unsafe().Replace(name, "_");
     }
 

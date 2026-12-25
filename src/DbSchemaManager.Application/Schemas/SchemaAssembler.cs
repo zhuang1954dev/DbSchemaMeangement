@@ -29,14 +29,24 @@ public static class SchemaAssembler
         var primaryKey = rows.PrimaryKeys
             .Where(r => r.Table == name)
             .GroupBy(r => r.ConstraintName)
-            .Select(g => new PrimaryKey(g.Key, g.OrderBy(r => r.Ordinal).Select(r => r.Column).ToList()))
+            .Select(g => new PrimaryKey(g.Key, g.OrderBy(r => r.Ordinal).Select(r => r.Column).ToList(), g.First().IsNonClustered))
             .FirstOrDefault();
 
         var indexes = rows.Indexes
             .Where(r => r.Table == name)
             .GroupBy(r => r.IndexName)
             .OrderBy(g => g.Key, StringComparer.Ordinal)
-            .Select(g => new TableIndex(g.Key, g.OrderBy(r => r.Ordinal).Select(r => r.Column).ToList(), g.First().IsUnique))
+            .Select(g =>
+            {
+                var ordered = g.OrderBy(r => r.Ordinal).ToList();
+                return new TableIndex(
+                    g.Key,
+                    ordered.Select(r => r.Column).ToList(),
+                    ordered[0].IsUnique,
+                    ordered.Where(r => r.IsDescending).Select(r => r.Column).ToList(),
+                    ordered[0].IsClustered,
+                    ordered[0].Filter);
+            })
             .ToList();
 
         var foreignKeys = rows.ForeignKeys
@@ -50,7 +60,9 @@ public static class SchemaAssembler
                     g.Key,
                     ordered.Select(r => r.Column).ToList(),
                     ordered[0].ReferencedTable,
-                    ordered.Select(r => r.ReferencedColumn).ToList());
+                    ordered.Select(r => r.ReferencedColumn).ToList(),
+                    ordered[0].OnDelete,
+                    ordered[0].OnUpdate);
             })
             .ToList();
 
@@ -76,7 +88,9 @@ public static class SchemaAssembler
                 c.Name,
                 ColumnTypeMapper.Map(kind, c.DbType, c.Length, c.Precision, c.Scale),
                 c.IsNullable,
-                string.IsNullOrEmpty(c.Description) ? null : c.Description)).ToList(),
+                string.IsNullOrEmpty(c.Description) ? null : c.Description,
+                c.Identity,
+                c.Computed)).ToList(),
             primaryKey,
             indexes,
             foreignKeys,

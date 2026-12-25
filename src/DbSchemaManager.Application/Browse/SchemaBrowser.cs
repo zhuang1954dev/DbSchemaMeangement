@@ -57,17 +57,17 @@ public static class SchemaBrowser
     private static List<BrowseChild> Children(Table table)
     {
         var children = new List<BrowseChild>();
-        children.AddRange(table.Columns.Select(c => Child(BrowseCategory.Columns, "Column", c.Name, SchemaProperties.Of(c))));
+        children.AddRange(table.Columns.Select(c => Child(BrowseCategory.Columns, "Column", c.Name, SchemaProperties.Used(SchemaProperties.Of(c)))));
         if (table.PrimaryKey is { } pk)
         {
-            children.Add(Child(BrowseCategory.Keys, "Key", $"{pk.Name}（Primary Key）", SchemaProperties.Of(pk)));
+            children.Add(Child(BrowseCategory.Keys, "Key", $"{pk.Name}（Primary Key）", SchemaProperties.Used(SchemaProperties.Of(pk))));
         }
 
         children.AddRange(table.ForeignKeys.Select(f =>
-            Child(BrowseCategory.Keys, "Key", $"{f.Name}（Foreign Key）", SchemaProperties.Of(f))));
-        children.AddRange(table.Indexes.Select(i => Child(BrowseCategory.Indexes, "Index", i.Name, SchemaProperties.Of(i))));
+            Child(BrowseCategory.Keys, "Key", $"{f.Name}（Foreign Key）", SchemaProperties.Used(SchemaProperties.Of(f)))));
+        children.AddRange(table.Indexes.Select(i => Child(BrowseCategory.Indexes, "Index", i.Name, SchemaProperties.Used(SchemaProperties.Of(i)))));
         children.AddRange(table.Constraints.Select(c =>
-            Child(BrowseCategory.Constraints, "Constraint", $"{c.Name}（{c.Kind}）", SchemaProperties.Of(c))));
+            Child(BrowseCategory.Constraints, "Constraint", $"{c.Name}（{c.Kind}）", SchemaProperties.Used(SchemaProperties.Of(c)))));
         return children;
     }
 

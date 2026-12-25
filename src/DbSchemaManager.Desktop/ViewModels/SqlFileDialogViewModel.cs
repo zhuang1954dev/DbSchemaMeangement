@@ -21,6 +21,7 @@ public sealed partial class SqlFileDialogViewModel : ObservableObject
         Kinds = kinds.Select(k => DatabaseKindOption.All.First(o => o.Kind == k)).ToList();
         _selectedKind = Kinds.FirstOrDefault(o => o.Kind == preselect) ?? Kinds[0];
         _path = DefaultPath(true);
+        _manualFolder = System.IO.Path.Combine(folder, _baseName + "_manual") + System.IO.Path.DirectorySeparatorChar;
         Update();
     }
 
@@ -42,6 +43,19 @@ public sealed partial class SqlFileDialogViewModel : ObservableObject
 
     public string PathLabel => IsSingle ? "存檔位置" : "存放資料夾";
 
+    /// <summary>需手動處理的項目的存放資料夾；一律一個項目一個檔案。</summary>
+    [ObservableProperty] private string _manualFolder;
+
+    public IReadOnlyList<SqlFile> ManualFiles => Sql.ManualFiles;
+
+    public bool HasManual => ManualFiles.Count > 0;
+
+    public string ManualNotice => $"需手動處理的 {ManualFiles.Count} 個項目會各自存成檔案，不會合併，請自行執行。";
+
+    public string ManualFilesLabel => $"將產生 {ManualFiles.Count} 個檔案";
+
+    public string ManualFileNames => string.Join('\n', ManualFiles.Select(f => f.Name));
+
     public CollectionSql Sql { get; private set; } = null!;
 
     public string Description => $"依清單順序產生 {Sql.Items.Count} 段 SQL。";
@@ -55,7 +69,9 @@ public sealed partial class SqlFileDialogViewModel : ObservableObject
     /// <summary>寫出檔案的資料夾：集中在同一個檔案時為存檔位置的資料夾。</summary>
     public string OutputFolder => IsSingle ? System.IO.Path.GetDirectoryName(Path.Trim()) ?? "" : Path.Trim();
 
-    public bool CanGenerate => Path.Trim().Length > 0 && (!IsSingle || System.IO.Path.GetFileName(Path.Trim()).Length > 0);
+    public bool CanGenerate =>
+        (Files.Count == 0 || Path.Trim().Length > 0 && (!IsSingle || System.IO.Path.GetFileName(Path.Trim()).Length > 0))
+        && (!HasManual || ManualFolder.Trim().Length > 0);
 
     partial void OnSelectedKindChanged(DatabaseKindOption value) => Update();
 
@@ -66,6 +82,8 @@ public sealed partial class SqlFileDialogViewModel : ObservableObject
     }
 
     partial void OnPathChanged(string value) => Update();
+
+    partial void OnManualFolderChanged(string value) => OnPropertyChanged(nameof(CanGenerate));
 
     private string DefaultPath(bool single) => single
         ? System.IO.Path.Combine(_folder, _baseName + ".sql")
@@ -80,6 +98,11 @@ public sealed partial class SqlFileDialogViewModel : ObservableObject
         OnPropertyChanged(nameof(FilesLabel));
         OnPropertyChanged(nameof(Files));
         OnPropertyChanged(nameof(FileNames));
+        OnPropertyChanged(nameof(ManualFiles));
+        OnPropertyChanged(nameof(HasManual));
+        OnPropertyChanged(nameof(ManualNotice));
+        OnPropertyChanged(nameof(ManualFilesLabel));
+        OnPropertyChanged(nameof(ManualFileNames));
         OnPropertyChanged(nameof(CanGenerate));
     }
 }

@@ -16,12 +16,28 @@ internal sealed class ColumnDto
     public bool? Unicode { get; set; }
     public bool Nullable { get; set; }
     public string? Description { get; set; }
+    public IdentityDto? Identity { get; set; }
+    public ComputedDto? Computed { get; set; }
+}
+
+internal sealed class IdentityDto
+{
+    public decimal Seed { get; set; }
+    public decimal Increment { get; set; }
+    public string? Generation { get; set; }
+}
+
+internal sealed class ComputedDto
+{
+    public string Expression { get; set; } = "";
+    public bool? Persisted { get; set; }
 }
 
 internal sealed class PrimaryKeyDto
 {
     public string Name { get; set; } = "";
     public List<string> Columns { get; set; } = [];
+    public bool? NonClustered { get; set; }
 }
 
 internal sealed class IndexDto
@@ -29,6 +45,9 @@ internal sealed class IndexDto
     public string Name { get; set; } = "";
     public List<string> Columns { get; set; } = [];
     public bool Unique { get; set; }
+    public List<string>? Descending { get; set; }
+    public bool? Clustered { get; set; }
+    public string? Filter { get; set; }
 }
 
 internal sealed class ForeignKeyDto
@@ -37,6 +56,8 @@ internal sealed class ForeignKeyDto
     public List<string> Columns { get; set; } = [];
     public string ReferencedTable { get; set; } = "";
     public List<string> ReferencedColumns { get; set; } = [];
+    public string? OnDelete { get; set; }
+    public string? OnUpdate { get; set; }
 }
 
 internal sealed class ConstraintDto

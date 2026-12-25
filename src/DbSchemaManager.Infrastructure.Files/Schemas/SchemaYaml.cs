@@ -26,6 +26,15 @@ internal static class SchemaYaml
         return char.ToLowerInvariant(text[0]) + text[1..];
     }
 
+    /// <summary>預設值不寫進檔案。</summary>
+    private static string? Optional<T>(T value) where T : struct, Enum =>
+        value.Equals(default(T)) ? null : CamelCase(value);
+
+    private static bool? Optional(bool value) => value ? true : null;
+
+    private static T Parse<T>(string? text) where T : struct, Enum =>
+        text is null ? default : Enum.Parse<T>(text, ignoreCase: true);
+
     internal static TableDto ToDto(Table table) => new()
     {
         Name = table.Name,
@@ -40,17 +49,38 @@ internal static class SchemaYaml
             Unicode = c.DataType.Unicode,
             Nullable = c.IsNullable,
             Description = c.Description,
+            Identity = c.Identity is { } i
+                ? new IdentityDto { Seed = i.Seed, Increment = i.Increment, Generation = Optional(i.Generation) }
+                : null,
+            Computed = c.Computed is { } e
+                ? new ComputedDto { Expression = e.Expression, Persisted = Optional(e.IsPersisted) }
+                : null,
         }).ToList(),
         PrimaryKey = table.PrimaryKey is null
             ? null
-            : new PrimaryKeyDto { Name = table.PrimaryKey.Name, Columns = [.. table.PrimaryKey.Columns] },
-        Indexes = table.Indexes.Select(i => new IndexDto { Name = i.Name, Columns = [.. i.Columns], Unique = i.IsUnique }).ToList(),
+            : new PrimaryKeyDto
+            {
+                Name = table.PrimaryKey.Name,
+                Columns = [.. table.PrimaryKey.Columns],
+                NonClustered = Optional(table.PrimaryKey.IsNonClustered),
+            },
+        Indexes = table.Indexes.Select(i => new IndexDto
+        {
+            Name = i.Name,
+            Columns = [.. i.Columns],
+            Unique = i.IsUnique,
+            Descending = i.DescendingColumns.Count == 0 ? null : [.. i.DescendingColumns],
+            Clustered = Optional(i.IsClustered),
+            Filter = i.Filter,
+        }).ToList(),
         ForeignKeys = table.ForeignKeys.Select(f => new ForeignKeyDto
         {
             Name = f.Name,
             Columns = [.. f.Columns],
             ReferencedTable = f.ReferencedTable,
             ReferencedColumns = [.. f.ReferencedColumns],
+            OnDelete = Optional(f.OnDelete),
+            OnUpdate = Optional(f.OnUpdate),
         }).ToList(),
         Constraints = table.Constraints.Select(c => new ConstraintDto
         {
@@ -73,10 +103,17 @@ internal static class SchemaYaml
                 c.Scale,
                 c.Unicode),
             c.Nullable,
-            string.IsNullOrEmpty(c.Description) ? null : c.Description)).ToList(),
-        dto.PrimaryKey is null ? null : new PrimaryKey(dto.PrimaryKey.Name, dto.PrimaryKey.Columns),
-        dto.Indexes.Select(i => new TableIndex(i.Name, i.Columns, i.Unique)).ToList(),
-        dto.ForeignKeys.Select(f => new ForeignKey(f.Name, f.Columns, f.ReferencedTable, f.ReferencedColumns)).ToList(),
+            string.IsNullOrEmpty(c.Description) ? null : c.Description,
+            c.Identity is { } i ? new Identity(i.Seed, i.Increment, Parse<IdentityGeneration>(i.Generation)) : null,
+            c.Computed is { } e ? new ComputedColumn(e.Expression, e.Persisted ?? false) : null)).ToList(),
+        dto.PrimaryKey is null
+            ? null
+            : new PrimaryKey(dto.PrimaryKey.Name, dto.PrimaryKey.Columns, dto.PrimaryKey.NonClustered ?? false),
+        dto.Indexes.Select(i => new TableIndex(
+            i.Name, i.Columns, i.Unique, i.Descending, i.Clustered ?? false, i.Filter)).ToList(),
+        dto.ForeignKeys.Select(f => new ForeignKey(
+            f.Name, f.Columns, f.ReferencedTable, f.ReferencedColumns,
+            Parse<ReferentialAction>(f.OnDelete), Parse<ReferentialAction>(f.OnUpdate))).ToList(),
         dto.Constraints.Select(c => new TableConstraint(
             c.Name,
             Enum.Parse<ConstraintKind>(c.Kind, ignoreCase: true),

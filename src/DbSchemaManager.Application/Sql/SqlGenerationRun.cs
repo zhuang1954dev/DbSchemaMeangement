@@ -14,13 +14,15 @@ public abstract class SqlGenerationRun(
 {
     private readonly SchemaLookup _lookup = new(baseSchema.Kind != kind);
     private readonly List<string> _warnings = [];
+    private readonly List<string> _comments = [];
+    private readonly IReadOnlyList<SchemaDifference> _items = SchemaComparer.ForOutput(items, baseSchema, targetSchema, kind);
 
     /// <summary>基準的資料庫種類和輸出語法不同，型別需要換算。</summary>
     protected bool Cross { get; } = baseSchema.Kind != kind;
 
     protected StringComparer Names => _lookup.Names;
 
-    public IReadOnlyList<ItemSql> Generate() => items.Select(One).ToList();
+    public IReadOnlyList<ItemSql> Generate() => _items.Select(One).ToList();
 
     /// <summary>table 名稱在語句中的寫法。</summary>
     protected abstract string TableName(string name);
@@ -31,6 +33,9 @@ public abstract class SqlGenerationRun(
 
     /// <param name="old">目標目前的欄位；目標沒有這個 table 或欄位時為 null。</param>
     protected abstract IReadOnlyList<SqlStatement> ModifyColumn(Table source, Column column, Column? old, string table);
+
+    /// <summary>需手動處理的 column 修改：回傳可以直接執行的語句，其餘以 <see cref="Comment"/> 寫成註解。</summary>
+    protected abstract IReadOnlyList<SqlStatement> ManualColumn(ManualColumnChange change);
 
     protected abstract SqlStatement AddPrimaryKey(PrimaryKey key, string table);
 
@@ -59,6 +64,40 @@ public abstract class SqlGenerationRun(
     /// <summary>加到目前項目的警告。</summary>
     protected void Warn(string warning) => _warnings.Add(warning);
 
+    /// <summary>加到目前項目的註解；有多行時每一行各自成為一行註解。</summary>
+    protected void Comment(string text) => _comments.AddRange(text.ReplaceLineEndings("\n").Split('\n'));
+
+    /// <summary>要刪除並重建的 column：語句都寫成註解，由使用者確認後取消註解再執行（ADR 0001、0008）。</summary>
+    protected void CommentRebuild(ManualColumnChange change, IReadOnlyList<string> statements)
+    {
+        var users = UsersOf(change.Target, change.Old.Name);
+        if (users.Count > 0)
+        {
+            Comment($"以下項目使用這個欄位，要先移除，重建欄位後再加回來：{string.Join("、", users)}");
+        }
+
+        if (change.Column.Computed is null && !change.Column.IsNullable)
+        {
+            Comment("新欄位是 NOT NULL，table 已有資料時要先建立成 NULL，填入資料後再改成 NOT NULL");
+        }
+
+        Comment($"確認後取消以下 {statements.Sum(s => s.ReplaceLineEndings("\n").Split('\n').Length)} 行的註解再執行");
+        foreach (var statement in statements)
+        {
+            Comment(statement);
+        }
+    }
+
+    private List<string> UsersOf(Table table, string column)
+    {
+        bool Uses(IEnumerable<string> columns) => columns.Contains(column, Names);
+        return (table.PrimaryKey is { } pk && Uses(pk.Columns) ? [pk.Name] : Enumerable.Empty<string>())
+            .Concat(table.ForeignKeys.Where(f => Uses(f.Columns)).Select(f => f.Name))
+            .Concat(table.Indexes.Where(i => Uses(i.Columns)).Select(i => i.Name))
+            .Concat(table.Constraints.Where(c => Uses(c.Columns) && (kind != DatabaseKind.Oracle || c.Kind != ConstraintKind.Default)).Select(c => c.Name))
+            .ToList();
+    }
+
     protected TableConstraint? FindConstraint(Table table, SchemaDifference d) => _lookup.FindConstraint(table, d);
 
     /// <summary><paramref name="table"/> 中 <paramref name="column"/> 的 default constraint。</summary>
@@ -80,13 +119,14 @@ public abstract class SqlGenerationRun(
         }
 
         _warnings.Clear();
+        _comments.Clear();
         if (IsAddedDefault(d) && DefaultMergedIntoColumn(d) is { } column)
         {
             return new ItemSql(d, [], [], $"已併入新增欄位 {column} 的語句");
         }
 
         var statements = d.ObjectKind == SchemaObjectKind.Table ? TableSql(d) : ProgramSql(d);
-        return new ItemSql(d, statements, _warnings.ToList());
+        return new ItemSql(d, statements, _warnings.ToList(), Comments: _comments.ToList());
     }
 
     private IReadOnlyList<SqlStatement> TableSql(SchemaDifference d)
@@ -124,9 +164,15 @@ public abstract class SqlGenerationRun(
     private IReadOnlyList<SqlStatement> ColumnSql(SchemaDifference d, Table b, Table? t, string table)
     {
         var column = b.Columns.First(c => Names.Equals(c.Name, d.ChildName));
-        return d.Kind == DifferenceKind.Added
-            ? AddColumn(b, column, CollectedDefault(d.ObjectName, column.Name), table)
-            : ModifyColumn(b, column, t?.Columns.FirstOrDefault(c => Names.Equals(c.Name, column.Name)), table);
+        if (d.Kind == DifferenceKind.Added)
+        {
+            return AddColumn(b, column, CollectedDefault(d.ObjectName, column.Name), table);
+        }
+
+        var old = t?.Columns.FirstOrDefault(c => Names.Equals(c.Name, column.Name));
+        return d.ManualReason is not null
+            ? ManualColumn(new ManualColumnChange(b, column, t!, old!, table, d.Part))
+            : ModifyColumn(b, column, old, table);
     }
 
     /// <summary>新增只建立基準的；刪除只移除目標的；修改先移除目標的再建立基準的。</summary>
@@ -141,7 +187,7 @@ public abstract class SqlGenerationRun(
     private TableConstraint? CollectedDefault(string tableName, string column)
     {
         var b = _lookup.FindTable(baseSchema, tableName);
-        return items
+        return _items
             .Where(i => IsAddedDefault(i) && Names.Equals(i.ObjectName, tableName))
             .Select(i => b is null ? null : FindConstraint(b, i))
             .FirstOrDefault(c => c is not null && IsOnlyColumn(c, column));
@@ -157,7 +203,7 @@ public abstract class SqlGenerationRun(
         }
 
         var column = constraint.Columns[0];
-        var added = items.Any(i => i is { ObjectKind: SchemaObjectKind.Table, ChildKind: SchemaChildKind.Column, Kind: DifferenceKind.Added }
+        var added = _items.Any(i => i is { ObjectKind: SchemaObjectKind.Table, ChildKind: SchemaChildKind.Column, Kind: DifferenceKind.Added }
             && Names.Equals(i.ObjectName, d.ObjectName) && Names.Equals(i.ChildName, column));
         return added ? column : null;
     }
@@ -173,3 +219,8 @@ public abstract class SqlGenerationRun(
     private bool IsOnlyColumn(TableConstraint constraint, string column) =>
         constraint.Columns.Count == 1 && Names.Equals(constraint.Columns[0], column);
 }
+
+/// <summary>需手動處理的 column 修改；<paramref name="Part"/> 為 null 時包含整個 column 的差異。</summary>
+/// <param name="TableSql">table 名稱在語句中的寫法。</param>
+public sealed record ManualColumnChange(
+    Table Source, Column Column, Table Target, Column Old, string TableSql, ColumnPart? Part);

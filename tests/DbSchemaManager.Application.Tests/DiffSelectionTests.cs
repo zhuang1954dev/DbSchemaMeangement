@@ -17,7 +17,7 @@ public class DiffSelectionTests
         new SchemaDifference(SchemaObjectKind.Table, "dbo.Gone", null, null, DifferenceKind.Removed, Restriction: DifferenceRestriction.UnsupportedDrop),
         new SchemaDifference(SchemaObjectKind.Table, "dbo.New", null, null, DifferenceKind.Added),
         new SchemaDifference(SchemaObjectKind.View, "dbo.v", SchemaChildKind.Definition, null, DifferenceKind.Modified, "A\nB", "A\nC"),
-        Column("dbo.Odd", "Area", DifferenceKind.Added, DifferenceRestriction.ManualHandling),
+        Column("dbo.Odd", "Area", DifferenceKind.Added, DifferenceRestriction.NotConvertible),
     ]);
 
     private static DiffItem Item(DiffSelection s, string label) => s.Items.Single(i => i.Label == label);
@@ -59,7 +59,7 @@ public class DiffSelectionTests
 
         s.Set(odd, true);
 
-        Assert.Equal("需手動處理", odd.BlockedTag);
+        Assert.Equal("無法轉換", odd.BlockedTag);
         Assert.False(odd.IsSelected);
         Assert.Empty(s.Selected);
         Assert.Equal(3, s.BlockedCount);
