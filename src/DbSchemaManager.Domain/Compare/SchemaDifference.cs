@@ -2,19 +2,22 @@ using DbSchemaManager.Domain.Schema;
 
 namespace DbSchemaManager.Domain.Compare;
 
+/// <summary>依使用關係排列：前面的類型會被後面的使用；差異清單與「全選」都依這個順序。</summary>
 public enum SchemaObjectKind
 {
+    Sequence,
     Table,
     View,
     Procedure,
     Function,
+    Package,
     Trigger,
     Type,
 }
 
 public enum SchemaChildKind
 {
-    /// <summary>view、stored procedure、function、trigger、type 的定義文字。</summary>
+    /// <summary>table 以外的物件的定義文字。</summary>
     Definition,
     Column,
     Index,

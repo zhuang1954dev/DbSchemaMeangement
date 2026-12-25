@@ -113,6 +113,8 @@ public sealed class YamlApplyService(ISchemaFolderStore folders, IGitService git
         SchemaObjectKind.Procedure => schema.Procedures.Any(o => o.Name == name),
         SchemaObjectKind.Function => schema.Functions.Any(o => o.Name == name),
         SchemaObjectKind.Trigger => schema.Triggers.Any(o => o.Name == name),
+        SchemaObjectKind.Package => schema.Packages.Any(o => o.Name == name),
+        SchemaObjectKind.Sequence => schema.Sequences.Any(o => o.Name == name),
         _ => schema.Types.Any(o => o.Name == name),
     };
 }

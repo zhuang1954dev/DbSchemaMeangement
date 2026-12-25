@@ -43,10 +43,12 @@ public static class SchemaBrowser
     /// <summary>依物件類型列出 schema 的所有物件。</summary>
     public static IReadOnlyList<BrowseObject> Objects(DatabaseSchema schema) =>
     [
+        .. schema.Sequences.Select(s => Program(SchemaObjectKind.Sequence, s.Name, s.Definition)),
         .. schema.Tables.Select(t => new BrowseObject(SchemaObjectKind.Table, t.Name, t, null, Children(t))),
         .. schema.Views.Select(v => Program(SchemaObjectKind.View, v.Name, v.Definition)),
         .. schema.Procedures.Select(p => Program(SchemaObjectKind.Procedure, p.Name, p.Definition)),
         .. schema.Functions.Select(f => Program(SchemaObjectKind.Function, f.Name, f.Definition)),
+        .. schema.Packages.Select(p => Program(SchemaObjectKind.Package, p.Name, p.Definition)),
         .. schema.Triggers.Select(t => Program(SchemaObjectKind.Trigger, t.Name, t.Definition)),
         .. schema.Types.Select(t => Program(SchemaObjectKind.Type, t.Name, t.Definition)),
     ];

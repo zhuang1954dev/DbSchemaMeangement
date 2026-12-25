@@ -41,6 +41,8 @@ public static class CaseConflicts
             Functions = Remaining(schema.Functions, SchemaObjectKind.Function, o => o.Name),
             Triggers = Remaining(schema.Triggers, SchemaObjectKind.Trigger, o => o.Name),
             Types = Remaining(schema.Types, SchemaObjectKind.Type, o => o.Name),
+            Packages = Remaining(schema.Packages, SchemaObjectKind.Package, o => o.Name),
+            Sequences = Remaining(schema.Sequences, SchemaObjectKind.Sequence, o => o.Name),
         };
 
         List<T> Remaining<T>(IReadOnlyList<T> items, SchemaObjectKind kind, Func<T, string> name) =>
@@ -54,6 +56,8 @@ public static class CaseConflicts
         SchemaObjectKind.Procedure => schema.Procedures.Select(o => o.Name),
         SchemaObjectKind.Function => schema.Functions.Select(o => o.Name),
         SchemaObjectKind.Trigger => schema.Triggers.Select(o => o.Name),
+        SchemaObjectKind.Package => schema.Packages.Select(o => o.Name),
+        SchemaObjectKind.Sequence => schema.Sequences.Select(o => o.Name),
         _ => schema.Types.Select(o => o.Name),
     };
 }

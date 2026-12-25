@@ -65,7 +65,11 @@ public sealed partial class OracleSchemaReader : ISchemaReader
             Procedures = Definitions(source, "PROCEDURE"),
             Functions = Definitions(source, "FUNCTION"),
             Triggers = Definitions(source, "TRIGGER"),
-            Types = TypeDefinitions(source),
+            Types = DefinitionsWithBody(source, "TYPE"),
+            Packages = DefinitionsWithBody(source, "PACKAGE"),
+            Sequences = await QueryAsync(oracle, SequencesSql, r => new DefinitionRow(r.GetString(0), SequenceDefinition(
+                r.GetString(0), r.GetString(1), r.GetString(2), r.GetString(3),
+                Convert.ToInt64(r.GetValue(4)), r.GetString(5) == "Y", r.GetString(6) == "Y")), cancellationToken),
         };
 
         return SchemaAssembler.Build(Kind, rows);
@@ -109,19 +113,28 @@ public sealed partial class OracleSchemaReader : ISchemaReader
             .Select(g => new DefinitionRow(g.Key, "CREATE OR REPLACE " + Join(g.Select(s => s.Text))))
             .ToList();
 
-    /// <summary>type 的定義為 TYPE（規格）加上 TYPE BODY（有的話），以 <c>/</c> 分隔。</summary>
-    private static List<DefinitionRow> TypeDefinitions(IReadOnlyList<(string Name, string Type, string Text)> source) =>
-        source.Where(s => s.Type == "TYPE")
+    /// <summary>type、package 的定義為規格加上 body（有的話），以 <c>/</c> 分隔。</summary>
+    private static List<DefinitionRow> DefinitionsWithBody(
+        IReadOnlyList<(string Name, string Type, string Text)> source, string type) =>
+        source.Where(s => s.Type == type)
             .GroupBy(s => s.Name)
             .Select(g =>
             {
                 var text = "CREATE OR REPLACE " + Join(g.Select(s => s.Text));
-                var body = source.Where(s => s.Type == "TYPE BODY" && s.Name == g.Key).Select(s => s.Text).ToList();
+                var body = source.Where(s => s.Type == type + " BODY" && s.Name == g.Key).Select(s => s.Text).ToList();
                 return new DefinitionRow(
                     g.Key,
                     body.Count == 0 ? text : text + "\n/\nCREATE OR REPLACE " + Join(body));
             })
             .ToList();
+
+    /// <summary>
+    /// 不寫 <c>START WITH</c>：目前號碼不是結構，建立時從最小值開始（遞減的從最大值開始）。
+    /// </summary>
+    internal static string SequenceDefinition(
+        string name, string min, string max, string increment, long cache, bool cycle, bool order) =>
+        $"CREATE SEQUENCE \"{name}\" MINVALUE {min} MAXVALUE {max} INCREMENT BY {increment} " +
+        $"{(cache == 0 ? "NOCACHE" : $"CACHE {cache}")} {(cycle ? "CYCLE" : "NOCYCLE")} {(order ? "ORDER" : "NOORDER")}";
 
     private static string Join(IEnumerable<string> lines)
     {
@@ -243,10 +256,19 @@ public sealed partial class OracleSchemaReader : ISchemaReader
 
     private const string ViewsSql = "SELECT view_name, text FROM user_views";
 
+    // 排除 Oracle 為 IDENTITY 欄位自動建立的 sequence（ISEQ$$_…，generated 為 Y）；最大值超過 long，以文字讀取
+    private const string SequencesSql = """
+        SELECT s.sequence_name, TO_CHAR(s.min_value, 'TM9'), TO_CHAR(s.max_value, 'TM9'), TO_CHAR(s.increment_by, 'TM9'),
+               s.cache_size, s.cycle_flag, s.order_flag
+        FROM user_sequences s
+        JOIN user_objects o ON o.object_name = s.sequence_name AND o.object_type = 'SEQUENCE'
+        WHERE o.generated = 'N'
+        """;
+
     private const string SourceSql = """
         SELECT name, type, text
         FROM user_source
-        WHERE type IN ('PROCEDURE', 'FUNCTION', 'TRIGGER', 'TYPE', 'TYPE BODY')
+        WHERE type IN ('PROCEDURE', 'FUNCTION', 'TRIGGER', 'TYPE', 'TYPE BODY', 'PACKAGE', 'PACKAGE BODY')
           AND name NOT LIKE 'BIN$%'
         ORDER BY name, type, line
         """;

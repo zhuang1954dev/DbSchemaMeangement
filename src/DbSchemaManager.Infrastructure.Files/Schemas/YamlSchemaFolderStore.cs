@@ -15,6 +15,8 @@ public sealed class YamlSchemaFolderStore : ISchemaFolderStore
     private const string FunctionsDir = "functions";
     private const string TriggersDir = "triggers";
     private const string TypesDir = "types";
+    private const string PackagesDir = "packages";
+    private const string SequencesDir = "sequences";
 
     public void Write(string folder, DatabaseSchema schema)
     {
@@ -32,6 +34,8 @@ public sealed class YamlSchemaFolderStore : ISchemaFolderStore
         WriteObjects(folder, FunctionsDir, schema.Functions.Select(o => (o.Name, (object)SchemaYaml.ToDto(o.Name, o.Definition))));
         WriteObjects(folder, TriggersDir, schema.Triggers.Select(o => (o.Name, (object)SchemaYaml.ToDto(o.Name, o.Definition))));
         WriteObjects(folder, TypesDir, schema.Types.Select(o => (o.Name, (object)SchemaYaml.ToDto(o.Name, o.Definition))));
+        WriteObjects(folder, PackagesDir, schema.Packages.Select(o => (o.Name, (object)SchemaYaml.ToDto(o.Name, o.Definition))));
+        WriteObjects(folder, SequencesDir, schema.Sequences.Select(o => (o.Name, (object)SchemaYaml.ToDto(o.Name, o.Definition))));
     }
 
     public DatabaseSchema? Read(string folder)
@@ -52,7 +56,9 @@ public sealed class YamlSchemaFolderStore : ISchemaFolderStore
             Procedures: ReadObjects<DefinitionDto>(folder, ProceduresDir).Select(d => new StoredProcedure(d.Name, d.Definition)).ToList(),
             Functions: ReadObjects<DefinitionDto>(folder, FunctionsDir).Select(d => new Function(d.Name, d.Definition)).ToList(),
             Triggers: ReadObjects<DefinitionDto>(folder, TriggersDir).Select(d => new Trigger(d.Name, d.Definition)).ToList(),
-            Types: ReadObjects<DefinitionDto>(folder, TypesDir).Select(d => new UserType(d.Name, d.Definition)).ToList());
+            Types: ReadObjects<DefinitionDto>(folder, TypesDir).Select(d => new UserType(d.Name, d.Definition)).ToList(),
+            Packages: ReadObjects<DefinitionDto>(folder, PackagesDir).Select(d => new Package(d.Name, d.Definition)).ToList(),
+            Sequences: ReadObjects<DefinitionDto>(folder, SequencesDir).Select(d => new Sequence(d.Name, d.Definition)).ToList());
     }
 
     public string RelativePath(SchemaObjectKind kind, string name)
@@ -64,6 +70,8 @@ public sealed class YamlSchemaFolderStore : ISchemaFolderStore
             SchemaObjectKind.Procedure => ProceduresDir,
             SchemaObjectKind.Function => FunctionsDir,
             SchemaObjectKind.Trigger => TriggersDir,
+            SchemaObjectKind.Package => PackagesDir,
+            SchemaObjectKind.Sequence => SequencesDir,
             _ => TypesDir,
         };
         return $"{dir}/{EncodeFileName(name)}.yaml";
