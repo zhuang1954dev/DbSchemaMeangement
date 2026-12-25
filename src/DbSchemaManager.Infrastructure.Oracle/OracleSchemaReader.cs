@@ -1,4 +1,5 @@
 using System.Data.Common;
+using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
 using DbSchemaManager.Application.Schemas;
@@ -28,24 +29,37 @@ public sealed partial class OracleSchemaReader : ISchemaReader
             r.GetString(0), r.GetString(1), ConstraintKind.Check, null, r.GetString(2).Trim()), cancellationToken);
         var defaults = await QueryAsync(oracle, DefaultsSql, r => new ExpressionConstraintRow(
             r.GetString(0), r.GetString(1), ConstraintKind.Default, r.GetString(1), r.GetString(2).Trim()), cancellationToken);
+        var virtuals = await QueryAsync(oracle, VirtualColumnsSql, r => (
+            Table: r.GetString(0), Column: r.GetString(1), Computed: new ComputedColumn(r.GetString(2).Trim())), cancellationToken);
+        var computed = virtuals.ToDictionary(v => (v.Table, v.Column), v => v.Computed);
+        var identities = HasIdentity(oracle)
+            ? (await QueryAsync(oracle, IdentitiesSql, r => (
+                Table: r.GetString(0), Column: r.GetString(1),
+                Identity: ParseIdentity(r.GetString(2), r.GetString(3), r.GetString(4))), cancellationToken))
+                .ToDictionary(i => (i.Table, i.Column), i => i.Identity)
+            : [];
         var source = await QueryAsync(oracle, SourceSql, r => (Name: r.GetString(0), Type: r.GetString(1), Text: r.GetString(2)), cancellationToken);
 
         var rows = new SchemaRows
         {
             Columns = await QueryAsync(oracle, ColumnsSql, r => new ColumnRow(
                 r.GetString(0), r.GetString(1), Convert.ToInt32(r.GetValue(2)), r.GetString(3),
-                Int(r, 4), Int(r, 5), Int(r, 6), r.GetString(7) == "Y", r.IsDBNull(8) ? null : r.GetString(8)), cancellationToken),
+                Int(r, 4), Int(r, 5), Int(r, 6), r.GetString(7) == "Y", r.IsDBNull(8) ? null : r.GetString(8),
+                identities.GetValueOrDefault((r.GetString(0), r.GetString(1))),
+                computed.GetValueOrDefault((r.GetString(0), r.GetString(1)))), cancellationToken),
             PrimaryKeys = await QueryAsync(oracle, KeyColumnsSql("P"), KeyColumn, cancellationToken),
             UniqueConstraints = await QueryAsync(oracle, KeyColumnsSql("U"), KeyColumn, cancellationToken),
             Indexes = await QueryAsync(oracle, IndexesSql, r => new IndexColumnRow(
                 r.GetString(0), r.GetString(1), r.GetString(2) == "UNIQUE",
-                Convert.ToInt32(r.GetValue(3)), r.GetString(4)), cancellationToken),
+                Convert.ToInt32(r.GetValue(3)), IndexColumn(r.GetString(4), r.IsDBNull(6) ? null : r.GetString(6)),
+                r.GetString(5) == "DESC"), cancellationToken),
             ForeignKeys = await QueryAsync(oracle, ForeignKeysSql, r => new ForeignKeyColumnRow(
                 r.GetString(0), r.GetString(1), Convert.ToInt32(r.GetValue(2)), r.GetString(3),
-                r.GetString(4), r.GetString(5)), cancellationToken),
-            // DEFAULT NULL（例如還原時移除 default）等同沒有 default
+                r.GetString(4), r.GetString(5), DeleteRule(r.GetString(6))), cancellationToken),
+            // DEFAULT NULL（例如還原時移除 default）等同沒有 default；IDENTITY 欄位的 default 是 Oracle 自動產生的 sequence
             ExpressionConstraints = checks.Where(c => !NotNullCheck().IsMatch(c.Expression))
-                .Concat(defaults.Where(d => !d.Expression.Equals("NULL", StringComparison.OrdinalIgnoreCase))).ToList(),
+                .Concat(defaults.Where(d => !d.Expression.Equals("NULL", StringComparison.OrdinalIgnoreCase)
+                    && !identities.ContainsKey((d.Table, d.Column!)))).ToList(),
             Views = (await QueryAsync(oracle, ViewsSql, r => new DefinitionRow(
                 r.GetString(0), $"CREATE OR REPLACE VIEW {r.GetString(0)} AS\n{r.GetString(1).Trim()}"), cancellationToken)),
             Procedures = Definitions(source, "PROCEDURE"),
@@ -56,6 +70,36 @@ public sealed partial class OracleSchemaReader : ISchemaReader
 
         return SchemaAssembler.Build(Kind, rows);
     }
+
+    /// <summary>Oracle 12c 開始才有 IDENTITY；之前的版本沒有 USER_TAB_IDENTITY_COLS。</summary>
+    private static bool HasIdentity(OracleConnection oracle) =>
+        !int.TryParse(oracle.ServerVersion.Split('.')[0], out var major) || major >= 12;
+
+    /// <param name="options">例如 <c>START WITH: 1, INCREMENT BY: 1, MAX_VALUE: …</c>。</param>
+    internal static Identity ParseIdentity(string generationType, string defaultOnNull, string options)
+    {
+        var generation = generationType == "ALWAYS" ? IdentityGeneration.Always
+            : defaultOnNull == "YES" ? IdentityGeneration.ByDefaultOnNull
+            : IdentityGeneration.ByDefault;
+        return new Identity(
+            Number(IdentityStart().Match(options)), Number(IdentityIncrement().Match(options)), generation);
+
+        static decimal Number(Match m) => decimal.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture);
+    }
+
+    /// <summary>
+    /// DESC 的欄位在 USER_IND_COLUMNS 是內部名稱（<c>SYS_NC00004$</c>），原本的欄位名稱在
+    /// USER_IND_EXPRESSIONS（<c>"D"</c>）；其他運算式（例如 <c>UPPER("N")</c>）沒有對應的欄位，維持內部名稱。
+    /// </summary>
+    internal static string IndexColumn(string name, string? expression) =>
+        expression is not null && QuotedName().Match(expression) is { Success: true } m ? m.Groups[1].Value : name;
+
+    private static ReferentialAction DeleteRule(string rule) => rule switch
+    {
+        "CASCADE" => ReferentialAction.Cascade,
+        "SET NULL" => ReferentialAction.SetNull,
+        _ => ReferentialAction.NoAction,
+    };
 
     /// <summary>USER_SOURCE 的每一行已含換行；合併後去掉結尾空白。</summary>
     private static List<DefinitionRow> Definitions(
@@ -115,6 +159,15 @@ public sealed partial class OracleSchemaReader : ISchemaReader
     [GeneratedRegex(@"^\s*""[^""]+""\s+IS\s+NOT\s+NULL\s*$", RegexOptions.IgnoreCase)]
     private static partial Regex NotNullCheck();
 
+    [GeneratedRegex(@"START WITH: (-?\d+)")]
+    private static partial Regex IdentityStart();
+
+    [GeneratedRegex(@"INCREMENT BY: (-?\d+)")]
+    private static partial Regex IdentityIncrement();
+
+    [GeneratedRegex(@"^\s*""([^""]+)""\s*$")]
+    private static partial Regex QuotedName();
+
     // 字元型別的長度取字元數（char_length）；其餘型別取 data_length
     private const string ColumnsSql = """
         SELECT c.table_name, c.column_name, c.column_id, c.data_type,
@@ -135,9 +188,10 @@ public sealed partial class OracleSchemaReader : ISchemaReader
 
     // 排除主鍵與 unique constraint 自動建立的索引，以及 LOB 索引
     private const string IndexesSql = """
-        SELECT i.table_name, i.index_name, i.uniqueness, ic.column_position, ic.column_name
+        SELECT i.table_name, i.index_name, i.uniqueness, ic.column_position, ic.column_name, ic.descend, ie.column_expression
         FROM user_indexes i
         JOIN user_ind_columns ic ON ic.index_name = i.index_name
+        LEFT JOIN user_ind_expressions ie ON ie.index_name = ic.index_name AND ie.column_position = ic.column_position
         WHERE i.index_type <> 'LOB' AND i.table_name NOT LIKE 'BIN$%'
           AND i.index_name NOT IN (
               SELECT c.index_name FROM user_constraints c
@@ -148,7 +202,7 @@ public sealed partial class OracleSchemaReader : ISchemaReader
     private const string ForeignKeysSql = """
         SELECT c.table_name, c.constraint_name, cc.position, cc.column_name,
                CASE WHEN rc.owner = USER THEN rc.table_name ELSE rc.owner || '.' || rc.table_name END,
-               rcc.column_name
+               rcc.column_name, c.delete_rule
         FROM user_constraints c
         JOIN user_cons_columns cc ON cc.constraint_name = c.constraint_name
         JOIN all_constraints rc ON rc.owner = c.r_owner AND rc.constraint_name = c.r_constraint_name
@@ -165,9 +219,26 @@ public sealed partial class OracleSchemaReader : ISchemaReader
 
     private const string DefaultsSql = """
         SELECT c.table_name, c.column_name, c.data_default
-        FROM user_tab_columns c
+        FROM user_tab_cols c
         JOIN user_tables t ON t.table_name = c.table_name
-        WHERE c.data_default IS NOT NULL AND c.table_name NOT LIKE 'BIN$%'
+        WHERE c.data_default IS NOT NULL AND c.hidden_column = 'NO' AND c.virtual_column = 'NO'
+          AND c.table_name NOT LIKE 'BIN$%'
+        """;
+
+    // virtual column 的運算式記錄在 data_default
+    private const string VirtualColumnsSql = """
+        SELECT c.table_name, c.column_name, c.data_default
+        FROM user_tab_cols c
+        JOIN user_tables t ON t.table_name = c.table_name
+        WHERE c.data_default IS NOT NULL AND c.hidden_column = 'NO' AND c.virtual_column = 'YES'
+          AND c.table_name NOT LIKE 'BIN$%'
+        """;
+
+    private const string IdentitiesSql = """
+        SELECT i.table_name, i.column_name, i.generation_type, c.default_on_null, i.identity_options
+        FROM user_tab_identity_cols i
+        JOIN user_tab_cols c ON c.table_name = i.table_name AND c.column_name = i.column_name
+        WHERE i.table_name NOT LIKE 'BIN$%'
         """;
 
     private const string ViewsSql = "SELECT view_name, text FROM user_views";

@@ -204,6 +204,48 @@ public sealed class YamlSchemaFolderStoreTests : IDisposable
         Assert.DoesNotContain("description", Snapshot(_root)[Path.Combine("tables", "dbo.T.yaml")]);
     }
 
+    private static readonly ColumnType Int = new("int", GenericType.Int);
+
+    [Fact]
+    public void Table_settings_round_trip()
+    {
+        var table = new Table(
+            "dbo.Orders",
+            [
+                new Column("Id", Int, false, Identity: new Identity(1000, 5)),
+                new Column("No", Int, false, Identity: new Identity(-1, -1, IdentityGeneration.ByDefaultOnNull)),
+                new Column("Amount", Int, true, Computed: new ComputedColumn("([Qty]*[Price])", IsPersisted: true)),
+                new Column("Total", Int, true, Computed: new ComputedColumn("([Qty]+(1))")),
+            ],
+            new PrimaryKey("PK_Orders", ["Id"], IsNonClustered: true),
+            [new TableIndex("IX_Orders", ["No", "Id"], false, ["No"], IsClustered: true, Filter: "([No] IS NOT NULL)")],
+            [new ForeignKey("FK_Orders", ["Id"], "dbo.Customer", ["Id"], ReferentialAction.Cascade, ReferentialAction.SetNull)]);
+
+        _store.Write(_root, new DatabaseSchema(DatabaseKind.SqlServer, Tables: [table]));
+
+        var read = _store.Read(_root)!.Tables.Single();
+        Assert.Equal(table.Columns, read.Columns);
+        Assert.True(read.PrimaryKey!.IsNonClustered);
+        var index = Assert.Single(read.Indexes);
+        Assert.Equal(["No"], index.DescendingColumns);
+        Assert.True(index.IsClustered);
+        Assert.Equal("([No] IS NOT NULL)", index.Filter);
+        var key = Assert.Single(read.ForeignKeys);
+        Assert.Equal((ReferentialAction.Cascade, ReferentialAction.SetNull), (key.OnDelete, key.OnUpdate));
+    }
+
+    [Fact]
+    public void Table_settings_are_written_only_when_present()
+    {
+        _store.Write(_root, Sample());
+
+        var keys = Snapshot(_root)[Path.Combine("tables", "dbo.Customer.yaml")].Split('\n')
+            .Select(l => l.TrimStart(' ', '-').Split(':')[0]).ToHashSet();
+
+        Assert.Empty(keys.Intersect(
+            ["identity", "computed", "nonClustered", "descending", "clustered", "filter", "onDelete", "onUpdate"]));
+    }
+
     [Fact]
     public void Yaml_contains_no_connection_information()
     {

@@ -1,17 +1,64 @@
 namespace DbSchemaManager.Domain.Schema;
 
-/// <summary><see cref="Description"/> 是資料庫記錄的欄位描述；沒有描述時為 null。</summary>
-public sealed record Column(string Name, ColumnType DataType, bool IsNullable, string? Description = null);
+/// <summary>寫入資料時能不能自行指定 IDENTITY 欄位的值；SQL Server 固定為 <see cref="Always"/>。</summary>
+public enum IdentityGeneration
+{
+    Always,
+    ByDefault,
+    ByDefaultOnNull,
+}
 
-public sealed record PrimaryKey(string Name, IReadOnlyList<string> Columns);
+/// <summary>IDENTITY 的起始值與增量。</summary>
+public sealed record Identity(decimal Seed, decimal Increment, IdentityGeneration Generation = IdentityGeneration.Always);
 
-public sealed record TableIndex(string Name, IReadOnlyList<string> Columns, bool IsUnique);
+/// <summary>computed column（Oracle 為 virtual column）的運算式；<see cref="IsPersisted"/> 只用於 SQL Server。</summary>
+public sealed record ComputedColumn(string Expression, bool IsPersisted = false);
+
+/// <summary>
+/// <see cref="Description"/> 是資料庫記錄的欄位描述。沒有描述、IDENTITY 或運算式時，對應的屬性為 null。
+/// </summary>
+public sealed record Column(
+    string Name,
+    ColumnType DataType,
+    bool IsNullable,
+    string? Description = null,
+    Identity? Identity = null,
+    ComputedColumn? Computed = null);
+
+/// <summary><see cref="IsNonClustered"/> 只用於 SQL Server；SQL Server 的 primary key 預設為 CLUSTERED。</summary>
+public sealed record PrimaryKey(string Name, IReadOnlyList<string> Columns, bool IsNonClustered = false);
+
+/// <summary>
+/// <see cref="DescendingColumns"/> 是 <see cref="Columns"/> 中使用 DESC 的欄位；
+/// <see cref="IsClustered"/> 與 <see cref="Filter"/>（篩選條件）只用於 SQL Server。
+/// </summary>
+public sealed record TableIndex(
+    string Name,
+    IReadOnlyList<string> Columns,
+    bool IsUnique,
+    IReadOnlyList<string>? DescendingColumns = null,
+    bool IsClustered = false,
+    string? Filter = null)
+{
+    public IReadOnlyList<string> DescendingColumns { get; init; } = DescendingColumns ?? [];
+}
+
+/// <summary>參照的資料被刪除或修改時的動作。</summary>
+public enum ReferentialAction
+{
+    NoAction,
+    Cascade,
+    SetNull,
+    SetDefault,
+}
 
 public sealed record ForeignKey(
     string Name,
     IReadOnlyList<string> Columns,
     string ReferencedTable,
-    IReadOnlyList<string> ReferencedColumns);
+    IReadOnlyList<string> ReferencedColumns,
+    ReferentialAction OnDelete = ReferentialAction.NoAction,
+    ReferentialAction OnUpdate = ReferentialAction.NoAction);
 
 public enum ConstraintKind
 {

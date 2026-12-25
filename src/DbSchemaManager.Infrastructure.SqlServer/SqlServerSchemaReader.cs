@@ -25,13 +25,17 @@ public sealed class SqlServerSchemaReader : ISchemaReader
         {
             Columns = await QueryAsync(sql, ColumnsSql, r => new ColumnRow(
                 r.GetString(0), r.GetString(1), Int32(r, 2), r.GetString(3),
-                Int(r, 4), Int(r, 5), Int(r, 6), r.GetBoolean(7), r.IsDBNull(8) ? null : r.GetString(8)), cancellationToken),
-            PrimaryKeys = await QueryAsync(sql, PrimaryKeysSql, KeyColumn, cancellationToken),
+                Int(r, 4), Int(r, 5), Int(r, 6), r.GetBoolean(7), Text(r, 8),
+                r.IsDBNull(9) ? null : new Identity(r.GetDecimal(9), r.GetDecimal(10)),
+                r.IsDBNull(11) ? null : new ComputedColumn(r.GetString(11), r.GetBoolean(12))), cancellationToken),
+            PrimaryKeys = await QueryAsync(sql, PrimaryKeysSql, r => KeyColumn(r) with { IsNonClustered = !r.GetBoolean(4) }, cancellationToken),
             UniqueConstraints = await QueryAsync(sql, UniqueConstraintsSql, KeyColumn, cancellationToken),
             Indexes = await QueryAsync(sql, IndexesSql, r => new IndexColumnRow(
-                r.GetString(0), r.GetString(1), r.GetBoolean(2), Int32(r, 3), r.GetString(4)), cancellationToken),
+                r.GetString(0), r.GetString(1), r.GetBoolean(2), Int32(r, 3), r.GetString(4),
+                r.GetBoolean(5), r.GetBoolean(6), Text(r, 7)), cancellationToken),
             ForeignKeys = await QueryAsync(sql, ForeignKeysSql, r => new ForeignKeyColumnRow(
-                r.GetString(0), r.GetString(1), Int32(r, 2), r.GetString(3), r.GetString(4), r.GetString(5)), cancellationToken),
+                r.GetString(0), r.GetString(1), Int32(r, 2), r.GetString(3), r.GetString(4), r.GetString(5),
+                Action(r, 6), Action(r, 7)), cancellationToken),
             ExpressionConstraints = (await QueryAsync(sql, CheckConstraintsSql, r => new ExpressionConstraintRow(
                     r.GetString(0), r.GetString(1), ConstraintKind.Check, null, r.GetString(2)), cancellationToken))
                 .Concat(await QueryAsync(sql, DefaultConstraintsSql, r => new ExpressionConstraintRow(
@@ -61,6 +65,17 @@ public sealed class SqlServerSchemaReader : ISchemaReader
 
     private static int? Int(DbDataReader r, int i) => r.IsDBNull(i) ? null : Convert.ToInt32(r.GetValue(i));
 
+    private static string? Text(DbDataReader r, int i) => r.IsDBNull(i) ? null : r.GetString(i);
+
+    // sys.foreign_keys 的 referential_action：0 NO ACTION、1 CASCADE、2 SET NULL、3 SET DEFAULT
+    private static ReferentialAction Action(DbDataReader r, int i) => Int32(r, i) switch
+    {
+        1 => ReferentialAction.Cascade,
+        2 => ReferentialAction.SetNull,
+        3 => ReferentialAction.SetDefault,
+        _ => ReferentialAction.NoAction,
+    };
+
     private static async Task<IReadOnlyList<T>> QueryAsync<T>(
         SqlConnection sql, string text, Func<DbDataReader, T> map, CancellationToken cancellationToken)
     {
@@ -80,18 +95,23 @@ public sealed class SqlServerSchemaReader : ISchemaReader
     private const string ColumnsSql = """
         SELECT s.name + '.' + t.name, c.name, c.column_id, bt.name,
                CASE WHEN bt.name IN ('nchar', 'nvarchar') AND c.max_length > 0 THEN c.max_length / 2 ELSE c.max_length END,
-               c.precision, c.scale, c.is_nullable, CAST(ep.value AS nvarchar(4000))
+               c.precision, c.scale, c.is_nullable, CAST(ep.value AS nvarchar(4000)),
+               CAST(ident.seed_value AS decimal(28, 0)), CAST(ident.increment_value AS decimal(28, 0)),
+               cc.definition, cc.is_persisted
         FROM sys.tables t
         JOIN sys.schemas s ON s.schema_id = t.schema_id
         JOIN sys.columns c ON c.object_id = t.object_id
         JOIN sys.types bt ON bt.user_type_id = c.system_type_id
         LEFT JOIN sys.extended_properties ep ON ep.class = 1 AND ep.major_id = c.object_id
                                             AND ep.minor_id = c.column_id AND ep.name = N'MS_Description'
+        LEFT JOIN sys.identity_columns ident ON ident.object_id = c.object_id AND ident.column_id = c.column_id
+        LEFT JOIN sys.computed_columns cc ON cc.object_id = c.object_id AND cc.column_id = c.column_id
         WHERE t.is_ms_shipped = 0
         """;
 
+    // i.type：1 為 CLUSTERED
     private const string PrimaryKeysSql = """
-        SELECT s.name + '.' + t.name, i.name, ic.key_ordinal, c.name
+        SELECT s.name + '.' + t.name, i.name, ic.key_ordinal, c.name, CAST(CASE WHEN i.type = 1 THEN 1 ELSE 0 END AS bit)
         FROM sys.indexes i
         JOIN sys.tables t ON t.object_id = i.object_id
         JOIN sys.schemas s ON s.schema_id = t.schema_id
@@ -112,7 +132,8 @@ public sealed class SqlServerSchemaReader : ISchemaReader
 
     // 一般索引：排除主鍵與 unique constraint 對應的索引；只讀索引鍵欄位（不含 INCLUDE 欄位）
     private const string IndexesSql = """
-        SELECT s.name + '.' + t.name, i.name, i.is_unique, ic.key_ordinal, c.name
+        SELECT s.name + '.' + t.name, i.name, i.is_unique, ic.key_ordinal, c.name,
+               ic.is_descending_key, CAST(CASE WHEN i.type = 1 THEN 1 ELSE 0 END AS bit), i.filter_definition
         FROM sys.indexes i
         JOIN sys.tables t ON t.object_id = i.object_id
         JOIN sys.schemas s ON s.schema_id = t.schema_id
@@ -124,7 +145,7 @@ public sealed class SqlServerSchemaReader : ISchemaReader
 
     private const string ForeignKeysSql = """
         SELECT s.name + '.' + t.name, fk.name, fkc.constraint_column_id, c.name,
-               rs.name + '.' + rt.name, rc.name
+               rs.name + '.' + rt.name, rc.name, fk.delete_referential_action, fk.update_referential_action
         FROM sys.foreign_keys fk
         JOIN sys.tables t ON t.object_id = fk.parent_object_id
         JOIN sys.schemas s ON s.schema_id = t.schema_id
