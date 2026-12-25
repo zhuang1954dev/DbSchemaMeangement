@@ -46,3 +46,17 @@ repo：DbSchemaMeangement
 ## req 設定
 
 - 模組規範：啟用
+
+## 專案專屬（不同步）
+
+以下內容只在本專案有效，不同步到 `claude-config`。
+
+### ADR 觸發條件
+
+- 資料格式變更：`src/DbSchemaManager.Domain` 的 schema 模型型別、YAML 資料夾的檔案結構或欄位、匯出檔格式或加密方式、使用者電腦設定檔（專案清單、連線設定、暫存清單）的格式
+- SQL 產生與執行規則變更：禁止的語句、交易處理、還原腳本
+- `src/` 或 `tests/` 底下新增或移除專案
+
+### UI 驗收條件
+
+- 原型索引：[gui.html](docs/prototype/gui.html)，頁面與原型的對應以此為準
