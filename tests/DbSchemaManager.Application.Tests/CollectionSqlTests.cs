@@ -68,7 +68,7 @@ public class CollectionSqlTests
 
         var names = sql.Files(false, "update.sql").Select(f => f.Name);
 
-        Assert.Equal(["001_dbo.Customer_Email.sql", "002_dbo.OrderHistory.sql", "003_dbo.vOld.sql"], names);
+        Assert.Equal(["001_Table_dbo.Customer_Column_Email.sql", "002_Table_dbo.OrderHistory.sql", "003_View_dbo.vOld.sql"], names);
     }
 
     [Fact]
@@ -90,7 +90,7 @@ public class CollectionSqlTests
 
         var paths = service.Save(sql.Files(false, "x.sql"), "out");
 
-        Assert.Equal([Path.Combine("out", "001_dbo.Customer_Email.sql"), Path.Combine("out", "002_dbo.OrderHistory.sql")], paths);
+        Assert.Equal([Path.Combine("out", "001_Table_dbo.Customer_Column_Email.sql"), Path.Combine("out", "002_Table_dbo.OrderHistory.sql")], paths);
         Assert.Equal(paths, writer.Written.Select(w => w.Path));
     }
 

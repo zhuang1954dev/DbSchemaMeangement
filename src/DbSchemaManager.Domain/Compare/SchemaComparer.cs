@@ -158,7 +158,9 @@ internal sealed class Comparison(bool cross, ManualRules? manual = null)
         }
 
         var identity = manual.Identity(b, t);
-        if (sameDefinition && sameDescription || !sameDefinition && IsUsed(target, t.Name))
+        // IDENTITY 欄位不能是 NULL：要改成可以是 NULL 時，必須先移除 IDENTITY，不能由工具先修改
+        if (sameDefinition && sameDescription
+            || !sameDefinition && (IsUsed(target, t.Name) || t.Identity is not null && b.IsNullable))
         {
             return [(null, identity)];
         }

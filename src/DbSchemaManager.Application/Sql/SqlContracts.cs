@@ -17,12 +17,20 @@ public sealed record SqlStatement(string Text, bool CanRunInTransaction = true, 
 /// <summary>
 /// 一個收集項目產生的語句。<see cref="Statements"/> 為空時，<see cref="Note"/> 說明原因
 /// （例如 default constraint 已併入同一批新增欄位的語句）。<see cref="Warnings"/> 例如「時間精度可能改變」。
+/// <see cref="Comments"/> 是需手動處理的項目寫在語句前面的註解：操作步驟、要確認後才執行的語句、不能換算的設定。
 /// </summary>
 public sealed record ItemSql(
     SchemaDifference Difference,
     IReadOnlyList<SqlStatement> Statements,
     IReadOnlyList<string> Warnings,
-    string? Note = null);
+    string? Note = null,
+    IReadOnlyList<string>? Comments = null)
+{
+    public IReadOnlyList<string> Comments { get; init; } = Comments ?? [];
+
+    /// <summary>「執行更新」不執行這個項目（ADR 0008）。</summary>
+    public bool IsManual => Difference.ManualReason is not null;
+}
 
 /// <summary>產生把目標更新成基準的 SQL；每種資料庫一個實作，輸出該資料庫的語法。</summary>
 public interface ISqlGenerator
@@ -33,7 +41,7 @@ public interface ISqlGenerator
     /// 依 <paramref name="items"/> 的順序產生語句。<paramref name="baseSchema"/> 的種類可以和 <see cref="Kind"/> 不同
     /// （YAML 對 YAML 跨 DB 比對後產生 SQL 檔案）：table 依通用型別換算，程式物件照原始定義輸出。
     /// </summary>
-    /// <exception cref="InvalidOperationException">項目是刪除 table、刪除 column，或需手動處理。</exception>
+    /// <exception cref="InvalidOperationException">項目是刪除 table、刪除 column，或型別無法轉換。</exception>
     IReadOnlyList<ItemSql> Generate(
         IReadOnlyList<SchemaDifference> items, DatabaseSchema baseSchema, DatabaseSchema targetSchema);
 

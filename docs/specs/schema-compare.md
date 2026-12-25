@@ -69,7 +69,7 @@
 - 前提：目標是資料庫，`Customer.Id` 的描述與 IDENTITY 都不同。
 - 操作：檢視並勾選 `Id`。
 - 結果：差異清單只有一列 `Id`，標示「部分需手動處理」；勾選後，描述（由工具執行）與 IDENTITY（需手動處理）兩項一起加入收集清單。在第三步只移出其中一項時，`Id` 顯示為部分勾選。
-- IDENTITY 與型別都不同，而且欄位被 primary key、foreign key、index 或 constraint 使用時，不拆成兩項，整個欄位標示「需手動處理」。
+- IDENTITY 與型別都不同，而且欄位被 primary key、foreign key、index 或 constraint 使用時，不拆成兩項，整個欄位標示「需手動處理」；要從 IDENTITY 改成可以是 NULL 的一般欄位時也一樣，因為 IDENTITY 欄位不能是 NULL。
 - SQL Server 的欄位要刪除並重建時（例如運算式不同），描述會一起消失，也不拆成兩項。
 
 #### 情境：目標是 YAML 資料夾

@@ -4,11 +4,14 @@ namespace DbSchemaManager.Domain.Schema;
 public static class SettingText
 {
     /// <summary>例如 <c>(1,1)</c>、<c>(1,1) BY DEFAULT</c>。</summary>
-    public static string Of(Identity i) => $"({i.Seed},{i.Increment})" + i.Generation switch
+    public static string Of(Identity i) =>
+        $"({i.Seed},{i.Increment})" + (i.Generation == IdentityGeneration.Always ? "" : " " + Of(i.Generation));
+
+    public static string Of(IdentityGeneration generation) => generation switch
     {
-        IdentityGeneration.ByDefault => " BY DEFAULT",
-        IdentityGeneration.ByDefaultOnNull => " BY DEFAULT ON NULL",
-        _ => "",
+        IdentityGeneration.ByDefault => "BY DEFAULT",
+        IdentityGeneration.ByDefaultOnNull => "BY DEFAULT ON NULL",
+        _ => "ALWAYS",
     };
 
     /// <summary>接在型別後面，例如 <c> IDENTITY(1,1)</c>、<c> AS ([Qty]*[Price]) PERSISTED</c>。</summary>

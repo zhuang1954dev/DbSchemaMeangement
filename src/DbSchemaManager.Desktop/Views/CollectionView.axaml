@@ -182,7 +182,7 @@
                         <TextBlock Classes="desc" Text="選擇資料庫類型，輸出成單一檔案或每個項目一個檔案" />
                       </StackPanel>
                     </Button>
-                    <Button Classes="action" Command="{Binding ExecuteCommand}" IsEnabled="{Binding CanAct}">
+                    <Button Classes="action" Command="{Binding ExecuteCommand}" IsEnabled="{Binding CanExecute}">
                       <StackPanel>
                         <TextBlock Classes="glyph" Text="▶" />
                         <TextBlock Classes="title" Text="執行更新" />

@@ -76,6 +76,9 @@ public sealed partial class CollectionActionsViewModel : ObservableObject
     [ObservableProperty] private bool _canPreview;
     [ObservableProperty] private bool _needsSave;
     [ObservableProperty] private bool _canAct;
+
+    /// <summary>清單只有需手動處理的項目時，沒有可以執行的語句。</summary>
+    [ObservableProperty] private bool _canExecute;
     [ObservableProperty] private bool _isBusy;
 
     public bool HasWarnings => Warnings.Count > 0;
@@ -99,6 +102,7 @@ public sealed partial class CollectionActionsViewModel : ObservableObject
         Warnings = CollectionSqlService.Warnings(sql.Items);
         NeedsSave = _collection.IsDirty;
         CanAct = !_collection.IsDirty && _collection.Count > 0 && !IsBusy && !Result.IsPending;
+        CanExecute = CanAct && sql.AutoItems.Count > 0;
         CanGitCommit = CanAct && CommitBlockedReason is null;
     }
 
@@ -185,7 +189,11 @@ public sealed partial class CollectionActionsViewModel : ObservableObject
         Result.Start("產生 SQL 檔案 結果");
         try
         {
-            var paths = _context.Sql.Save(dialog.Files, dialog.OutputFolder);
+            IReadOnlyList<string> paths =
+            [
+                .. _context.Sql.Save(dialog.Files, dialog.OutputFolder),
+                .. _context.Sql.Save(dialog.ManualFiles, dialog.ManualFolder.Trim()),
+            ];
             Result.ShowFiles([new($"完成 {paths.Count}", "ok")], paths);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
@@ -197,7 +205,7 @@ public sealed partial class CollectionActionsViewModel : ObservableObject
     [RelayCommand]
     private async Task ExecuteAsync()
     {
-        if (!CanAct)
+        if (!CanExecute)
         {
             return;
         }

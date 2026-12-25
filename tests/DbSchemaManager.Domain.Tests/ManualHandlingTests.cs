@@ -96,6 +96,10 @@ public class ManualHandlingTests
     }
 
     [Fact]
+    public void Removing_identity_from_a_column_that_becomes_nullable_is_not_split() =>
+        Assert.Null(Assert.Single(Compare(T(Col() with { IsNullable = true }), T(Col(identity: OneOne)))).Part);
+
+    [Fact]
     public void Check_constraint_on_a_longer_column_name_does_not_count_as_used()
     {
         var check = new TableConstraint("CK", ConstraintKind.Check, [], "([CustomerId]>(0))");

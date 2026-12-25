@@ -46,11 +46,13 @@ public sealed partial class ExecuteDialogViewModel : ObservableObject
 
     public int StatementCount => Sql.Statements.Count;
 
-    public int DropCount => Sql.Items.Count(i => i.Difference.Kind == DifferenceKind.Removed);
+    public int DropCount => Sql.AutoItems.Count(i => i.Difference.Kind == DifferenceKind.Removed);
 
     public string DescriptionHead => $"依清單順序執行 {StatementCount} 條語句";
 
     public string DropText => DropCount > 0 ? $"，其中 {DropCount} 條 DROP" : "";
+
+    public string DescriptionTail => Sql.ManualItems.Count > 0 ? $"。需手動處理的 {Sql.ManualItems.Count} 個項目不會執行。" : "。";
 
     /// <summary>連線名稱含 production（不分大小寫）時提醒是正式環境。</summary>
     public bool IsProduction => SelectedTarget is { } t && Production().IsMatch(t.Label);

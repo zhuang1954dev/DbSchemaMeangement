@@ -30,6 +30,9 @@ public sealed partial class OracleSqlGenerator : ISqlGenerator
         RegexOptions.IgnoreCase)]
     private static partial Regex PlSql();
 
+    [GeneratedRegex(@"\[([^\]]+)\]")]
+    private static partial Regex BracketedName();
+
     private sealed class Run(IReadOnlyList<SchemaDifference> items, DatabaseSchema baseSchema, DatabaseSchema targetSchema)
         : SqlGenerationRun(DatabaseKind.Oracle, items, baseSchema, targetSchema)
     {
@@ -58,6 +61,98 @@ public sealed partial class OracleSqlGenerator : ISqlGenerator
             var forward = $"{name} {TypeOf(source, column)}" + (nullChanged ? " " + Nullability(column) : "");
             var back = $"{name} {NativeType(old.DataType)}" + (nullChanged ? " " + Nullability(old) : "");
             return [new SqlStatement($"ALTER TABLE {table} MODIFY ({forward})", Restore: [$"ALTER TABLE {table} MODIFY ({back})"]), .. description];
+        }
+
+        protected override IReadOnlyList<SqlStatement> ManualColumn(ManualColumnChange change)
+        {
+            var (source, column, _, old, table, part) = change;
+            var name = Name(old.Name);
+            var renamed = column with { Name = old.Name };
+            if (column.Computed is null != old.Computed is null)
+            {
+                CommentRebuild(change,
+                [
+                    $"ALTER TABLE {table} DROP COLUMN {name};",
+                    $"ALTER TABLE {table} ADD ({ColumnDefinition(source, renamed, null)});",
+                    .. NewDescriptionSql(table, renamed).Select(s => s.Text + ";"),
+                ]);
+                return [];
+            }
+
+            if (column.Computed is not null)
+            {
+                var nullable = old.IsNullable == column.IsNullable ? "" : " " + Nullability(column);
+                return
+                [
+                    new SqlStatement($"ALTER TABLE {table} MODIFY ({name} {TypeOf(source, column)} {VirtualBody(column)}{nullable})"),
+                    .. part is null && column.Description != old.Description
+                        ? [new SqlStatement(DescriptionSql(table, name, column.Description))]
+                        : Array.Empty<SqlStatement>(),
+                ];
+            }
+
+            if (column.Identity is not { } identity)
+            {
+                // DROP IDENTITY 會一併移除 NOT NULL；primary key 的欄位維持 NOT NULL
+                var isKey = change.Target.PrimaryKey?.Columns.Contains(old.Name) == true;
+                return
+                [
+                    new SqlStatement($"ALTER TABLE {table} MODIFY ({name} DROP IDENTITY)"),
+                    .. part is null
+                        ? ModifyColumn(source, column, old with { IsNullable = column.IsNullable }, table)
+                        : [],
+                    .. column.IsNullable || isKey
+                        ? Array.Empty<SqlStatement>()
+                        : [new SqlStatement($"ALTER TABLE {table} MODIFY ({name} NOT NULL)")],
+                ];
+            }
+
+            // 拆成兩項時，型別與描述由另一項處理
+            return
+            [
+                .. part is null ? ModifyColumn(source, column, old, table) : [],
+                .. IdentitySql(identity, old.Identity, name, table),
+            ];
+        }
+
+        private IReadOnlyList<SqlStatement> IdentitySql(Identity identity, Identity? old, string name, string table)
+        {
+            if (old is null)
+            {
+                Comment("Oracle 不能把一般欄位改成 IDENTITY（ORA-30673），請重建 table：");
+                Comment($"1. 建立結構相同的新 table，{name} 使用 {IdentityBody(identity, identity.Seed)}");
+                Comment("2. 複製資料，並把 IDENTITY 的下一個號碼調整到現有資料之後");
+                Comment("3. 移除原本的 table，把新 table 改成原本的名稱，再重建 key、index、trigger 與權限");
+                return [];
+            }
+
+            if (identity.Seed != old.Seed)
+            {
+                Comment($"修改起始值會從 {identity.Seed} 重新編號，可能與現有資料重複");
+                Comment("確認後取消以下 1 行的註解再執行");
+                Comment($"ALTER TABLE {table} MODIFY ({name} {IdentityBody(identity, identity.Seed)});");
+                return [];
+            }
+
+            return [new SqlStatement($"ALTER TABLE {table} MODIFY ({name} {IdentityBody(identity, null)})")];
+        }
+
+        /// <param name="start">null 時不寫 <c>START WITH</c>，保留目前的號碼。</param>
+        private static string IdentityBody(Identity identity, decimal? start) =>
+            $"GENERATED {SettingText.Of(identity.Generation)} AS IDENTITY " +
+            $"({(start is { } s ? $"START WITH {s} " : "")}INCREMENT BY {identity.Increment})";
+
+        private string VirtualBody(Column column)
+        {
+            var expression = column.Computed!.Expression;
+            if (Cross)
+            {
+                Comment($"{column.Name}：運算式照原始內容輸出，請確認語法可以在 Oracle 執行");
+                // 跨 DB 的名稱不加引號：[Qty] → Qty
+                expression = BracketedName().Replace(expression, "$1");
+            }
+
+            return $"GENERATED ALWAYS AS ({expression}) VIRTUAL";
         }
 
         /// <summary>新建欄位的描述；還原時欄位或 table 會被 DROP，不需要還原語句。</summary>
@@ -112,25 +207,57 @@ public sealed partial class OracleSqlGenerator : ISqlGenerator
             return result;
         }
 
-        /// <summary>Oracle 的順序是 <c>型別 DEFAULT 值 NOT NULL</c>。</summary>
+        /// <summary>Oracle 的順序是 <c>型別 DEFAULT 值 NOT NULL</c>；IDENTITY 與 virtual column 不能寫 <c>NULL</c>。</summary>
         private string ColumnDefinition(Table table, Column column, string? @default) =>
-            $"{Name(column.Name)} {TypeOf(table, column)}{(@default is null ? "" : " DEFAULT " + @default)} {Nullability(column)}";
+            column.Identity is { } identity
+                ? $"{Name(column.Name)} {TypeOf(table, column)} {IdentityBody(identity, identity.Seed)} NOT NULL"
+            : column.Computed is not null
+                ? $"{Name(column.Name)} {TypeOf(table, column)} {VirtualBody(column)}{(column.IsNullable ? "" : " NOT NULL")}"
+            : $"{Name(column.Name)} {TypeOf(table, column)}{(@default is null ? "" : " DEFAULT " + @default)} {Nullability(column)}";
 
         private static string Nullability(Column column) => column.IsNullable ? "NULL" : "NOT NULL";
 
-        protected override SqlStatement CreateIndex(TableIndex index, string table) => new(
-            $"CREATE {(index.IsUnique ? "UNIQUE " : "")}INDEX {Name(index.Name)} ON {table} ({ColumnList(index.Columns)})",
-            Restore: [$"DROP INDEX {Name(index.Name)}"]);
+        protected override SqlStatement CreateIndex(TableIndex index, string table)
+        {
+            if (index.IsClustered)
+            {
+                Comment($"{index.Name}：Oracle 沒有 CLUSTERED index，改為一般 index");
+            }
+
+            if (index.Filter is not null)
+            {
+                Comment($"{index.Name}：Oracle 沒有篩選條件 {index.Filter}，改為包含全部資料的 index");
+            }
+
+            return new(CreateIndexText(index, table), Restore: [$"DROP INDEX {Name(index.Name)}"]);
+        }
+
+        private string CreateIndexText(TableIndex index, string table) =>
+            $"CREATE {(index.IsUnique ? "UNIQUE " : "")}INDEX {Name(index.Name)} ON {table} " +
+            $"({string.Join(", ", index.Columns.Select(c => Name(c) + (index.DescendingColumns.Contains(c) ? " DESC" : "")))})";
 
         protected override SqlStatement DropIndex(TableIndex index, string table) => new(
             $"DROP INDEX {Name(index.Name)}",
-            Restore: [$"CREATE {(index.IsUnique ? "UNIQUE " : "")}INDEX {Name(index.Name)} ON {table} ({ColumnList(index.Columns)})"]);
+            Restore: [CreateIndexText(index, table)]);
 
         protected override SqlStatement AddPrimaryKey(PrimaryKey key, string table) => AddConstraint(table, key.Name, PrimaryKeyBody(key));
 
         protected override SqlStatement DropPrimaryKey(PrimaryKey key, string table) => DropConstraint(table, key.Name, PrimaryKeyBody(key));
 
-        protected override SqlStatement AddForeignKey(ForeignKey key, string table) => AddConstraint(table, key.Name, ForeignKeyBody(key));
+        protected override SqlStatement AddForeignKey(ForeignKey key, string table)
+        {
+            if (key.OnUpdate != ReferentialAction.NoAction)
+            {
+                Comment($"{key.Name}：Oracle 沒有 ON UPDATE {SettingText.Of(key.OnUpdate)}，不輸出這個設定");
+            }
+
+            if (key.OnDelete == ReferentialAction.SetDefault)
+            {
+                Comment($"{key.Name}：Oracle 沒有 ON DELETE SET DEFAULT，不輸出這個設定");
+            }
+
+            return AddConstraint(table, key.Name, ForeignKeyBody(key));
+        }
 
         protected override SqlStatement DropForeignKey(ForeignKey key, string table) => DropConstraint(table, key.Name, ForeignKeyBody(key));
 
@@ -151,7 +278,8 @@ public sealed partial class OracleSqlGenerator : ISqlGenerator
         private string PrimaryKeyBody(PrimaryKey key) => $"PRIMARY KEY ({ColumnList(key.Columns)})";
 
         private string ForeignKeyBody(ForeignKey f) =>
-            $"FOREIGN KEY ({ColumnList(f.Columns)}) REFERENCES {TableName(ReferencedName(f.ReferencedTable))} ({ColumnList(f.ReferencedColumns)})";
+            $"FOREIGN KEY ({ColumnList(f.Columns)}) REFERENCES {TableName(ReferencedName(f.ReferencedTable))} ({ColumnList(f.ReferencedColumns)})" +
+            (f.OnDelete is ReferentialAction.Cascade or ReferentialAction.SetNull ? $" ON DELETE {SettingText.Of(f.OnDelete)}" : "");
 
         private string ConstraintBody(TableConstraint c) => c.Kind switch
         {
