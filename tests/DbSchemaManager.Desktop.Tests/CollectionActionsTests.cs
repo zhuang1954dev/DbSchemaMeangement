@@ -43,7 +43,7 @@ public sealed class CollectionActionsTests : IDisposable
         Assert.False(Actions.NeedsSave);
         Assert.False(Result.HasResult);
 
-        _page.Collection.Move(0, 1);
+        _page.Collection.Move(_page.Collection.Rows.First(), _page.Collection.Rows.ElementAt(1));
 
         Assert.False(Actions.CanAct);
         Assert.True(Actions.NeedsSave);

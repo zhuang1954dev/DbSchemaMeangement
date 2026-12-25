@@ -79,45 +79,69 @@
         <TextBlock Classes="muted" Margin="19,10,19,0"
                    Text="拖曳 ⠿ 或按 ↑ ↓ 調整順序；所有功能都依此順序處理。清單變更後需重新暫存才能執行。" />
         <StackPanel Margin="19">
-          <Border Background="#faf9f7" BorderBrush="#f0eee9" BorderThickness="0,0,0,1" Padding="12">
-            <Grid ColumnDefinitions="30,40,90,110,*,130">
-              <TextBlock Grid.Column="1" Classes="muted" FontSize="{DynamicResource Fs12}" Text="#" />
-              <TextBlock Grid.Column="2" Classes="muted" FontSize="{DynamicResource Fs12}" Text="差異類型" />
-              <TextBlock Grid.Column="3" Classes="muted" FontSize="{DynamicResource Fs12}" Text="物件" />
-              <TextBlock Grid.Column="4" Classes="muted" FontSize="{DynamicResource Fs12}" Text="名稱" />
-              <TextBlock Grid.Column="5" Classes="muted" FontSize="{DynamicResource Fs12}" Text="操作" />
-            </Grid>
-          </Border>
           <TextBlock Classes="muted" Margin="12" Text="沒有收集的項目，請回到差異勾選" IsVisible="{Binding IsEmpty}" />
-          <ItemsControl ItemsSource="{Binding Rows}">
+          <ItemsControl ItemsSource="{Binding Zones}" IsVisible="{Binding !IsEmpty}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate><StackPanel Spacing="24" /></ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
             <ItemsControl.ItemTemplate>
-              <DataTemplate x:DataType="vm:CollectionRowViewModel">
-                <Border Classes="order-row" DragDrop.AllowDrop="True" Background="Transparent"
-                        BorderBrush="#f0eee9" BorderThickness="0,0,0,1" Padding="12,8">
-                  <Grid ColumnDefinitions="30,40,90,110,*,130">
-                    <TextBlock Grid.Column="0" Text="⠿" Classes="muted" FontSize="{DynamicResource Fs16}" VerticalAlignment="Center"
-                               Cursor="SizeAll" Background="Transparent" ToolTip.Tip="拖曳調整順序"
-                               PointerPressed="OnDragHandlePressed" />
-                    <TextBlock Grid.Column="1" Text="{Binding Number}" VerticalAlignment="Center" />
-                    <Border Grid.Column="2" Background="{Binding Kind.Background}" CornerRadius="9" Padding="6,0"
-                            HorizontalAlignment="Left" VerticalAlignment="Center">
-                      <TextBlock Text="{Binding Kind.Text}" Foreground="{Binding Kind.Foreground}" FontSize="{DynamicResource Fs11}" />
-                    </Border>
-                    <TextBlock Grid.Column="3" Text="{Binding ObjectKind}" VerticalAlignment="Center" />
-                    <StackPanel Grid.Column="4" VerticalAlignment="Center">
-                      <TextBlock Text="{Binding Name}" />
-                      <TextBlock Text="{Binding ChildLabel}" Classes="muted" FontSize="{DynamicResource Fs11}" Margin="0,3,0,0" />
-                    </StackPanel>
-                    <StackPanel Grid.Column="5" Orientation="Horizontal" Spacing="4">
-                      <Button Content="↑" ToolTip.Tip="上移" IsEnabled="{Binding CanMoveUp}" CommandParameter="{Binding}"
-                              Command="{Binding $parent[ItemsControl].((vm:CollectionViewModel)DataContext).MoveUpCommand}" />
-                      <Button Content="↓" ToolTip.Tip="下移" IsEnabled="{Binding CanMoveDown}" CommandParameter="{Binding}"
-                              Command="{Binding $parent[ItemsControl].((vm:CollectionViewModel)DataContext).MoveDownCommand}" />
-                      <Button Content="✕" ToolTip.Tip="移出（第二步的勾選一起取消）" CommandParameter="{Binding}"
-                              Command="{Binding $parent[ItemsControl].((vm:CollectionViewModel)DataContext).RemoveCommand}" />
-                    </StackPanel>
-                  </Grid>
-                </Border>
+              <DataTemplate x:DataType="vm:CollectionZone">
+                <StackPanel>
+                  <StackPanel Orientation="Horizontal" Spacing="12" Margin="0,0,0,8" IsVisible="{Binding HasTitle}">
+                    <TextBlock Text="{Binding Heading}" FontWeight="SemiBold" />
+                    <TextBlock Classes="muted" FontSize="{DynamicResource Fs11}" VerticalAlignment="Center" IsVisible="{Binding IsManual}"
+                               Text="「執行更新」不會執行這一區，請複製 SQL 或產生 SQL 檔案後自行執行" />
+                  </StackPanel>
+                  <Border Background="#faf9f7" BorderBrush="#f0eee9" BorderThickness="0,0,0,1" Padding="12">
+                    <Grid ColumnDefinitions="30,40,80,90,*,100,*,220">
+                      <TextBlock Grid.Column="1" Classes="muted" FontSize="{DynamicResource Fs12}" Text="#" />
+                      <TextBlock Grid.Column="2" Classes="muted" FontSize="{DynamicResource Fs12}" Text="差異類型" />
+                      <TextBlock Grid.Column="3" Classes="muted" FontSize="{DynamicResource Fs12}" Text="物件類型" />
+                      <TextBlock Grid.Column="4" Classes="muted" FontSize="{DynamicResource Fs12}" Text="物件" />
+                      <TextBlock Grid.Column="5" Classes="muted" FontSize="{DynamicResource Fs12}" Text="項目類型" />
+                      <TextBlock Grid.Column="6" Classes="muted" FontSize="{DynamicResource Fs12}" Text="項目" />
+                      <TextBlock Grid.Column="7" Classes="muted" FontSize="{DynamicResource Fs12}" Text="操作" />
+                    </Grid>
+                  </Border>
+                  <TextBlock Classes="muted" Margin="12" Text="沒有項目" IsVisible="{Binding IsEmpty}" />
+                  <ItemsControl ItemsSource="{Binding Rows}">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="vm:CollectionRowViewModel">
+                        <Border Classes="order-row" DragDrop.AllowDrop="True" Background="Transparent"
+                                BorderBrush="#f0eee9" BorderThickness="0,0,0,1" Padding="12,8">
+                          <Grid ColumnDefinitions="30,40,80,90,*,100,*,220">
+                            <TextBlock Grid.Column="0" Text="⠿" Classes="muted" FontSize="{DynamicResource Fs16}" VerticalAlignment="Center"
+                                       Cursor="SizeAll" Background="Transparent" ToolTip.Tip="拖曳調整順序"
+                                       PointerPressed="OnDragHandlePressed" />
+                            <TextBlock Grid.Column="1" Text="{Binding Number}" VerticalAlignment="Center" />
+                            <Border Grid.Column="2" Background="{Binding Kind.Background}" CornerRadius="9" Padding="6,0"
+                                    HorizontalAlignment="Left" VerticalAlignment="Center">
+                              <TextBlock Text="{Binding Kind.Text}" Foreground="{Binding Kind.Foreground}" FontSize="{DynamicResource Fs11}" />
+                            </Border>
+                            <TextBlock Grid.Column="3" Text="{Binding ObjectKind}" VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="4" Text="{Binding Name}" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,10,0" />
+                            <TextBlock Grid.Column="5" Text="{Binding ItemType}" VerticalAlignment="Center" />
+                            <StackPanel Grid.Column="6" VerticalAlignment="Center" Margin="0,0,10,0">
+                              <TextBlock Text="{Binding ItemName}" TextWrapping="Wrap" />
+                              <TextBlock Text="{Binding ManualReason}" IsVisible="{Binding IsManual}" Classes="muted"
+                                         FontSize="{DynamicResource Fs11}" Margin="0,3,0,0" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="7" Orientation="Horizontal" Spacing="4">
+                              <Button Content="複製 SQL" IsVisible="{Binding IsManual}" CommandParameter="{Binding}"
+                                      Command="{Binding $parent[views:CollectionView].((vm:CollectionViewModel)DataContext).Actions.CopyManualCommand}" />
+                              <Button Content="↑" ToolTip.Tip="上移" IsEnabled="{Binding CanMoveUp}" CommandParameter="{Binding}"
+                                      Command="{Binding $parent[views:CollectionView].((vm:CollectionViewModel)DataContext).MoveUpCommand}" />
+                              <Button Content="↓" ToolTip.Tip="下移" IsEnabled="{Binding CanMoveDown}" CommandParameter="{Binding}"
+                                      Command="{Binding $parent[views:CollectionView].((vm:CollectionViewModel)DataContext).MoveDownCommand}" />
+                              <Button Content="✕" ToolTip.Tip="移出（第二步的勾選一起取消）" CommandParameter="{Binding}"
+                                      Command="{Binding $parent[views:CollectionView].((vm:CollectionViewModel)DataContext).RemoveCommand}" />
+                            </StackPanel>
+                          </Grid>
+                        </Border>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </StackPanel>
               </DataTemplate>
             </ItemsControl.ItemTemplate>
           </ItemsControl>

@@ -57,6 +57,49 @@ public static class ChildTypes
     };
 }
 
+/// <summary>收集清單與執行結果中，差異項目的類型與名稱。</summary>
+public static class ItemNames
+{
+    /// <summary>整個 table 與程式物件沒有項目，顯示「—」。</summary>
+    public static bool IsWhole(SchemaDifference d) => d.ChildKind is null or SchemaChildKind.Definition;
+
+    public static string TypeOf(SchemaDifference d) => d.ChildKind switch
+    {
+        null or SchemaChildKind.Definition => "—",
+        SchemaChildKind.Column => "欄位",
+        SchemaChildKind.Index => "Index",
+        SchemaChildKind.PrimaryKey => "Primary Key",
+        SchemaChildKind.ForeignKey => "Foreign Key",
+        _ => "Constraint",
+    };
+
+    /// <summary>例如 <c>Email</c>；同一個欄位拆成兩項時為 <c>Id（描述）</c>、<c>Id（IDENTITY）</c>。</summary>
+    public static string NameOf(SchemaDifference d) =>
+        IsWhole(d) ? "—" : d.ChildName + (d.Part is { } part ? $"（{Of(part)}）" : "");
+
+    public static string Of(ColumnPart part) => part switch
+    {
+        ColumnPart.Description => "描述",
+        ColumnPart.Type => "型別",
+        ColumnPart.Identity => "IDENTITY",
+        _ => "運算式",
+    };
+
+    /// <summary>例如 <c>Table dbo.Customer / 欄位 Email</c>。</summary>
+    public static string Full(SchemaDifference d) =>
+        $"{d.ObjectKind} {d.ObjectName}" + (IsWhole(d) ? "" : $" / {TypeOf(d)} {NameOf(d)}");
+}
+
+/// <summary>名稱後的「需手動處理」標籤；只有一部分需手動處理時為「部分需手動處理」。</summary>
+public static class ManualTags
+{
+    public static string? Of(IReadOnlyList<DiffItem> items) =>
+        !items.Any(i => i.IsManual) ? null : items.All(i => i.IsManual) ? "需手動處理" : "部分需手動處理";
+
+    public static string? Reason(IReadOnlyList<DiffItem> items) =>
+        items.Any(i => i.IsManual) ? string.Join('、', items.Where(i => i.IsManual).Select(i => i.ManualReason)) : null;
+}
+
 /// <summary>有核取方塊、可整組勾選與隱藏的列。</summary>
 public abstract partial class CheckableRow(int depth, IReadOnlyList<DiffItem> items, DiffViewModel owner) : DiffRow(depth)
 {
@@ -102,8 +145,9 @@ public sealed partial class ObjectRow : CheckableRow
 {
     private readonly string _key;
 
+    /// <param name="count">展開後的子項列數。</param>
     public ObjectRow(string key, string name, DifferenceKind kind, bool? expanded, string hint,
-        IReadOnlyList<DiffItem> items, DiffViewModel owner)
+        int count, IReadOnlyList<DiffItem> items, DiffViewModel owner)
         : base(1, items, owner)
     {
         _key = key;
@@ -111,11 +155,13 @@ public sealed partial class ObjectRow : CheckableRow
         Kind = KindStyle.Of(kind);
         Caret = expanded switch { true => "▾", false => "▸", null => "" };
         IsLeaf = expanded is null;
-        Count = IsLeaf ? "" : items.Count.ToString();
+        Count = IsLeaf ? "" : count.ToString();
         Hint = hint;
         var single = items.Count == 1 && expanded is null ? items[0] : null;
         BlockedTag = single?.BlockedTag;
         BlockedReason = single?.BlockedReason;
+        ManualTag = single is null ? null : ManualTags.Of(items);
+        ManualReason = single?.ManualReason;
     }
 
     public override string Key => _key;
@@ -130,6 +176,9 @@ public sealed partial class ObjectRow : CheckableRow
     public string? BlockedTag { get; }
     public string? BlockedReason { get; }
     public bool IsBlocked => BlockedTag is not null;
+    public string? ManualTag { get; }
+    public string? ManualReason { get; }
+    public bool HasManualTag => ManualTag is not null;
 
     [RelayCommand]
     private void Toggle() => Owner.Tree.ToggleExpanded(_key);
@@ -138,38 +187,28 @@ public sealed partial class ObjectRow : CheckableRow
     private void Select() => Owner.Select(this);
 }
 
-/// <summary>table 底下的一個子項差異。</summary>
-public sealed partial class ItemRow(DiffItem item, DiffViewModel owner) : DiffRow(3)
+/// <summary>table 底下的一個子項；同一個欄位拆成兩項差異時，兩項合併成一列。</summary>
+public sealed partial class ItemRow(IReadOnlyList<DiffItem> items, DiffViewModel owner) : CheckableRow(3, items, owner)
 {
-    public DiffItem Item { get; } = item;
+    private DiffItem Item => Items[0];
 
-    public override string Key { get; } = $"I|{item.Id}";
+    public override string Key { get; } = $"I|{items[0].Id}";
 
-    public string Name { get; } = item.Difference.ChildKind == SchemaChildKind.Constraint
-        ? $"{item.Difference.ChildName}（{item.Difference.ConstraintType}）"
-        : item.Difference.ChildName ?? "";
+    public string Name { get; } = items[0].Difference.ChildKind == SchemaChildKind.Constraint
+        ? $"{items[0].Difference.ChildName}（{items[0].Difference.ConstraintType}）"
+        : items[0].Difference.ChildName ?? "";
 
-    public KindStyle Kind { get; } = KindStyle.Of(item.Difference.Kind);
-    public string Hint => Item.Hint;
-    public bool IsEnabled => !Item.IsBlocked;
+    public KindStyle Kind { get; } = KindStyle.Of(items[0].Difference.Kind);
+    public string Hint { get; } = DiffViewModel.HintOf(items);
+    public string? ManualTag { get; } = ManualTags.Of(items);
+    public string? ManualReason { get; } = ManualTags.Reason(items);
+    public bool HasManualTag => ManualTag is not null;
     public bool IsBlocked => Item.IsBlocked;
     public string? BlockedTag => Item.BlockedTag;
     public string? BlockedReason => Item.BlockedReason;
 
-    public bool IsChecked
-    {
-        get => Item.IsSelected;
-        set
-        {
-            owner.Selection.Set(Item, value);
-            owner.RefreshStates();
-        }
-    }
-
-    public override void Refresh() => OnPropertyChanged(nameof(IsChecked));
-
     [RelayCommand]
-    private void Select() => owner.Select(this);
+    private void Select() => Owner.Select(this);
 }
 
 /// <summary>並排顯示的一行；沒有該側的行時，該側沒有行號並以灰底標示。</summary>

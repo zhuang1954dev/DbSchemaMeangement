@@ -35,8 +35,11 @@ public partial class CollectionView : UserControl
 
     private void OnDragOver(object? sender, DragEventArgs e)
     {
+        // 只能放到同一區的列
         var target = RowOf(e.Source);
-        e.DragEffects = target is not null && e.DataTransfer.Contains(RowFormat) ? DragDropEffects.Move : DragDropEffects.None;
+        e.DragEffects = target is { DataContext: CollectionRowViewModel to }
+            && e.DataTransfer.TryGetValue(RowFormat) is { } from && from.IsManual == to.IsManual
+                ? DragDropEffects.Move : DragDropEffects.None;
         SetDropTarget(e.DragEffects == DragDropEffects.Move ? target : null);
     }
 
@@ -47,7 +50,7 @@ public partial class CollectionView : UserControl
             && e.DataTransfer.TryGetValue(RowFormat) is { } from
             && DataContext is CollectionViewModel collection)
         {
-            collection.Move(from.Index, to.Index);
+            collection.Move(from, to);
         }
     }
 

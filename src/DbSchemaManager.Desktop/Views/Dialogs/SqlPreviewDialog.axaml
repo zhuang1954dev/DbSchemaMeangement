@@ -4,8 +4,16 @@
         xmlns:sql="using:DbSchemaManager.Application.Sql"
         x:Class="DbSchemaManager.Desktop.Views.Dialogs.SqlPreviewDialog"
         x:DataType="vm:SqlPreviewDialogViewModel"
-        Title="SQL 預覽" Width="900" SizeToContent="Height" CanResize="False"
+        Title="SQL 預覽" Width="1010" SizeToContent="Height" CanResize="False"
         WindowStartupLocation="CenterOwner" Background="White">
+  <Window.Resources>
+    <DataTemplate x:Key="PreviewFile" x:DataType="vm:SqlPreviewFile">
+      <StackPanel Orientation="Horizontal" ToolTip.Tip="{Binding Name}">
+        <TextBlock Text="⚠ " IsVisible="{Binding HasWarning}" Classes="pv-warn" Classes.red="{Binding IsSevere}" />
+        <TextBlock Classes="pv-name" Text="{Binding Name}" />
+      </StackPanel>
+    </DataTemplate>
+  </Window.Resources>
   <StackPanel Margin="22">
     <TextBlock Text="SQL 預覽" FontSize="{DynamicResource Fs16}" FontWeight="SemiBold" Margin="0,0,0,14" />
     <TextBlock Classes="muted" FontSize="{DynamicResource Fs12}" Text="{Binding Description}" />
@@ -16,18 +24,22 @@
     </StackPanel>
     <Grid ColumnDefinitions="Auto,*" Margin="0,12,0,0">
       <Border Grid.Column="0" Classes="pv-files" IsVisible="{Binding IsEach}" Margin="0,0,12,0">
-        <ListBox ItemsSource="{Binding Files}" SelectedItem="{Binding SelectedFile}" MaxHeight="420">
-          <ListBox.ItemTemplate>
-            <DataTemplate x:DataType="vm:SqlPreviewFile">
-              <StackPanel Orientation="Horizontal">
-                <TextBlock Text="⚠ " IsVisible="{Binding HasWarning}" Classes="pv-warn" Classes.red="{Binding IsSevere}" />
-                <TextBlock Classes="pv-name" Text="{Binding Name}" />
-              </StackPanel>
-            </DataTemplate>
-          </ListBox.ItemTemplate>
-        </ListBox>
+        <ScrollViewer MaxHeight="420" HorizontalScrollBarVisibility="Auto">
+          <StackPanel>
+            <ListBox ItemsSource="{Binding Files}" SelectedItem="{Binding SelectedAuto}" IsVisible="{Binding HasFiles}"
+                     ItemTemplate="{StaticResource PreviewFile}" />
+            <Border BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1" Padding="10,10,10,5" IsVisible="{Binding HasManual}">
+              <TextBlock Classes="muted" Text="需手動處理" />
+            </Border>
+            <ListBox ItemsSource="{Binding ManualFiles}" SelectedItem="{Binding SelectedManual}" IsVisible="{Binding HasManual}"
+                     ItemTemplate="{StaticResource PreviewFile}" />
+          </StackPanel>
+        </ScrollViewer>
       </Border>
       <StackPanel Grid.Column="1">
+        <Border Classes="notice" Margin="0,0,0,12" IsVisible="{Binding ShowManualNotice}">
+          <TextBlock Text="{Binding ManualNotice}" />
+        </Border>
         <ItemsControl ItemsSource="{Binding Warnings}" IsVisible="{Binding HasWarnings}" Margin="0,0,0,12">
           <ItemsControl.ItemTemplate>
             <DataTemplate x:DataType="sql:CollectionWarningGroup">

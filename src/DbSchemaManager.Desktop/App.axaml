@@ -172,7 +172,7 @@
       <Setter Property="LineHeight" Value="20" />
     </Style>
     <Style Selector="Border.pv-files">
-      <Setter Property="Width" Value="260" />
+      <Setter Property="Width" Value="370" />
       <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}" />
       <Setter Property="BorderThickness" Value="1" />
       <Setter Property="CornerRadius" Value="8" />
@@ -214,6 +214,9 @@
     </Style>
     <Style Selector="TextBlock.ng">
       <Setter Property="Foreground" Value="{StaticResource RedBrush}" />
+    </Style>
+    <Style Selector="TextBlock.warn">
+      <Setter Property="Foreground" Value="#8a6414" />
     </Style>
     <Style Selector="TextBlock.tone-muted">
       <Setter Property="Foreground" Value="{StaticResource MutedBrush}" />

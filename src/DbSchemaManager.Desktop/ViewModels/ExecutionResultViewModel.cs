@@ -4,25 +4,33 @@ using DbSchemaManager.Application.Sql;
 
 namespace DbSchemaManager.Desktop.ViewModels;
 
-/// <summary>結果面板的一列：狀態與語句第一行；失敗時 <see cref="Error"/> 為錯誤訊息。</summary>
-public sealed record ResultRow(string Status, string Tone, string Text, string? Error = null, double StatusWidth = 100)
+/// <summary>
+/// 結果面板的一列：狀態、所屬的項目與語句第一行；失敗時 <see cref="Error"/> 為錯誤訊息。
+/// <see cref="Sql"/> 只有需手動處理的項目才有，供「複製 SQL」使用。
+/// </summary>
+public sealed record ResultRow(
+    string Status, string Tone, string Text, string? Error = null, double StatusWidth = 100, string? Item = null, string? Sql = null)
 {
+    public bool HasItem => Item is not null;
+    public bool HasSql => Sql is not null;
+    public bool IsWarn => Tone == "warn";
     public bool HasError => Error is not null;
     public bool IsOk => Tone == "ok";
     public bool IsNg => Tone == "ng";
     public bool IsMuted => Tone == "muted";
 }
 
-/// <summary>結果面板標題旁的摘要片段；<see cref="Tone"/> 為 ok、ng 或 muted。</summary>
+/// <summary>結果面板標題旁的摘要片段；<see cref="Tone"/> 為 ok、ng、warn 或 muted。</summary>
 public sealed record SummaryPart(string Text, string Tone)
 {
+    public bool IsWarn => Tone == "warn";
     public bool IsOk => Tone == "ok";
     public bool IsNg => Tone == "ng";
     public bool IsMuted => Tone == "muted";
 }
 
 /// <summary>比對第三步的執行結果：摘要、逐條結果，以及執行更新失敗後的 Rollback、Commit、還原與保留。</summary>
-public sealed partial class ExecutionResultViewModel : ObservableObject
+public sealed partial class ExecutionResultViewModel(Func<string, Task> copy) : ObservableObject
 {
     // 執行更新失敗、等使用者選擇的執行
     private ITransactionRun? _transactionRun;
@@ -92,9 +100,10 @@ public sealed partial class ExecutionResultViewModel : ObservableObject
     }
 
     /// <summary>交易模式的執行；失敗且交易還沒結束時，等使用者選擇 Rollback 或 Commit。</summary>
-    public void Show(ITransactionRun run)
+    public void Show(ITransactionRun run, CollectionSql executed)
     {
         _transactionRun = run;
+        _executed = executed;
         _chosen = false;
         ShowTransaction();
     }
@@ -106,6 +115,9 @@ public sealed partial class ExecutionResultViewModel : ObservableObject
         _executed = executed;
         ShowRestorable();
     }
+
+    [RelayCommand]
+    private Task CopySqlAsync(ResultRow row) => copy(row.Sql!);
 
     [RelayCommand]
     private Task RollbackAsync() => FinishTransactionAsync(run => run.RollbackAsync(CancellationToken.None));
@@ -171,7 +183,7 @@ public sealed partial class ExecutionResultViewModel : ObservableObject
         var results = run.Results;
         var ok = results.Count(r => r.Status is StatementStatus.Succeeded);
         var failed = FailedNumber(results);
-        ResultRows = Rows(results);
+        ResultRows = WithManual(Rows(results));
         ShowTransactionChoice = !run.IsCompleted;
         ResultHead = "";
         if (!run.HasFailed)
@@ -200,6 +212,7 @@ public sealed partial class ExecutionResultViewModel : ObservableObject
             Summary = Counts("已 commit", results);
         }
 
+        AddManualSummary();
         HasResult = true;
         if (run.IsCompleted)
         {
@@ -246,7 +259,8 @@ public sealed partial class ExecutionResultViewModel : ObservableObject
             Summary = Counts("已保留", results);
         }
 
-        ResultRows = rows;
+        AddManualSummary();
+        ResultRows = WithManual(rows);
         HasResult = true;
         if (run.IsCompleted)
         {
@@ -255,6 +269,22 @@ public sealed partial class ExecutionResultViewModel : ObservableObject
             Completed?.Invoke();
         }
     }
+
+    private void AddManualSummary()
+    {
+        if (_executed!.ManualItems.Count > 0)
+        {
+            Summary = [.. Summary, new($"需手動處理 {_executed.ManualItems.Count}", "warn")];
+        }
+    }
+
+    /// <summary>最後列出沒有執行的需手動處理項目。</summary>
+    private IReadOnlyList<ResultRow> WithManual(IEnumerable<ResultRow> rows) =>
+    [
+        .. rows,
+        .. _executed!.ManualItems.Select(i => new ResultRow(
+            "– 需手動處理", "warn", "", Item: ItemNames.Full(i.Difference), Sql: _executed.Section(i))),
+    ];
 
     private static int FailedNumber(IReadOnlyList<StatementResult> results) =>
         results.ToList().FindIndex(r => r.Status == StatementStatus.Failed) + 1;
@@ -266,15 +296,21 @@ public sealed partial class ExecutionResultViewModel : ObservableObject
         new($"未執行 {results.Count(r => r.Status == StatementStatus.NotRun)}", "muted"),
     ];
 
-    private static IReadOnlyList<ResultRow> Rows(IReadOnlyList<StatementResult> results) =>
-        results.Select(r => r.Status switch
+    private IReadOnlyList<ResultRow> Rows(IReadOnlyList<StatementResult> results)
+    {
+        var names = _executed!.AutoItems.SelectMany(i => i.Statements.Select(_ => ItemNames.Full(i.Difference))).ToList();
+        return results.Select((r, i) => Row(r) with { Item = names[i] }).ToList();
+    }
+
+    private static ResultRow Row(StatementResult r) =>
+        r.Status switch
         {
             StatementStatus.Succeeded => new ResultRow("✓ 成功", "ok", FirstLine(r.Text)),
             StatementStatus.Failed => new ResultRow("✕ 失敗", "ng", FirstLine(r.Text), r.Error ?? ""),
             StatementStatus.NotRun => new ResultRow("– 未執行", "muted", FirstLine(r.Text)),
             StatementStatus.RolledBack => new ResultRow("↶ 已 Rollback", "muted", FirstLine(r.Text)),
             _ => new ResultRow("↶ 已還原", "muted", FirstLine(r.Text)),
-        }).ToList();
+        };
 
     private static string FirstLine(string text)
     {

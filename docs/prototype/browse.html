@@ -56,19 +56,20 @@
 /* 專案 YAML 資料夾的內容（schema-browse.md） */
 const SCHEMA=[
   {obj:'Table',name:'dbo.Customer',cats:{
-    Columns:[['CustomerId',[['dbType','int'],['type','int'],['Nullable','NOT NULL'],['Identity','是'],['描述','客戶編號']]],
+    Columns:[['CustomerId',[['dbType','int'],['type','int'],['Nullable','NOT NULL'],['IDENTITY','(1,1)'],['描述','客戶編號']]],
              ['CustomerName',[['dbType','nvarchar(100)'],['type','string'],['Length','100'],['Unicode','是'],['Nullable','NOT NULL'],['描述','客戶名稱']]],
              ['Email',[['dbType','nvarchar(200)'],['type','string'],['Length','200'],['Unicode','是'],['Nullable','NULL'],['描述','客戶電子郵件']]],
              ['CreatedAt',[['dbType','datetime2'],['type','datetime'],['Nullable','NOT NULL'],['Default','sysdatetime()'],['描述','—']]]],
     Keys:[['PK_Customer（Primary Key）',[['Columns','(CustomerId)']]]],
-    Indexes:[['IX_Customer_Email',[['Columns','(Email)'],['Unique','否']]]]}},
+    Indexes:[['IX_Customer_Email',[['Columns','(Email DESC)'],['Unique','否'],['篩選條件','([Email] IS NOT NULL)']]]]}},
   {obj:'Table',name:'dbo.Orders',cats:{
-    Columns:[['OrderId',[['dbType','int'],['type','int'],['Nullable','NOT NULL'],['Identity','是'],['描述','訂單編號']]],
+    Columns:[['OrderId',[['dbType','int'],['type','int'],['Nullable','NOT NULL'],['IDENTITY','(1,1)'],['描述','訂單編號']]],
              ['CustomerId',[['dbType','int'],['type','int'],['Nullable','NOT NULL'],['描述','下單的客戶']]],
              ['Total',[['dbType','decimal(18,2)'],['type','decimal'],['Precision','18'],['Scale','2'],['Nullable','NOT NULL'],['描述','—']]],
+             ['TotalWithTax',[['dbType','decimal(20,4)'],['type','decimal'],['Precision','20'],['Scale','4'],['Nullable','NULL'],['運算式','([Total]*(1.05))'],['PERSISTED','是'],['描述','—']]],
              ['Status',[['dbType','tinyint'],['type','byte'],['Nullable','NOT NULL'],['描述','0：未處理、1：已出貨、9：已取消']]]],
     Keys:[['PK_Orders（Primary Key）',[['Columns','(OrderId)']]],
-          ['FK_Orders_Customer（Foreign Key）',[['Columns','(CustomerId)'],['參照','dbo.Customer (CustomerId)'],['On Delete','NO ACTION']]]],
+          ['FK_Orders_Customer（Foreign Key）',[['Columns','(CustomerId)'],['參照 table','dbo.Customer'],['參照欄位','(CustomerId)'],['ON DELETE','CASCADE']]]],
     Constraints:[['DF_Orders_Status（Default）',[['Column','Status'],['Default','0']]],
                  ['CK_Orders_Total（Check）',[['Expression','([Total]>=(0))']]]]}},
   {obj:'Table',name:'dbo.Product',cats:{

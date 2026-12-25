@@ -14,7 +14,7 @@
             <ItemsControl.ItemTemplate>
               <DataTemplate x:DataType="vm:SummaryPart">
                 <TextBlock Text="{Binding Text}" FontSize="{DynamicResource Fs12}" Classes.ok="{Binding IsOk}" Classes.ng="{Binding IsNg}"
-                           Classes.tone-muted="{Binding IsMuted}" />
+                           Classes.warn="{Binding IsWarn}" Classes.tone-muted="{Binding IsMuted}" />
               </DataTemplate>
             </ItemsControl.ItemTemplate>
           </ItemsControl>
@@ -52,8 +52,13 @@
                 <Border BorderBrush="#f0eee9" BorderThickness="0,0,0,1" Padding="0,10">
                   <DockPanel>
                     <TextBlock DockPanel.Dock="Left" Width="{Binding StatusWidth}" FontSize="{DynamicResource Fs12}" Text="{Binding Status}"
-                               Classes.ok="{Binding IsOk}" Classes.ng="{Binding IsNg}" Classes.tone-muted="{Binding IsMuted}" />
-                    <SelectableTextBlock Text="{Binding Text}" FontSize="{DynamicResource Fs12}" TextWrapping="Wrap"
+                               Classes.ok="{Binding IsOk}" Classes.ng="{Binding IsNg}" Classes.warn="{Binding IsWarn}"
+                               Classes.tone-muted="{Binding IsMuted}" VerticalAlignment="Center" />
+                    <SelectableTextBlock DockPanel.Dock="Left" Width="240" FontSize="{DynamicResource Fs12}" Text="{Binding Item}"
+                                         TextWrapping="Wrap" Margin="0,0,10,0" VerticalAlignment="Center" IsVisible="{Binding HasItem}" />
+                    <Button DockPanel.Dock="Left" Content="複製 SQL" IsVisible="{Binding HasSql}" CommandParameter="{Binding}"
+                            Command="{Binding $parent[UserControl].((vm:ExecutionResultViewModel)DataContext).CopySqlCommand}" />
+                    <SelectableTextBlock Text="{Binding Text}" VerticalAlignment="Center" FontSize="{DynamicResource Fs12}" TextWrapping="Wrap"
                                          FontFamily="Consolas, DejaVu Sans Mono, monospace" />
                   </DockPanel>
                 </Border>

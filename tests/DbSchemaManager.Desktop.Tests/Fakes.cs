@@ -161,13 +161,25 @@ internal sealed class FakeDialogs : IDialogService
 
     public Task<IReadOnlyList<SchemaObjectKey>?> AskKeepAsync(KeepObjectsDialogViewModel dialog) => throw new NotSupportedException();
 
-    public Task ShowSqlPreviewAsync(SqlPreviewDialogViewModel dialog) => throw new NotSupportedException();
+    public SqlPreviewDialogViewModel? Preview { get; private set; }
+
+    public Task ShowSqlPreviewAsync(SqlPreviewDialogViewModel dialog)
+    {
+        Preview = dialog;
+        return Task.CompletedTask;
+    }
 
     public Task<bool> ShowBaselineYamlAsync(BaselineYamlDialogViewModel dialog) => throw new NotSupportedException();
 
     public Task<bool> ShowGitInitAsync(GitInitDialogViewModel dialog) => throw new NotSupportedException();
 
-    public Task CopyAsync(string text) => throw new NotSupportedException();
+    public string? Copied { get; private set; }
+
+    public Task CopyAsync(string text)
+    {
+        Copied = text;
+        return Task.CompletedTask;
+    }
 }
 
 internal sealed class FakeSettings(AppSettings settings) : ISettingsStore, IFolderCreator
