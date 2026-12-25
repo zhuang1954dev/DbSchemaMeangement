@@ -75,7 +75,17 @@ diff -u "$DST/skills/req/templates/adr.md" skills/req/templates/adr.md || true
 
 沒有新增或修改的檔案時，回報「已是最新，不需要同步」並結束。
 
-有差異時，列出：新增、修改的檔案（各附一句說明改了什麼）、只存在於 `claude-config` 的檔案、`adr.md` 與 hook 設定的差異、檢查結果、版本變更（例如 0.2.0 → 0.3.0）。🛑 等使用者確認。
+有差異時，用一張表格列出全部差異，一個檔案一列，表格下方再列檢查結果。🛑 等使用者確認。
+
+| 檔案 | 狀態 | 舊流程（遠端 `claude-config`） | 新流程（本 repo） |
+|---|---|---|---|
+| `rules/report-style.md` | 新增 | 無 | 回報格式與範例 |
+| `skills/bugfix/SKILL.md` | 修改 | 沒有討論 issue 流程 | 討論完才進行下一個步驟 |
+| `skills/req/templates/adr.md` | 不同步 | `package.json` 等觸發條件 | 維持不變 |
+| `plugin.json` | 版本 | 0.2.0 | 0.3.0 |
+
+- 上表是範例，實際內容依 diff 填寫；「舊流程」「新流程」各用一句話寫出具體差別，不寫「有更新」「內容調整」。
+- 狀態：`新增`、`修改`、`不同步`（`adr.md` 或 hook 設定有差異時）、`保留`（只存在於 `claude-config` 的檔案）、`版本`。
 
 ## 第三步：更新版本並 commit
 
