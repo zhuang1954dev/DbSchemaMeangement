@@ -36,6 +36,13 @@ repo：DbSchemaMeangement
 
 任務以 GitHub Issues 管理，規則見 [.claude/rules/issue-workflow.md](.claude/rules/issue-workflow.md)
 
+## 回覆格式
+
+- 回覆中提到 GitHub issue 或 PR 時，一律寫成可以點選的連結，包含表格與清單內的編號：
+  - issue：`[#106](https://github.com/zhuang1954dev/DbSchemaMeangement/issues/106)`
+  - PR：`[PR #116](https://github.com/zhuang1954dev/DbSchemaMeangement/pull/116)`
+- commit message、issue 與 PR 內文維持 `#106`，GitHub 會自動轉成連結。
+
 ## req 設定
 
 - 模組規範：啟用

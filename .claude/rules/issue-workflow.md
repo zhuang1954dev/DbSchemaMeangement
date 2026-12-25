@@ -78,6 +78,7 @@ task issue 內文：
 - 範圍：`scope:*`，清單見專案 `CLAUDE.md` 的 `## Issue 設定`；依修改的目錄，可多選。
 - `needs-confirmation`：產出需要使用者核對。
 - `wontfix`：決定不處理。
+- `on-hold`：暫緩處理。不討論、不修改、不執行，也不主動提起；使用者移除 label 或指定編號後才處理。
 - 現有 label 都不符合 issue 的性質時，在建立 issue 前主動提議新增 label（名稱、用途、套用到哪些 issue），確認後才建立；不可直接改用最接近的 label。例：要建立一種新性質的 issue，repo 中沒有對應的 label 時，先提議新增，不直接標成 `enhancement`。
 
 ## 3. 進度與確認
