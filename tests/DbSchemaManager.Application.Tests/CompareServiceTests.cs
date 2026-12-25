@@ -59,6 +59,22 @@ public class CompareServiceTests
     }
 
     [Fact]
+    public async Task Manual_handling_is_marked_only_when_the_target_is_a_database()
+    {
+        var plain = WithTable(DatabaseKind.SqlServer, "A");
+        var identity = plain with { Tables = [plain.Tables[0] with { Columns = [plain.Tables[0].Columns[0] with { Identity = new Identity(1, 1) }] }] };
+        _folders["/yaml"] = identity;
+        var (loader, _) = Create((_, _) => plain);
+        var service = new CompareService(loader);
+
+        var toDatabase = await service.CompareAsync(new FolderSource("/yaml"), new DatabaseSource(_connection), null, "pw");
+        var toFolder = await service.CompareAsync(new DatabaseSource(_connection), new FolderSource("/yaml"), "pw", null);
+
+        Assert.NotNull(toDatabase.Differences[1].ManualReason);
+        Assert.Null(toFolder.Differences[1].ManualReason);
+    }
+
+    [Fact]
     public async Task Same_source_on_both_sides_is_rejected()
     {
         var (loader, _) = Create();

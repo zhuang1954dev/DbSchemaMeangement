@@ -85,7 +85,7 @@ public class SchemaComparerCrossDbTests
 
         var column = result.Single(d => d.ChildKind == SchemaChildKind.Column);
         Assert.Equal(DifferenceKind.Added, column.Kind);
-        Assert.Equal(DifferenceRestriction.ManualHandling, column.Restriction);
+        Assert.Equal(DifferenceRestriction.NotConvertible, column.Restriction);
     }
 
     [Fact]
@@ -97,7 +97,7 @@ public class SchemaComparerCrossDbTests
 
         var column = result.Single(d => d.ChildKind == SchemaChildKind.Column);
         Assert.Equal(DifferenceKind.Modified, column.Kind);
-        Assert.Equal(DifferenceRestriction.ManualHandling, column.Restriction);
+        Assert.Equal(DifferenceRestriction.NotConvertible, column.Restriction);
     }
 
     [Fact]
@@ -111,7 +111,7 @@ public class SchemaComparerCrossDbTests
             Postgres(new Table("T", [Col(DatabaseKind.PostgreSql, "A", "tsvector")])));
 
         Assert.Empty(same);
-        Assert.Equal(DifferenceRestriction.ManualHandling, different.Single(d => d.ChildKind == SchemaChildKind.Column).Restriction);
+        Assert.Equal(DifferenceRestriction.NotConvertible, different.Single(d => d.ChildKind == SchemaChildKind.Column).Restriction);
     }
 
     [Fact]

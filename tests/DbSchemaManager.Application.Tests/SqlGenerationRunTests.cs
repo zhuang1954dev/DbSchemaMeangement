@@ -138,5 +138,5 @@ public class SqlGenerationRunTests
     [Fact]
     public void Restricted_item_is_refused() =>
         Assert.Throws<InvalidOperationException>(() =>
-            Generate(AddedStatus with { Restriction = DifferenceRestriction.ManualHandling }));
+            Generate(AddedStatus with { Restriction = DifferenceRestriction.NotConvertible }));
 }

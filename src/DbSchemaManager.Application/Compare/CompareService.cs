@@ -88,8 +88,10 @@ public sealed class CompareService(SchemaSourceLoader loader)
         baseSchema ??= new DatabaseSchema(targetSchema!.Kind);
         targetSchema ??= new DatabaseSchema(baseSchema.Kind);
 
+        // 目標是同種類的 YAML 時可以直接寫入；種類不同時只能產生 SQL
+        DatabaseKind? output = targetSource is DatabaseSource || baseSchema.Kind != targetSchema.Kind ? targetSchema.Kind : null;
         return new CompareResult(
-            SchemaComparer.Compare(baseSchema, targetSchema), targetIsEmpty, baseSchema.Kind, targetSchema.Kind,
+            SchemaComparer.Compare(baseSchema, targetSchema, output), targetIsEmpty, baseSchema.Kind, targetSchema.Kind,
             baseSchema, targetSchema);
     }
 

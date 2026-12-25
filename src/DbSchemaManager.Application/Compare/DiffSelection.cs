@@ -25,13 +25,18 @@ public sealed class DiffItem
     /// <summary>差異說明，例如 <c>Length：100 → 200</c>；搜尋時也會比對。</summary>
     public string Hint { get; internal set; } = "";
 
-    /// <summary>需手動處理，或刪除 table、column（不支援 DROP）：不能勾選。</summary>
+    /// <summary>型別無法轉換，或刪除 table、column（不支援 DROP）：不能勾選。</summary>
     public bool IsBlocked => BlockedTag is not null;
 
-    /// <summary>名稱後顯示的標籤：「需手動處理」或「不支援 DROP」。</summary>
+    /// <summary>名稱後顯示的標籤：「無法轉換」或「不支援 DROP」。</summary>
     public string? BlockedTag { get; }
 
     public string? BlockedReason { get; }
+
+    /// <summary>需手動處理的原因；可以由工具執行時為 null。</summary>
+    public string? ManualReason => Difference.ManualReason;
+
+    public bool IsManual => ManualReason is not null;
 
     /// <summary>「子項類型 · 名稱」，例如 <c>Column · Email</c>。</summary>
     public string Label => Difference.ChildKind switch
@@ -46,11 +51,12 @@ public sealed class DiffItem
     };
 
     public static string KeyOf(SchemaDifference d) =>
-        string.Join('|', d.ObjectKind, d.ObjectName, d.ChildKind, d.ConstraintType, d.ChildName, d.Kind);
+        string.Join('|', d.ObjectKind, d.ObjectName, d.ChildKind, d.ConstraintType, d.ChildName, d.Kind)
+        + (d.Part is { } part ? $"|{part}" : "");
 
     private static (string?, string?) Block(SchemaDifference d) => d.Restriction switch
     {
-        DifferenceRestriction.ManualHandling => ("需手動處理", "型別無法換算成目標資料庫的型別（通用型別為 other），請手動處理"),
+        DifferenceRestriction.NotConvertible => ("無法轉換", "型別無法換算成目標資料庫的型別（通用型別為 other），不會產生 SQL"),
         DifferenceRestriction.UnsupportedDrop when d.ChildKind is null => ("不支援 DROP", "目標有、基準沒有的 table：不支援 DROP TABLE，不會產生 SQL"),
         DifferenceRestriction.UnsupportedDrop => ("不支援 DROP", "目標有、基準沒有的 column：不支援 DROP COLUMN，不會產生 SQL"),
         _ => (null, null),
@@ -111,6 +117,8 @@ public sealed class DiffSelection
     public int Count(DifferenceKind kind) => Items.Count(i => i.Difference.Kind == kind);
 
     public int BlockedCount => Items.Count(i => i.IsBlocked);
+
+    public int ManualCount => Items.Count(i => i.IsManual);
 
     /// <summary>勾選或取消；不能勾選的項目會被忽略。取消後再勾選會排到清單最後。</summary>
     public void Set(DiffItem item, bool selected)

@@ -43,6 +43,37 @@ public class DiffDetailsTests
     }
 
     [Fact]
+    public void Split_column_hints_and_lists_only_its_own_part()
+    {
+        var column = Col("V", "int", GenericType.Int);
+        var b = new DatabaseSchema(DatabaseKind.SqlServer, [new Table("dbo.T", [column with { Description = "編號", Identity = new Identity(1, 1) }])]);
+        var t = new DatabaseSchema(DatabaseKind.SqlServer, [new Table("dbo.T", [column])]);
+        var details = new DiffDetails(b, t);
+
+        var parts = SchemaComparer.Compare(b, t, DatabaseKind.SqlServer).Where(d => d.ChildKind == SchemaChildKind.Column).ToList();
+
+        Assert.Equal(["描述：— → 編號", "IDENTITY：無 → (1,1)"], parts.Select(details.Hint));
+        Assert.Equal(new PropertyRow("IDENTITY", "(1,1)", "無", true), Assert.Single(Assert.IsType<PropertyDetail>(details.Of(parts[1])).Rows));
+    }
+
+    [Fact]
+    public void Settings_are_listed_only_when_one_side_uses_them()
+    {
+        static DatabaseSchema With(TableIndex i, ForeignKey f) =>
+            new(DatabaseKind.SqlServer, [new Table("dbo.T", [Col("A", "int", GenericType.Int)], Indexes: [i], ForeignKeys: [f])]);
+        var index = new TableIndex("IX", ["A"], false);
+        var key = new ForeignKey("FK", ["A"], "dbo.P", ["Id"]);
+        var (details, diffs) = Compare(
+            With(index with { DescendingColumns = ["A"], Filter = "([A]>(1))" }, key with { OnDelete = ReferentialAction.Cascade }),
+            With(index, key));
+
+        Assert.Equal("Columns：(A) → (A DESC)；篩選條件：無 → ([A]>(1))", details.Hint(diffs.Single(d => d.ChildKind == SchemaChildKind.Index)));
+        Assert.Equal("ON DELETE：無 → CASCADE", details.Hint(diffs.Single(d => d.ChildKind == SchemaChildKind.ForeignKey)));
+        var rows = Assert.IsType<PropertyDetail>(details.Of(diffs.Single(d => d.ChildKind == SchemaChildKind.ForeignKey))).Rows;
+        Assert.Equal(["Columns", "參照 table", "參照欄位", "ON DELETE"], rows.Select(r => r.Name));
+    }
+
+    [Fact]
     public void Cross_database_description_differing_only_in_case_is_marked()
     {
         var b = new DatabaseSchema(DatabaseKind.SqlServer, [new Table("dbo.T", [Col("V", "int", GenericType.Int) with { Description = "Email" }])]);
