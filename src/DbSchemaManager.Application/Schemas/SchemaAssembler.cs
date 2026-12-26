@@ -40,14 +40,15 @@ public static class SchemaAssembler
             .OrderBy(g => g.Key, StringComparer.Ordinal)
             .Select(g =>
             {
-                var ordered = g.OrderBy(r => r.Ordinal).ToList();
+                var ordered = g.Where(r => !r.IsIncluded).OrderBy(r => r.Ordinal).ToList();
                 return new TableIndex(
                     g.Key,
                     ordered.Select(r => r.Column).ToList(),
                     ordered[0].IsUnique,
                     ordered.Where(r => r.IsDescending).Select(r => r.Column).ToList(),
                     ordered[0].IsClustered,
-                    ordered[0].Filter);
+                    ordered[0].Filter,
+                    g.Where(r => r.IsIncluded).OrderBy(r => r.Ordinal).Select(r => r.Column).ToList());
             })
             .ToList();
 

@@ -71,6 +71,7 @@ internal static class SchemaYaml
             Unique = i.IsUnique,
             Descending = i.DescendingColumns.Count == 0 ? null : [.. i.DescendingColumns],
             Clustered = Optional(i.IsClustered),
+            Include = i.IncludedColumns.Count == 0 ? null : [.. i.IncludedColumns],
             Filter = i.Filter,
         }).ToList(),
         ForeignKeys = table.ForeignKeys.Select(f => new ForeignKeyDto
@@ -110,7 +111,7 @@ internal static class SchemaYaml
             ? null
             : new PrimaryKey(dto.PrimaryKey.Name, dto.PrimaryKey.Columns, dto.PrimaryKey.NonClustered ?? false),
         dto.Indexes.Select(i => new TableIndex(
-            i.Name, i.Columns, i.Unique, i.Descending, i.Clustered ?? false, i.Filter)).ToList(),
+            i.Name, i.Columns, i.Unique, i.Descending, i.Clustered ?? false, i.Filter, i.Include)).ToList(),
         dto.ForeignKeys.Select(f => new ForeignKey(
             f.Name, f.Columns, f.ReferencedTable, f.ReferencedColumns,
             Parse<ReferentialAction>(f.OnDelete), Parse<ReferentialAction>(f.OnUpdate))).ToList(),

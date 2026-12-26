@@ -172,7 +172,7 @@ internal sealed class Comparison(bool cross, ManualRules? manual = null)
 
     private bool IsUsed(Table table, string column) =>
         (table.PrimaryKey?.Columns ?? [])
-        .Concat(table.Indexes.SelectMany(i => i.Columns))
+        .Concat(table.Indexes.SelectMany(i => i.Columns.Concat(i.IncludedColumns)))
         .Concat(table.ForeignKeys.SelectMany(f => f.Columns))
         .Concat(table.Constraints.SelectMany(c => c.Columns))
         .Contains(column, _names)
@@ -261,7 +261,7 @@ internal sealed class Comparison(bool cross, ManualRules? manual = null)
             if (ti is null)
             {
                 result.Add(Child(table, SchemaChildKind.Index, name, DifferenceKind.Added, Describe(bi!), null,
-                    manualReason: manual?.Index(bi, null)));
+                    manualReason: manual?.Index(bi, null, false)));
             }
             else if (bi is null)
             {
@@ -270,7 +270,7 @@ internal sealed class Comparison(bool cross, ManualRules? manual = null)
             else if (!SameIndex(bi, ti))
             {
                 result.Add(Child(table, SchemaChildKind.Index, name, DifferenceKind.Modified, Describe(bi), Describe(ti),
-                    manualReason: manual?.Index(bi, ti)));
+                    manualReason: manual?.Index(bi, ti, IsIncludeOrderOnly(bi, ti))));
             }
         }
     }
@@ -279,7 +279,13 @@ internal sealed class Comparison(bool cross, ManualRules? manual = null)
         b.IsUnique == t.IsUnique
         && b.Columns.SequenceEqual(t.Columns, _names)
         && b.DescendingColumns.SequenceEqual(t.DescendingColumns, _names)
-        && (cross || b.IsClustered == t.IsClustered && Normalize(b.Filter) == Normalize(t.Filter));
+        && (cross || b.IsClustered == t.IsClustered && Normalize(b.Filter) == Normalize(t.Filter)
+            && b.IncludedColumns.SequenceEqual(t.IncludedColumns, _names));
+
+    /// <summary>INCLUDE 的欄位相同、只有順序不同，其他設定也都相同。</summary>
+    private bool IsIncludeOrderOnly(TableIndex b, TableIndex t) =>
+        SameIndex(b, t with { IncludedColumns = b.IncludedColumns })
+        && b.IncludedColumns.ToHashSet(_names).SetEquals(t.IncludedColumns);
 
     private string Describe(TableIndex i) => SettingText.Of(i);
 

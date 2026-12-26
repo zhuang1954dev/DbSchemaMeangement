@@ -163,6 +163,48 @@ public class ManualHandlingTests
     }
 
     [Fact]
+    public void Index_include_is_manual_only_when_just_the_order_differs()
+    {
+        static Table With(TableIndex i) => T(Col()) with { Indexes = [i] };
+        var two = Plain with { IncludedColumns = ["OrderDate", "Amount"] };
+        var swapped = Plain with { IncludedColumns = ["Amount", "OrderDate"] };
+
+        Assert.Empty(Compare(With(two), With(two with { IncludedColumns = ["OrderDate", "Amount"] })));
+        Assert.Equal("INCLUDE 順序不同，要刪除並重建 index", Assert.Single(Compare(With(two), With(swapped))).ManualReason);
+        // 欄位不同，或另外還有其他差異時由工具執行
+        Assert.Null(Assert.Single(Compare(With(two), With(Plain with { IncludedColumns = ["OrderDate"] }))).ManualReason);
+        Assert.Null(Assert.Single(Compare(With(two), With(Plain))).ManualReason);
+        Assert.Null(Assert.Single(Compare(With(two), With(swapped with { IsUnique = true }))).ManualReason);
+        Assert.Null(Assert.Single(Compare(With(two), T(Col()))).ManualReason);
+        // 使用 DESC 或 CLUSTERED 時需手動處理
+        Assert.NotNull(Assert.Single(Compare(
+            With(two with { DescendingColumns = ["Id"] }), With(Plain with { DescendingColumns = ["Id"] }))).ManualReason);
+        Assert.NotNull(Assert.Single(Compare(With(two), With(Plain with { IsClustered = true }))).ManualReason);
+    }
+
+    [Fact]
+    public void Column_used_by_include_counts_as_used_by_the_index()
+    {
+        var index = new TableIndex("IX", ["Other"], false, IncludedColumns: ["Id"]);
+        var wide = Col(identity: OneOne) with { DataType = new ColumnType("bigint", GenericType.BigInt) };
+
+        // IDENTITY 與型別都不同，而且欄位被 index 使用：不拆成兩項
+        Assert.Null(Assert.Single(Compare(T(wide), T(Col()) with { Indexes = [index] }).Where(d => d.ChildKind == SchemaChildKind.Column)).Part);
+        Assert.Equal(2, Compare(T(wide), T(Col())).Count(d => d.ChildKind == SchemaChildKind.Column));
+    }
+
+    [Fact]
+    public void Yaml_target_applies_an_include_order_difference_directly()
+    {
+        var b = new DatabaseSchema(DatabaseKind.SqlServer, [T(Col()) with { Indexes = [Plain with { IncludedColumns = ["A", "B"] }] }]);
+        var t = new DatabaseSchema(DatabaseKind.SqlServer, [T(Col()) with { Indexes = [Plain with { IncludedColumns = ["B", "A"] }] }]);
+        var differences = SchemaComparer.Compare(b, t);
+
+        Assert.Null(differences.Single(d => d.ChildKind == SchemaChildKind.Index).ManualReason);
+        Assert.Empty(SchemaComparer.Compare(b, SchemaApplier.Apply(b, t, differences)));
+    }
+
+    [Fact]
     public void Nonclustered_primary_key_and_on_update_are_manual()
     {
         var pk = new PrimaryKey("PK", ["Id"]);

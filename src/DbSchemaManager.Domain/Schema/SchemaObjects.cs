@@ -30,7 +30,7 @@ public sealed record PrimaryKey(string Name, IReadOnlyList<string> Columns, bool
 
 /// <summary>
 /// <see cref="DescendingColumns"/> 是 <see cref="Columns"/> 中使用 DESC 的欄位；
-/// <see cref="IsClustered"/> 與 <see cref="Filter"/>（篩選條件）只用於 SQL Server。
+/// <see cref="IsClustered"/>、<see cref="Filter"/>（篩選條件）與 <see cref="IncludedColumns"/>（INCLUDE 欄位）只用於 SQL Server。
 /// </summary>
 public sealed record TableIndex(
     string Name,
@@ -38,9 +38,11 @@ public sealed record TableIndex(
     bool IsUnique,
     IReadOnlyList<string>? DescendingColumns = null,
     bool IsClustered = false,
-    string? Filter = null)
+    string? Filter = null,
+    IReadOnlyList<string>? IncludedColumns = null)
 {
     public IReadOnlyList<string> DescendingColumns { get; init; } = DescendingColumns ?? [];
+    public IReadOnlyList<string> IncludedColumns { get; init; } = IncludedColumns ?? [];
 }
 
 /// <summary>參照的資料被刪除或修改時的動作。</summary>

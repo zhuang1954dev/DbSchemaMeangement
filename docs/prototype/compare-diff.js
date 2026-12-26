@@ -41,6 +41,12 @@ const BASE_DIFF=[
   {id:15,kind:'修改',obj:'Table',name:'dbo.OrderDetail',desc:'Amount 運算式不同',status:'ok',on:true,hand:'運算式不同，要刪除並重建欄位',
    a:'Amount AS (Qty * Price * 1.05)',b:'Amount AS (Qty * Price)',note:'Amount 運算式不同。',
    sql:'-- 需手動處理：運算式不同，要刪除並重建欄位\n-- 確認後取消以下兩行的註解再執行\n-- ALTER TABLE OrderDetail DROP COLUMN Amount;\n-- ALTER TABLE OrderDetail ADD Amount AS (Qty * Price * 1.05);'},
+  {id:18,kind:'修改',obj:'Table',name:'dbo.Orders',desc:'IX_Customer INCLUDE 欄位不同',status:'ok',on:false,
+   a:'INDEX IX_Customer (CustomerId) INCLUDE (OrderDate, Total)',b:'INDEX IX_Customer (CustomerId) INCLUDE (OrderDate)',note:'IX_Customer：INCLUDE 增加 Total。',
+   sql:'DROP INDEX IX_Customer ON Orders;\nCREATE INDEX IX_Customer ON Orders (CustomerId) INCLUDE (OrderDate, Total);'},
+  {id:19,kind:'修改',obj:'Table',name:'dbo.Orders',desc:'IX_Status INCLUDE 順序不同',status:'ok',on:false,hand:'INCLUDE 順序不同，要刪除並重建 index',
+   a:'INDEX IX_Status (Status) INCLUDE (OrderDate, Total)',b:'INDEX IX_Status (Status) INCLUDE (Total, OrderDate)',note:'IX_Status：INCLUDE 只有順序不同。',
+   sql:'-- 需手動處理：INCLUDE 順序不同，要刪除並重建 index\nDROP INDEX IX_Status ON Orders;\nCREATE INDEX IX_Status ON Orders (Status) INCLUDE (OrderDate, Total);'},
   // 同一個欄位有兩種差異：可由工具修改的與需手動處理的拆成兩列；part 為 SQL 檔名的結尾
   {id:16,kind:'修改',obj:'Table',name:'dbo.Customer',desc:'Id 描述不同',status:'ok',on:true,part:'Description',
    a:'Id 描述：客戶編號',b:'Id 描述：編號',note:'Id 描述：編號 → 客戶編號。',
@@ -102,6 +108,8 @@ const CELL={
   12:['（定義）','','','修改'],
   13:['FT_Product（全文檢索）','FULLTEXT (ProductName)','—','新增'],
   14:['IX_Date','INDEX (OrderDate DESC)','INDEX (OrderDate)','修改'],
+  18:['IX_Customer','INDEX (CustomerId) INCLUDE (OrderDate, Total)','INDEX (CustomerId) INCLUDE (OrderDate)','修改'],
+  19:['IX_Status','INDEX (Status) INCLUDE (OrderDate, Total)','INDEX (Status) INCLUDE (Total, OrderDate)','修改'],
   15:['Amount','AS (Qty * Price * 1.05)','AS (Qty * Price)','修改'],
   16:['Id（描述）','客戶編號','編號','修改'],
   17:['Id（IDENTITY）','(1,1)','無','修改']
@@ -234,6 +242,8 @@ const PROPS={
   11:[['dbType','tinyint',NA],['type','byte',NA],['Nullable','NOT NULL',NA],['描述','—',NA],['Default','0',NA]],
   13:[['Columns','(ProductName)',NA],['種類','FULLTEXT',NA]],
   14:[['Columns','(OrderDate DESC)','(OrderDate)'],['Unique','否','否']],
+  18:[['Columns','(CustomerId)','(CustomerId)'],['Unique','否','否'],['INCLUDE','(OrderDate, Total)','(OrderDate)']],
+  19:[['Columns','(Status)','(Status)'],['Unique','否','否'],['INCLUDE','(OrderDate, Total)','(Total, OrderDate)']],
   15:[['運算式','(Qty * Price * 1.05)','(Qty * Price)'],['描述','—','—']],
   16:[['描述','客戶編號','編號']],
   17:[['IDENTITY','(1,1)','無']]

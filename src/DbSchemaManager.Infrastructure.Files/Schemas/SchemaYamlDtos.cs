@@ -47,6 +47,7 @@ internal sealed class IndexDto
     public bool Unique { get; set; }
     public List<string>? Descending { get; set; }
     public bool? Clustered { get; set; }
+    public List<string>? Include { get; set; }
     public string? Filter { get; set; }
 }
 
