@@ -226,7 +226,7 @@ public sealed class YamlSchemaFolderStoreTests : IDisposable
                 new Column("Total", Int, true, Computed: new ComputedColumn("([Qty]+(1))")),
             ],
             new PrimaryKey("PK_Orders", ["Id"], IsNonClustered: true),
-            [new TableIndex("IX_Orders", ["No", "Id"], false, ["No"], IsClustered: true, Filter: "([No] IS NOT NULL)")],
+            [new TableIndex("IX_Orders", ["No", "Id"], false, ["No"], IsClustered: true, Filter: "([No] IS NOT NULL)", IncludedColumns: ["Total", "Amount"])],
             [new ForeignKey("FK_Orders", ["Id"], "dbo.Customer", ["Id"], ReferentialAction.Cascade, ReferentialAction.SetNull)]);
 
         _store.Write(_root, new DatabaseSchema(DatabaseKind.SqlServer, Tables: [table]));
@@ -237,6 +237,7 @@ public sealed class YamlSchemaFolderStoreTests : IDisposable
         var index = Assert.Single(read.Indexes);
         Assert.Equal(["No"], index.DescendingColumns);
         Assert.True(index.IsClustered);
+        Assert.Equal(["Total", "Amount"], index.IncludedColumns);
         Assert.Equal("([No] IS NOT NULL)", index.Filter);
         var key = Assert.Single(read.ForeignKeys);
         Assert.Equal((ReferentialAction.Cascade, ReferentialAction.SetNull), (key.OnDelete, key.OnUpdate));
@@ -251,7 +252,7 @@ public sealed class YamlSchemaFolderStoreTests : IDisposable
             .Select(l => l.TrimStart(' ', '-').Split(':')[0]).ToHashSet();
 
         Assert.Empty(keys.Intersect(
-            ["identity", "computed", "nonClustered", "descending", "clustered", "filter", "onDelete", "onUpdate"]));
+            ["identity", "computed", "nonClustered", "descending", "clustered", "include", "filter", "onDelete", "onUpdate"]));
     }
 
     [Fact]

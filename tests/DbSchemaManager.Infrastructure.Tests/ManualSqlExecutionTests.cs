@@ -45,6 +45,8 @@ public class ManualSqlExecutionTests
             "CREATE CLUSTERED INDEX IX_Clustered ON dbo.Orders (CustomerId)",
             "CREATE INDEX IX_Desc ON dbo.Orders (OrderDate DESC)",
             "CREATE INDEX IX_Filter ON dbo.Orders (Qty) WHERE CustomerId IS NOT NULL",
+            "CREATE INDEX IX_Include ON dbo.Orders (Qty) INCLUDE (OrderDate, CustomerId) WHERE Qty > 1",
+            "CREATE INDEX IX_IncludeOrder ON dbo.Orders (Qty) INCLUDE (OrderDate, CustomerId)",
             "EXEC sys.sp_addextendedproperty N'MS_Description', N'運算後', N'SCHEMA', N'dbo', N'TABLE', N'Orders', N'COLUMN', N'Expr'",
             // 由工具執行的新 table，與需手動處理的新 table
             "CREATE TABLE dbo.Auto (Id int IDENTITY(5, 2) NOT NULL CONSTRAINT PK_Auto PRIMARY KEY, CustomerId int NOT NULL CONSTRAINT FK_Auto REFERENCES dbo.Customer (Id) ON DELETE CASCADE, Twice AS (Id * 2) PERSISTED NOT NULL)",
@@ -67,14 +69,19 @@ public class ManualSqlExecutionTests
             "CREATE INDEX IX_Clustered ON dbo.Orders (CustomerId)",
             "CREATE INDEX IX_Desc ON dbo.Orders (OrderDate)",
             "CREATE INDEX IX_Filter ON dbo.Orders (Qty)",
+            "CREATE INDEX IX_Include ON dbo.Orders (Qty) INCLUDE (OrderDate) WHERE Qty > 1",
+            "CREATE INDEX IX_IncludeOrder ON dbo.Orders (Qty) INCLUDE (CustomerId, OrderDate)",
             "INSERT INTO dbo.Orders (Id, Qty, OrderDate, ToComputed) VALUES (1, 2, '20261225', 9)");
         var bs = await bd.ReadAsync();
         var ts = await td.ReadAsync();
         var generated = new SqlServerSqlGenerator().Generate(Items(bs, ts), bs, ts);
 
         Assert.Equal(
-            ["Expr", "FK_Cascade", "IX_Clustered", "IX_Desc", "Id", "ToComputed", "ToPlain", "dbo.Hand"],
+            ["Expr", "FK_Cascade", "IX_Clustered", "IX_Desc", "IX_IncludeOrder", "Id", "ToComputed", "ToPlain", "dbo.Hand"],
             generated.Where(i => i.IsManual).Select(i => i.Difference.ChildName ?? i.Difference.ObjectName).Order(StringComparer.Ordinal));
+        Assert.Equal(
+            ["DROP INDEX [IX_Include] ON [Orders];", "CREATE INDEX [IX_Include] ON [Orders] ([Qty]) INCLUDE ([OrderDate], [CustomerId]) WHERE ([Qty]>(1));"],
+            Item(generated, "IX_Include").Statements.Select(s => s.Text));
         Assert.Equal("ALTER TABLE [Orders] ALTER COLUMN [Kept] ADD PERSISTED;", Assert.Single(Item(generated, "Kept").Statements).Text);
         Assert.All(["Id", "Expr", "ToComputed", "ToPlain"], n => Assert.Empty(Item(generated, n).Statements));
         Assert.Empty(Commented(Item(generated, "Id")));
@@ -174,7 +181,7 @@ public class ManualSqlExecutionTests
             new PrimaryKey("PK_Orders", ["Id"], IsNonClustered: true),
             [
                 new TableIndex("IX_Clustered", ["Qty"], false, IsClustered: true),
-                new TableIndex("IX_Filter", ["Amount", "Qty"], false, ["Qty"], Filter: "([Qty]>(1))"),
+                new TableIndex("IX_Filter", ["Amount", "Qty"], false, ["Qty"], Filter: "([Qty]>(1))", IncludedColumns: ["Id"]),
             ],
             [new ForeignKey("FK_Self", ["Qty"], "dbo.Orders", ["Id"], ReferentialAction.SetDefault, ReferentialAction.Cascade)]),
     ]);
@@ -195,6 +202,7 @@ public class ManualSqlExecutionTests
                 "Amount：運算式照原始內容輸出，請確認語法可以在 Oracle 執行",
                 "IX_Clustered：Oracle 沒有 CLUSTERED index，改為一般 index",
                 "IX_Filter：Oracle 沒有篩選條件 ([Qty]>(1))，改為包含全部資料的 index",
+                "IX_Filter：Oracle 沒有 INCLUDE (Id)，不輸出這個設定",
                 "FK_Self：Oracle 沒有 ON UPDATE CASCADE，不輸出這個設定",
                 "FK_Self：Oracle 沒有 ON DELETE SET DEFAULT，不輸出這個設定",
             ], item.Comments);

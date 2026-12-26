@@ -35,11 +35,17 @@ internal sealed class ManualRules(DatabaseKind output, bool foreign)
         : t is null ? $"primary key 使用 NONCLUSTERED，{Run}"
         : "primary key 使用 NONCLUSTERED，要刪除並重建";
 
-    public string? Index(TableIndex? b, TableIndex? t)
+    /// <param name="includeOrderOnly">兩邊只有 INCLUDE 欄位的順序不同。</param>
+    public string? Index(TableIndex? b, TableIndex? t, bool includeOrderOnly)
     {
         if (b is null)
         {
             return null;
+        }
+
+        if (includeOrderOnly)
+        {
+            return "INCLUDE 順序不同，要刪除並重建 index";
         }
 
         var settings = IndexSettings(b).ToList();
@@ -111,6 +117,11 @@ internal sealed class ManualRules(DatabaseKind output, bool foreign)
         if (foreign && i.Filter is not null)
         {
             yield return "使用篩選條件";
+        }
+
+        if (foreign && i.IncludedColumns.Count > 0)
+        {
+            yield return "使用 INCLUDE";
         }
     }
 

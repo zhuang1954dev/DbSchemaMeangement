@@ -61,7 +61,7 @@ const SCHEMA=[
              ['Email',[['dbType','nvarchar(200)'],['type','string'],['Length','200'],['Unicode','是'],['Nullable','NULL'],['描述','客戶電子郵件']]],
              ['CreatedAt',[['dbType','datetime2'],['type','datetime'],['Nullable','NOT NULL'],['Default','sysdatetime()'],['描述','—']]]],
     Keys:[['PK_Customer（Primary Key）',[['Columns','(CustomerId)']]]],
-    Indexes:[['IX_Customer_Email',[['Columns','(Email DESC)'],['Unique','否'],['篩選條件','([Email] IS NOT NULL)']]]]}},
+    Indexes:[['IX_Customer_Email',[['Columns','(Email DESC)'],['Unique','否'],['INCLUDE','(CustomerName, CreatedAt)'],['篩選條件','([Email] IS NOT NULL)']]]]}},
   {obj:'Table',name:'dbo.Orders',cats:{
     Columns:[['OrderId',[['dbType','int'],['type','int'],['Nullable','NOT NULL'],['IDENTITY','(1,1)'],['描述','訂單編號']]],
              ['CustomerId',[['dbType','int'],['type','int'],['Nullable','NOT NULL'],['描述','下單的客戶']]],

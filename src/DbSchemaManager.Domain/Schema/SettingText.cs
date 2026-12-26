@@ -19,14 +19,18 @@ public static class SettingText
         (c.Identity is { } i ? $" IDENTITY{Of(i)}" : "")
         + (c.Computed is { } e ? $" AS {e.Expression}{(e.IsPersisted ? " PERSISTED" : "")}" : "");
 
-    /// <summary>例如 <c>UNIQUE CLUSTERED (OrderDate DESC) WHERE ([Status]=(1))</c>。</summary>
+    /// <summary>例如 <c>UNIQUE (OrderDate DESC) INCLUDE (Amount) WHERE ([Status]=(1))</c>。</summary>
     public static string Of(TableIndex i) =>
         (i.IsUnique ? "UNIQUE " : "") + (i.IsClustered ? "CLUSTERED " : "") + Columns(i)
+        + (i.IncludedColumns.Count == 0 ? "" : $" INCLUDE {Included(i)}")
         + (i.Filter is null ? "" : $" WHERE {i.Filter}");
 
     /// <summary>例如 <c>(CustomerId, OrderDate DESC)</c>。</summary>
     public static string Columns(TableIndex i) =>
         "(" + string.Join(", ", i.Columns.Select(c => i.DescendingColumns.Contains(c) ? c + " DESC" : c)) + ")";
+
+    /// <summary>例如 <c>(OrderDate, Amount)</c>。</summary>
+    public static string Included(TableIndex i) => "(" + string.Join(", ", i.IncludedColumns) + ")";
 
     /// <summary>接在參照的欄位後面，例如 <c> ON DELETE CASCADE</c>。</summary>
     public static string Of(ForeignKey f) =>

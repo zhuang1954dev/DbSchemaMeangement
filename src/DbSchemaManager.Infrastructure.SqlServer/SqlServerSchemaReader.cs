@@ -32,7 +32,7 @@ public sealed class SqlServerSchemaReader : ISchemaReader
             UniqueConstraints = await QueryAsync(sql, UniqueConstraintsSql, KeyColumn, cancellationToken),
             Indexes = await QueryAsync(sql, IndexesSql, r => new IndexColumnRow(
                 r.GetString(0), r.GetString(1), r.GetBoolean(2), Int32(r, 3), r.GetString(4),
-                r.GetBoolean(5), r.GetBoolean(6), Text(r, 7)), cancellationToken),
+                r.GetBoolean(5), r.GetBoolean(6), Text(r, 7), r.GetBoolean(8)), cancellationToken),
             ForeignKeys = await QueryAsync(sql, ForeignKeysSql, r => new ForeignKeyColumnRow(
                 r.GetString(0), r.GetString(1), Int32(r, 2), r.GetString(3), r.GetString(4), r.GetString(5),
                 Action(r, 6), Action(r, 7)), cancellationToken),
@@ -130,17 +130,19 @@ public sealed class SqlServerSchemaReader : ISchemaReader
         WHERE i.is_unique_constraint = 1 AND ic.is_included_column = 0 AND t.is_ms_shipped = 0
         """;
 
-    // 一般索引：排除主鍵與 unique constraint 對應的索引；只讀索引鍵欄位（不含 INCLUDE 欄位）
+    // 一般索引：排除主鍵與 unique constraint 對應的索引；讀索引鍵欄位，以及 NONCLUSTERED index（i.type 為 2）的 INCLUDE 欄位
     private const string IndexesSql = """
-        SELECT s.name + '.' + t.name, i.name, i.is_unique, ic.key_ordinal, c.name,
-               ic.is_descending_key, CAST(CASE WHEN i.type = 1 THEN 1 ELSE 0 END AS bit), i.filter_definition
+        SELECT s.name + '.' + t.name, i.name, i.is_unique,
+               CASE WHEN ic.is_included_column = 1 THEN ic.index_column_id ELSE ic.key_ordinal END, c.name,
+               ic.is_descending_key, CAST(CASE WHEN i.type = 1 THEN 1 ELSE 0 END AS bit), i.filter_definition,
+               ic.is_included_column
         FROM sys.indexes i
         JOIN sys.tables t ON t.object_id = i.object_id
         JOIN sys.schemas s ON s.schema_id = t.schema_id
         JOIN sys.index_columns ic ON ic.object_id = i.object_id AND ic.index_id = i.index_id
         JOIN sys.columns c ON c.object_id = ic.object_id AND c.column_id = ic.column_id
         WHERE i.type > 0 AND i.is_primary_key = 0 AND i.is_unique_constraint = 0
-          AND ic.is_included_column = 0 AND ic.key_ordinal > 0 AND t.is_ms_shipped = 0
+          AND (ic.key_ordinal > 0 OR ic.is_included_column = 1 AND i.type = 2) AND t.is_ms_shipped = 0
         """;
 
     private const string ForeignKeysSql = """

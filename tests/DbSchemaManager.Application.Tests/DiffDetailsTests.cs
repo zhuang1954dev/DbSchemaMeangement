@@ -64,10 +64,10 @@ public class DiffDetailsTests
         var index = new TableIndex("IX", ["A"], false);
         var key = new ForeignKey("FK", ["A"], "dbo.P", ["Id"]);
         var (details, diffs) = Compare(
-            With(index with { DescendingColumns = ["A"], Filter = "([A]>(1))" }, key with { OnDelete = ReferentialAction.Cascade }),
+            With(index with { DescendingColumns = ["A"], Filter = "([A]>(1))", IncludedColumns = ["B", "C"] }, key with { OnDelete = ReferentialAction.Cascade }),
             With(index, key));
 
-        Assert.Equal("Columns：(A) → (A DESC)；篩選條件：無 → ([A]>(1))", details.Hint(diffs.Single(d => d.ChildKind == SchemaChildKind.Index)));
+        Assert.Equal("Columns：(A) → (A DESC)；INCLUDE：無 → (B, C)；篩選條件：無 → ([A]>(1))", details.Hint(diffs.Single(d => d.ChildKind == SchemaChildKind.Index)));
         Assert.Equal("ON DELETE：無 → CASCADE", details.Hint(diffs.Single(d => d.ChildKind == SchemaChildKind.ForeignKey)));
         var rows = Assert.IsType<PropertyDetail>(details.Of(diffs.Single(d => d.ChildKind == SchemaChildKind.ForeignKey))).Rows;
         Assert.Equal(["Columns", "參照 table", "參照欄位", "ON DELETE"], rows.Select(r => r.Name));

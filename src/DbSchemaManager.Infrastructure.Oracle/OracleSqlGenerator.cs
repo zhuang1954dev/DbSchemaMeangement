@@ -229,6 +229,11 @@ public sealed partial class OracleSqlGenerator : ISqlGenerator
                 Comment($"{index.Name}：Oracle 沒有篩選條件 {index.Filter}，改為包含全部資料的 index");
             }
 
+            if (index.IncludedColumns.Count > 0)
+            {
+                Comment($"{index.Name}：Oracle 沒有 INCLUDE {SettingText.Included(index)}，不輸出這個設定");
+            }
+
             return new(CreateIndexText(index, table), Restore: [$"DROP INDEX {Name(index.Name)}"]);
         }
 

@@ -93,7 +93,7 @@ public abstract class SqlGenerationRun(
         bool Uses(IEnumerable<string> columns) => columns.Contains(column, Names);
         return (table.PrimaryKey is { } pk && Uses(pk.Columns) ? [pk.Name] : Enumerable.Empty<string>())
             .Concat(table.ForeignKeys.Where(f => Uses(f.Columns)).Select(f => f.Name))
-            .Concat(table.Indexes.Where(i => Uses(i.Columns)).Select(i => i.Name))
+            .Concat(table.Indexes.Where(i => Uses(i.Columns) || Uses(i.IncludedColumns)).Select(i => i.Name))
             .Concat(table.Constraints.Where(c => Uses(c.Columns) && (kind != DatabaseKind.Oracle || c.Kind != ConstraintKind.Default)).Select(c => c.Name))
             .ToList();
     }

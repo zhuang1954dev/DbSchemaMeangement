@@ -22,7 +22,7 @@
 - 欄位描述與欄位在同一段 SQL：新增 table、新增欄位時，在建立語句之後寫入描述；修改欄位時，描述不同才寫入。只有描述不同時，只產生寫入描述的語句，不產生 `ALTER COLUMN`／`MODIFY`；基準沒有描述時，清除目標的描述（[ADR 0007](../adr/0007-column-description-in-schema.md)）。
   - SQL Server：以 `sys.sp_addextendedproperty`、`sp_updateextendedproperty`、`sp_dropextendedproperty` 寫入 `MS_Description`，schema 為連線帳號的預設 schema（`SCHEMA_NAME()`）。
   - Oracle：例如 `COMMENT ON COLUMN "CUSTOMER"."EMAIL" IS '客戶電子郵件'`；清除時為 `IS ''`。
-- 新增 table、欄位、index、foreign key 時，SQL 包含來源的設定，例如 SQL Server 的 `[Id] int IDENTITY(1, 1) NOT NULL`、`[Amount] AS ([Qty]*[Price]) PERSISTED`、`CREATE CLUSTERED INDEX … ([OrderDate] DESC) WHERE …`、`ON DELETE CASCADE ON UPDATE CASCADE`；Oracle 的 `"ID" NUMBER(10) GENERATED ALWAYS AS IDENTITY (START WITH 1 INCREMENT BY 1) NOT NULL`、`GENERATED ALWAYS AS (…) VIRTUAL`。
+- 新增 table、欄位、index、foreign key 時，SQL 包含來源的設定，例如 SQL Server 的 `[Id] int IDENTITY(1, 1) NOT NULL`、`[Amount] AS ([Qty]*[Price]) PERSISTED`、`CREATE CLUSTERED INDEX … ([OrderDate] DESC)`、`CREATE INDEX … ([CustomerId]) INCLUDE ([OrderDate], [Amount]) WHERE …`、`ON DELETE CASCADE ON UPDATE CASCADE`；Oracle 的 `"ID" NUMBER(10) GENERATED ALWAYS AS IDENTITY (START WITH 1 INCREMENT BY 1) NOT NULL`、`GENERATED ALWAYS AS (…) VIRTUAL`。
 - SQL Server 的 computed column 只有 PERSISTED 不同時，只產生 `ALTER COLUMN [Amount] ADD PERSISTED` 或 `DROP PERSISTED`。
 - 「需手動處理」的項目只產生 SQL 或操作步驟，「執行更新」不執行，Oracle 的還原腳本也不包含（[ADR 0008](../adr/0008-manual-sql-not-executed.md)）。不論比對的目標是資料庫或 YAML，都依要產生的資料庫種類判斷。哪些情況需手動處理見 [schema-compare.md](schema-compare.md)；第一行寫 `-- 需手動處理：<原因>`，產生的內容如下：
   - SQL Server 的 IDENTITY 不同：只有註解，寫出在 SSMS 修改的步驟。

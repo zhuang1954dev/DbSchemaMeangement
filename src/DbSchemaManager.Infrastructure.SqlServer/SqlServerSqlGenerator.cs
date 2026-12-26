@@ -207,6 +207,7 @@ public sealed partial class SqlServerSqlGenerator : ISqlGenerator
             Statement(
                 $"CREATE {(index.IsUnique ? "UNIQUE " : "")}{(index.IsClustered ? "CLUSTERED " : "")}INDEX {Quote(index.Name)} ON {table} " +
                 $"({string.Join(", ", index.Columns.Select(c => Quote(c) + (index.DescendingColumns.Contains(c) ? " DESC" : "")))})" +
+                $"{(index.IncludedColumns.Count == 0 ? "" : $" INCLUDE ({ColumnList(index.IncludedColumns)})")}" +
                 $"{(index.Filter is null ? "" : $" WHERE {index.Filter}")};");
 
         protected override SqlStatement DropIndex(TableIndex index, string table) =>

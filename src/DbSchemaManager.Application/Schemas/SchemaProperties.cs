@@ -15,11 +15,12 @@ public static class SchemaProperties
     private const string Persisted = "PERSISTED";
     private const string Clustered = "CLUSTERED";
     private const string NonClustered = "NONCLUSTERED";
+    private const string Include = "INCLUDE";
     private const string Filter = "篩選條件";
     private const string OnDelete = "ON DELETE";
     private const string OnUpdate = "ON UPDATE";
 
-    private static readonly HashSet<string> SqlServerOnly = [Persisted, Clustered, NonClustered, Filter, OnUpdate];
+    private static readonly HashSet<string> SqlServerOnly = [Persisted, Clustered, NonClustered, Include, Filter, OnUpdate];
 
     /// <summary>只有 SQL Server 有的設定；跨資料庫種類時不算差異。</summary>
     public static bool IsSqlServerOnly(string name) => SqlServerOnly.Contains(name);
@@ -57,6 +58,7 @@ public static class SchemaProperties
         ("Columns", SettingText.Columns(i)),
         ("Unique", i.IsUnique ? "是" : "否"),
         (Clustered, Flag(i.IsClustered)),
+        (Include, i.IncludedColumns.Count == 0 ? NoSetting : SettingText.Included(i)),
         (Filter, i.Filter ?? NoSetting),
     ];
 

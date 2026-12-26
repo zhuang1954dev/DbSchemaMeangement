@@ -14,7 +14,7 @@ public sealed record KeyColumnRow(
 
 public sealed record IndexColumnRow(
     string Table, string IndexName, bool IsUnique, int Ordinal, string Column,
-    bool IsDescending = false, bool IsClustered = false, string? Filter = null);
+    bool IsDescending = false, bool IsClustered = false, string? Filter = null, bool IsIncluded = false);
 
 public sealed record ForeignKeyColumnRow(
     string Table, string ConstraintName, int Ordinal, string Column, string ReferencedTable, string ReferencedColumn,

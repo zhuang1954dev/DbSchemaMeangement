@@ -201,7 +201,9 @@ public class SqlServerExecutionTests
                 Total AS (Qty + 1))
             """,
             "CREATE CLUSTERED INDEX IX_Clustered ON dbo.Orders (CustomerId, Qty DESC)",
-            "CREATE INDEX IX_Filter ON dbo.Orders (Qty) WHERE CustomerId IS NOT NULL");
+            "CREATE INDEX IX_Filter ON dbo.Orders (Qty) INCLUDE (Total, CustomerId) WHERE CustomerId IS NOT NULL",
+            // columnstore index 沒有索引鍵，不讀取
+            "CREATE NONCLUSTERED COLUMNSTORE INDEX IX_Column ON dbo.Orders (Qty, CustomerId)");
 
         var tables = (await t.ReadAsync()).Tables;
 
@@ -217,6 +219,10 @@ public class SqlServerExecutionTests
         Assert.Equal(["Qty"], clustered.DescendingColumns);
         var filter = orders.Indexes.Single(i => i.Name == "IX_Filter");
         Assert.False(filter.IsClustered);
+        Assert.Equal(["Qty"], filter.Columns);
+        Assert.Equal(["Total", "CustomerId"], filter.IncludedColumns);
+        Assert.Empty(clustered.IncludedColumns);
+        Assert.DoesNotContain(orders.Indexes, i => i.Name == "IX_Column");
         Assert.Equal("([CustomerId] IS NOT NULL)", filter.Filter);
         var key = Assert.Single(orders.ForeignKeys);
         Assert.Equal((ReferentialAction.Cascade, ReferentialAction.SetNull), (key.OnDelete, key.OnUpdate));
