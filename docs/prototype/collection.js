@@ -61,6 +61,7 @@ function renderOutput(){
 function reasonsOf(d){
   const sub=d.item.startsWith('（')?'':d.item+'：',rs=[];
   if(d.start!=null)rs.push({t:`sequence 從 ${d.start} 開始，目標已有資料時請先調整`,red:false});
+  if(d.rk==='修改'&&d.obj==='Type'&&!isHand(d))rs.push({t:isDbSrc(srcOf('B'))?'會一併重建：'+d.users:'未確認哪些物件使用這個 Type',red:false});
   if(d.precision)rs.push({t:sub+'時間精度可能改變',red:false});
   if(d.kind==='刪除')rs.push({t:sub+'包含 DROP 語句',red:true});
   if(d.noTx)rs.push({t:sub+'不能在交易中執行，無法「執行更新」到 SQL Server / PostgreSQL，請移出清單後改用「產生 SQL 檔案」',red:true});

@@ -153,6 +153,19 @@ public class CollectionSqlTests
         Assert.Equal([$"sequence 從 {start} 開始，目標已有資料時請先調整"], group.Reasons.Select(r => r.Text));
     }
 
+    [Theory]
+    [InlineData(CollectionSqlService.RebuiltWithType + "dbo.P1、dbo.F1")]
+    [InlineData(CollectionSqlService.UnknownTypeUsers)]
+    public void Modified_type_warns_about_its_users(string warning)
+    {
+        var d = new SchemaDifference(SchemaObjectKind.Type, "dbo.Phone", SchemaChildKind.Definition, null, DifferenceKind.Modified);
+
+        var group = Assert.Single(CollectionSqlService.Warnings([new ItemSql(d, [], [warning])]));
+
+        Assert.Equal(("dbo.Phone", false), (group.ObjectName, group.IsSevere));
+        Assert.Equal([warning], group.Reasons.Select(r => r.Text));
+    }
+
     [Fact]
     public void No_warnings_for_a_plain_list()
     {

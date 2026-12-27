@@ -176,6 +176,8 @@ else if(oracleDemo()){
   SRC['YAML 資料夾'].unshift(['Oracle 開發 YAML','yaml','D:\\Projects\\ORA\\Dev'],['Oracle 正式 YAML','yaml','D:\\Projects\\ORA\\Prod']);
   fillType('A','YAML 資料夾');fillSource('A','Oracle 開發 YAML');fillType('B','YAML 資料夾');fillSource('B','Oracle 正式 YAML');runCompare();
 }
+// compare.html#type 示範修改 SQL Server 的 Type；目標改選 YAML 資料夾時，警告改為「未確認哪些物件使用這個 Type」
+else if(typeDemo()){fillType('B','實際資料庫');fillSource('B','ERP Production · SQL Server');runCompare(true);DIFF.forEach(d=>d.on=true);order=DIFF.map(d=>d.id);renderDiff();toSql();}
 else setStep('c',1);
 </script>
 </body>

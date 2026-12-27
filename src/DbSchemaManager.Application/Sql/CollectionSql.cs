@@ -173,7 +173,7 @@ public sealed class CollectionSqlService(
         _restorable[connection.Kind].ExecuteAsync(connection, password, statements, cancellationToken);
 
     /// <summary>
-    /// 警告區塊：只看收集清單中的項目，依清單順序一個物件一組，逐條列出原因（sequence 的起始號碼、時間精度、
+    /// 警告區塊：只看收集清單中的項目，依清單順序一個物件一組，逐條列出原因（sequence 的起始號碼、重建 Type 的影響、時間精度、
     /// DROP 語句、不能在交易中執行）；原因屬於子項時，子項名稱寫在原因前面。沒有警告時為空。
     /// </summary>
     public static IReadOnlyList<CollectionWarningGroup> Warnings(IEnumerable<ItemSql> items)
@@ -223,6 +223,10 @@ public sealed class CollectionSqlService(
         {
             reasons.Add(new($"sequence 從 {start} 開始，目標已有資料時請先調整"));
         }
+
+        reasons.AddRange(item.Warnings
+            .Where(w => w.StartsWith(RebuiltWithType, StringComparison.Ordinal) || w == UnknownTypeUsers)
+            .Select(w => new CollectionWarning(w)));
 
         if (item.Warnings.Any(w => w.Contains("時間精度")))
         {
