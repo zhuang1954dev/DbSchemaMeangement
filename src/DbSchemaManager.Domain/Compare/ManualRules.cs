@@ -96,6 +96,19 @@ internal sealed class ManualRules(DatabaseKind output, bool foreign)
         : output == DatabaseKind.Oracle ? ($"運算式不同，{Run}", false)
         : ("運算式不同，要刪除並重建欄位", true);
 
+    /// <summary>修改 Type 要刪除並重建；使用它的物件中有工具不能重建的，就需手動處理。</summary>
+    public string? ModifiedType(string name, DatabaseSchema target)
+    {
+        if (foreign || target.Kind != output || target.TypeDependencies is not { } dependencies)
+        {
+            return null;
+        }
+
+        var blockers = dependencies.BlockersOf(new ObjectRef(SchemaObjectKind.Type, name));
+        return blockers.Count == 0 ? null
+            : $"{string.Join("、", blockers.Select(o => o.DisplayName))} 使用這個 Type，要先處理後才能刪除並重建 Type";
+    }
+
     private string? ColumnSetting(Column c) =>
         AutoColumn ? null
         : c.Identity is not null ? $"{c.Name} 為 IDENTITY"

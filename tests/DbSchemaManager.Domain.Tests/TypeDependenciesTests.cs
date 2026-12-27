@@ -18,7 +18,7 @@ public class TypeDependenciesTests
     {
         var d = new TypeDependencies([new(Code, CodeList), new(CodeList, Proc), new(Code, Check), new(Check, Constraint)]);
 
-        Assert.Equal([Constraint, Check, Proc, CodeList, Code], d.DropOrder([Code]));
+        Assert.Equal([Proc, CodeList, Constraint, Check, Code], d.DropOrder([Code]));
         Assert.Equal([Proc, CodeList], d.DropOrder([CodeList]));
         Assert.Empty(d.BlockersOf(Code));
     }

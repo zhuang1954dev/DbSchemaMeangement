@@ -9,7 +9,7 @@ namespace DbSchemaManager.Desktop.Tests;
 
 public class PackageAndSequenceTests
 {
-    private static readonly string[] Kinds = ["Sequence", "Table", "View", "Procedure", "Function", "Package", "Trigger", "Type"];
+    private static readonly string[] Kinds = ["Sequence", "Type", "Table", "View", "Procedure", "Function", "Package", "Trigger"];
 
     private static readonly DatabaseSchema Base = new(DatabaseKind.Oracle,
         Tables: [new("ORDERS", [new("ID", new("NUMBER", GenericType.Decimal), true)])],

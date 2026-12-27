@@ -222,7 +222,7 @@ function visible(d){
   const q=document.getElementById('q').value.toLowerCase(),k=document.getElementById('fKind').value,o=document.getElementById('fObj').value;
   return (!k||d.rk===k)&&(!o||d.obj===o)&&(!q||(d.name+d.obj+d.item+d.av+d.bv+(d.defA||'')+(d.defB||'')).toLowerCase().includes(q));
 }
-const OBJ_ORDER=['Sequence','Table','View','Procedure','Function','Package','Trigger','Type'];
+const OBJ_ORDER=['Sequence','Type','Table','View','Procedure','Function','Package','Trigger'];
 const collapsed=new Set(),opened=new Set();
 let selKey=null;
 const bare=n=>{const k=n.indexOf('.');return k<0?n:n.slice(k+1);};

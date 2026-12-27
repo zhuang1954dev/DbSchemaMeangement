@@ -58,6 +58,7 @@ internal sealed class Comparison(bool cross, ManualRules? manual = null)
     {
         var result = new List<SchemaDifference>();
         CompareSequences(baseSchema, target, result);
+        CompareTypes(baseSchema, target, result);
 
         foreach (var (name, b, t) in PairObjects(baseSchema.Tables, target.Tables, x => x.Name))
         {
@@ -69,7 +70,6 @@ internal sealed class Comparison(bool cross, ManualRules? manual = null)
         ComparePrograms(SchemaObjectKind.Function, baseSchema.Functions.Select(x => (x.Name, x.Definition)), target.Functions.Select(x => (x.Name, x.Definition)), result);
         ComparePrograms(SchemaObjectKind.Package, baseSchema.Packages.Select(x => (x.Name, x.Definition)), target.Packages.Select(x => (x.Name, x.Definition)), result);
         ComparePrograms(SchemaObjectKind.Trigger, baseSchema.Triggers.Select(x => (x.Name, x.Definition)), target.Triggers.Select(x => (x.Name, x.Definition)), result);
-        ComparePrograms(SchemaObjectKind.Type, baseSchema.Types.Select(x => (x.Name, x.Definition)), target.Types.Select(x => (x.Name, x.Definition)), result);
 
         return result;
     }
@@ -365,6 +365,28 @@ internal sealed class Comparison(bool cross, ManualRules? manual = null)
                 });
             }
         }
+    }
+
+    /// <summary>
+    /// 新增的排在前面、刪除的排在最後；table type 的欄位可以使用 alias type，所以 alias type 先建立、後刪除。
+    /// </summary>
+    private void CompareTypes(DatabaseSchema b, DatabaseSchema t, List<SchemaDifference> result)
+    {
+        var types = new List<SchemaDifference>();
+        ComparePrograms(SchemaObjectKind.Type, b.Types.Select(x => (x.Name, x.Definition)), t.Types.Select(x => (x.Name, x.Definition)), types);
+        result.AddRange(types
+            .Select(d => d.Kind == DifferenceKind.Modified ? d with { ManualReason = manual?.ModifiedType(d.ObjectName, t) } : d)
+            .OrderBy(d => (d.Kind, IsTableType(d)) switch
+            {
+                (DifferenceKind.Added, false) => 0,
+                (DifferenceKind.Added, true) => 1,
+                (DifferenceKind.Modified, _) => 2,
+                (_, true) => 3,
+                _ => 4,
+            }));
+
+        static bool IsTableType(SchemaDifference d) => Regex.IsMatch(
+            d.BaseText ?? d.TargetText ?? "", @"^\s*CREATE\s+TYPE\s+\S+\s+AS\s+TABLE\b", RegexOptions.IgnoreCase);
     }
 
     private void ComparePrograms(

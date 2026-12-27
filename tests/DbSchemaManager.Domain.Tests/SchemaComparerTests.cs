@@ -222,7 +222,7 @@ public class SchemaComparerTests
                 types: [new UserType("ty", "B")]));
 
         Assert.Equal(
-            [SchemaObjectKind.Procedure, SchemaObjectKind.Function, SchemaObjectKind.Trigger, SchemaObjectKind.Type],
+            [SchemaObjectKind.Type, SchemaObjectKind.Procedure, SchemaObjectKind.Function, SchemaObjectKind.Trigger],
             result.Select(d => d.ObjectKind));
         Assert.All(result, d => Assert.Equal(DifferenceKind.Modified, d.Kind));
     }
