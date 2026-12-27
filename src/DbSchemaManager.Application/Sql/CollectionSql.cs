@@ -201,6 +201,12 @@ public sealed class CollectionSqlService(
         return groups.Select(g => new CollectionWarningGroup(g.Name, g.Reasons)).ToList();
     }
 
+    /// <summary>修改 Type 時的警告：後面接會一併重建的物件名稱。</summary>
+    public const string RebuiltWithType = "會一併重建：";
+
+    /// <summary>修改 Type、但目標是從 YAML 讀取時的警告。</summary>
+    public const string UnknownTypeUsers = "未確認哪些物件使用這個 Type";
+
     /// <summary>建立語句沒有 <c>START WITH</c>：遞增的從最小值開始，遞減的從最大值開始。</summary>
     private static string? SequenceStart(string definition)
     {

@@ -32,6 +32,14 @@
   - Oracle 的 IDENTITY 起始值不同：語句是註解，並註明會重新編號；一般欄位改成 IDENTITY：只有註解，寫出重建 table 的步驟。
   - Oracle 的 virtual column 運算式不同：`MODIFY`，使用新的運算式。
   - 跨資料庫種類新增 table 或欄位：換算後的語句；不能換算的設定以註解列出，例如「IX_Open：Oracle 沒有篩選條件 ([Status]=(1))，改為包含全部資料的 index」。
+  - SQL Server 的 Type：`DROP TYPE` 與 `CREATE TYPE`，以及使用它、可以重建的物件的刪除與重建語句；註解列出執行前要先處理的欄位或物件。
+- SQL Server 修改 Type 時先 `DROP TYPE` 再 `CREATE TYPE`，並一併重建使用它的物件（[ADR 0009](../adr/0009-rebuild-type-with-dependents.md)）。例如 `dbo.P1` 使用 `dbo.Phone` 時，語句依序為 `DROP PROCEDURE [P1]`、`DROP TYPE [Phone]`、`CREATE TYPE …`、`CREATE PROCEDURE …`、`GRANT EXECUTE ON [P1] TO [AppUser]`。
+  - 一併重建的物件：以參數、回傳值或輸出欄位使用 Type 的 procedure、function、view，欄位使用 Type 的 table type，以及使用這些 function 的 check、default constraint；間接使用的物件也包含在內。只在程式內容中宣告變數的物件不會擋住刪除，不重建。
+  - 重建後加回原本的授權（包含 `WITH GRANT OPTION` 與 `DENY`），並保留 `ANSI_NULLS`、`QUOTED_IDENTIFIER` 的設定；extended property（例如 procedure 的描述）不會保留。
+  - 以上物件也在收集清單時，用基準的定義重建，它自己的 SQL 段只寫「-- 已併入 Type dbo.Phone 的語句」；不在清單時，用目標原本的定義重建。
+  - 多個 Type 有共同的使用者時，全部語句寫在清單中的第一個 Type。
+  - 刪除 Type 時只產生 `DROP TYPE`；使用它的物件都在收集清單時，先刪除或改用基準的定義重建這些物件。
+  - 目標是從 YAML 讀取時，不知道哪些物件使用 Type，只產生 `DROP TYPE` 與 `CREATE TYPE`。
 - Oracle 的 package 可以新增、修改、刪除：規格與 body 各一條語句；基準只有規格、目標有 body 時，再加一句 `DROP PACKAGE BODY "PKG_ORDER"`。修改失敗時，還原腳本改回目標原本的規格與 body。
 - Oracle 的 sequence 只能新增，語句不寫 `START WITH`，所以從最小值開始；遞減的 sequence（`INCREMENT BY` 為負數）從最大值開始。還原腳本為 `DROP SEQUENCE "SEQ_ORDER"`。
 - 存檔格式依資料庫的工具慣例：SQL Server 每條語句後加一行 `GO`；Oracle 的一般 DDL 以 `;` 結尾，PL/SQL（procedure、function、trigger、type、package）以單獨一行的 `/` 結尾。檔案為 UTF-8（含 BOM）。

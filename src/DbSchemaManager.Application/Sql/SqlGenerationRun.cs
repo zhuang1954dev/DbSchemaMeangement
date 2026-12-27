@@ -22,6 +22,12 @@ public abstract class SqlGenerationRun(
 
     protected StringComparer Names => _lookup.Names;
 
+    protected IReadOnlyList<SchemaDifference> Items => _items;
+
+    protected DatabaseSchema BaseSchema => baseSchema;
+
+    protected DatabaseSchema TargetSchema => targetSchema;
+
     public IReadOnlyList<ItemSql> Generate() => _items.Select(One).ToList();
 
     /// <summary>table 名稱在語句中的寫法。</summary>
@@ -52,6 +58,9 @@ public abstract class SqlGenerationRun(
     protected abstract SqlStatement AddConstraint(TableConstraint constraint, string table);
 
     protected abstract SqlStatement DropConstraint(TableConstraint constraint, string table);
+
+    /// <summary>項目的語句已寫在另一個項目時，回傳說明；否則為 null。</summary>
+    protected virtual string? MergedInto(SchemaDifference d) => null;
 
     /// <summary>table 以外的物件的語句。</summary>
     protected abstract IReadOnlyList<SqlStatement> ProgramSql(SchemaDifference d);
@@ -123,6 +132,11 @@ public abstract class SqlGenerationRun(
         if (IsAddedDefault(d) && DefaultMergedIntoColumn(d) is { } column)
         {
             return new ItemSql(d, [], [], $"已併入新增欄位 {column} 的語句");
+        }
+
+        if (MergedInto(d) is { } merged)
+        {
+            return new ItemSql(d, [], [], merged);
         }
 
         var statements = d.ObjectKind == SchemaObjectKind.Table ? TableSql(d) : ProgramSql(d);
