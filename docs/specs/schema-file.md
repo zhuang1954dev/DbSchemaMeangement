@@ -22,6 +22,7 @@
 - 對照表沒有的型別，`type` 記成 `other`。
 - table 檔包含 columns、primaryKey、indexes、foreignKeys、constraints（`kind` 為 `check`、`default`、`unique`）。
 - view、stored procedure、function、trigger、type、package、sequence 的檔案只有 `name` 與 `definition`；`definition` 保存原始定義語法，多行時以 `|` 區塊原樣保存。
+- SQL Server 的 type 包含 alias type 與 table type，`definition` 為建立語句，例如 `CREATE TYPE [dbo].[Phone] FROM varchar(20) NULL`、`CREATE TYPE [dbo].[OrderList] AS TABLE (…)`。table type 的定義包含欄位、index、primary key、unique 與 check；後三者的名稱由資料庫自動產生，不寫名稱。不讀取 CLR type 與 memory-optimized 的 table type。
 - package 的 `definition` 為規格加上 body（有的話），兩段以單獨一行的 `/` 分隔。
 - sequence 的 `definition` 為建立語句，例如 `CREATE SEQUENCE "SEQ_ORDER" MINVALUE 1 MAXVALUE 99999 INCREMENT BY 1 CACHE 20 NOCYCLE NOORDER`；不存目前號碼，取號後重新讀取，檔案內容不變。Oracle 為 IDENTITY 欄位自動建立的 sequence（`ISEQ$$_…`）不讀取。
 

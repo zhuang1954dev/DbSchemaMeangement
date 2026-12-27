@@ -41,4 +41,5 @@ public sealed record SchemaRows
     public IReadOnlyList<DefinitionRow> Types { get; init; } = [];
     public IReadOnlyList<DefinitionRow> Packages { get; init; } = [];
     public IReadOnlyList<DefinitionRow> Sequences { get; init; } = [];
+    public TypeDependencies? TypeDependencies { get; init; }
 }

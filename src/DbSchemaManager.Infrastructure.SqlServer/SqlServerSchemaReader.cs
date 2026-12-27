@@ -9,7 +9,7 @@ namespace DbSchemaManager.Infrastructure.SqlServer;
 
 /// <summary>
 /// 讀取連線所指資料庫中所有使用者 schema 的物件；物件名稱為 <c>schema.name</c>。
-/// 不讀取 table type 與 CLR type；加密的程式物件（沒有定義文字）略過。
+/// 不讀取 CLR type 與 memory-optimized 的 table type；加密的程式物件（沒有定義文字）略過。
 /// </summary>
 public sealed class SqlServerSchemaReader : ISchemaReader
 {
@@ -45,7 +45,8 @@ public sealed class SqlServerSchemaReader : ISchemaReader
             Procedures = await ModulesAsync(sql, "P", cancellationToken),
             Functions = await ModulesAsync(sql, "FN','IF','TF", cancellationToken),
             Triggers = await QueryAsync(sql, TriggersSql, Definition, cancellationToken),
-            Types = await QueryAsync(sql, TypesSql, Definition, cancellationToken),
+            Types = await SqlServerTypeReader.DefinitionsAsync(sql, cancellationToken),
+            TypeDependencies = await SqlServerTypeReader.DependenciesAsync(sql, cancellationToken),
         };
 
         return SchemaAssembler.Build(Kind, rows);
@@ -61,11 +62,11 @@ public sealed class SqlServerSchemaReader : ISchemaReader
         new(r.GetString(0), r.GetString(1), Int32(r, 2), r.GetString(3));
 
     // sys 檢視的數字欄位有 tinyint、smallint、int，統一轉成 int
-    private static int Int32(DbDataReader r, int i) => Convert.ToInt32(r.GetValue(i));
+    internal static int Int32(DbDataReader r, int i) => Convert.ToInt32(r.GetValue(i));
 
     private static int? Int(DbDataReader r, int i) => r.IsDBNull(i) ? null : Convert.ToInt32(r.GetValue(i));
 
-    private static string? Text(DbDataReader r, int i) => r.IsDBNull(i) ? null : r.GetString(i);
+    internal static string? Text(DbDataReader r, int i) => r.IsDBNull(i) ? null : r.GetString(i);
 
     // sys.foreign_keys 的 referential_action：0 NO ACTION、1 CASCADE、2 SET NULL、3 SET DEFAULT
     private static ReferentialAction Action(DbDataReader r, int i) => Int32(r, i) switch
@@ -76,7 +77,7 @@ public sealed class SqlServerSchemaReader : ISchemaReader
         _ => ReferentialAction.NoAction,
     };
 
-    private static async Task<IReadOnlyList<T>> QueryAsync<T>(
+    internal static async Task<IReadOnlyList<T>> QueryAsync<T>(
         SqlConnection sql, string text, Func<DbDataReader, T> map, CancellationToken cancellationToken)
     {
         await using var command = sql.CreateCommand();
@@ -193,25 +194,5 @@ public sealed class SqlServerSchemaReader : ISchemaReader
         JOIN sys.objects po ON po.object_id = tr.parent_id
         JOIN sys.schemas s ON s.schema_id = po.schema_id
         WHERE tr.parent_class = 1 AND tr.is_ms_shipped = 0 AND m.definition IS NOT NULL
-        """;
-
-    // 沒有原始定義文字，依 alias type 的基底型別重組 CREATE TYPE ... FROM
-    private const string TypesSql = """
-        SELECT s.name + '.' + t.name,
-               'CREATE TYPE ' + QUOTENAME(s.name) + '.' + QUOTENAME(t.name) + ' FROM ' + bt.name
-               + CASE
-                   WHEN bt.name IN ('varchar', 'char', 'varbinary', 'binary')
-                       THEN '(' + CASE WHEN t.max_length = -1 THEN 'max' ELSE CAST(t.max_length AS varchar(10)) END + ')'
-                   WHEN bt.name IN ('nvarchar', 'nchar')
-                       THEN '(' + CASE WHEN t.max_length = -1 THEN 'max' ELSE CAST(t.max_length / 2 AS varchar(10)) END + ')'
-                   WHEN bt.name IN ('decimal', 'numeric')
-                       THEN '(' + CAST(t.precision AS varchar(10)) + ', ' + CAST(t.scale AS varchar(10)) + ')'
-                   ELSE ''
-                 END
-               + CASE WHEN t.is_nullable = 1 THEN ' NULL' ELSE ' NOT NULL' END
-        FROM sys.types t
-        JOIN sys.schemas s ON s.schema_id = t.schema_id
-        JOIN sys.types bt ON bt.user_type_id = t.system_type_id
-        WHERE t.is_user_defined = 1 AND t.is_table_type = 0 AND t.is_assembly_type = 0
         """;
 }

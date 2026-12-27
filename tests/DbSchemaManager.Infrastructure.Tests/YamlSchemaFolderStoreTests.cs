@@ -81,6 +81,21 @@ public sealed class YamlSchemaFolderStoreTests : IDisposable
     }
 
     [Fact]
+    public void Type_users_and_permissions_are_not_written()
+    {
+        var type = new ObjectRef(SchemaObjectKind.Type, "dbo.Phone");
+        _store.Write(_root, Sample() with
+        {
+            TypeDependencies = new(
+                [new(type, new(SchemaObjectKind.Procedure, "dbo.pUser"))],
+                [new(type, "EXECUTE", "AppUser", PermissionState.Grant)]),
+        });
+
+        Assert.DoesNotContain(Snapshot(_root).Values, text => text.Contains("pUser") || text.Contains("AppUser"));
+        Assert.Null(_store.Read(_root)!.TypeDependencies);
+    }
+
+    [Fact]
     public void Creates_one_file_per_object_in_expected_folders()
     {
         _store.Write(_root, Sample());
