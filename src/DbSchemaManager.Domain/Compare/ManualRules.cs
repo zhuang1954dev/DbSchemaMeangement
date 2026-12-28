@@ -4,6 +4,7 @@ namespace DbSchemaManager.Domain.Compare;
 
 /// <summary>
 /// 判斷差異是否需手動處理（ADR 0008）：工具產生 SQL，但「執行更新」不執行。回傳原因；可以由工具執行時為 null。
+/// 相同種類的資料庫之間，新增的項目都由工具執行。
 /// </summary>
 /// <param name="output">產生的 SQL 是哪一種資料庫的語法。</param>
 /// <param name="foreign">基準的資料庫種類和 <paramref name="output"/> 不同，設定需要換算。</param>
@@ -11,15 +12,17 @@ internal sealed class ManualRules(DatabaseKind output, bool foreign)
 {
     private const string Run = "請檢查 SQL 後自行執行";
 
-    /// <summary>SQL Server 之間新增 IDENTITY、computed column 可以由工具執行。</summary>
-    private bool AutoColumn => output == DatabaseKind.SqlServer && !foreign;
-
     private string Computed => output == DatabaseKind.Oracle ? "virtual column" : "computed column";
 
     public string? AddedTable(Table table)
     {
+        if (!foreign)
+        {
+            return null;
+        }
+
         var settings = table.Columns.Select(ColumnSetting)
-            .Concat([foreign && table.PrimaryKey is { IsNonClustered: true } pk ? $"{pk.Name} 為 NONCLUSTERED" : null])
+            .Concat([table.PrimaryKey is { IsNonClustered: true } pk ? $"{pk.Name} 為 NONCLUSTERED" : null])
             .Concat(table.Indexes.SelectMany(i => IndexSettings(i).Select(s => $"{i.Name} {s}")))
             .Concat(table.ForeignKeys.SelectMany(f => ForeignKeySettings(f).Select(s => $"{f.Name} {s}")))
             .OfType<string>()
@@ -27,10 +30,10 @@ internal sealed class ManualRules(DatabaseKind output, bool foreign)
         return settings.Count == 0 ? null : $"{string.Join("、", settings)}，{Run}";
     }
 
-    public string? AddedColumn(Column column) => ColumnSetting(column) is { } setting ? $"{setting}，{Run}" : null;
+    public string? AddedColumn(Column column) => foreign && ColumnSetting(column) is { } setting ? $"{setting}，{Run}" : null;
 
     public string? PrimaryKey(PrimaryKey? b, PrimaryKey? t) =>
-        b is null ? null
+        b is null || !foreign && t is null ? null
         : !b.IsNonClustered && t is not { IsNonClustered: true } ? null
         : t is null ? $"primary key 使用 NONCLUSTERED，{Run}"
         : "primary key 使用 NONCLUSTERED，要刪除並重建";
@@ -38,7 +41,7 @@ internal sealed class ManualRules(DatabaseKind output, bool foreign)
     /// <param name="includeOrderOnly">兩邊只有 INCLUDE 欄位的順序不同。</param>
     public string? Index(TableIndex? b, TableIndex? t, bool includeOrderOnly)
     {
-        if (b is null)
+        if (b is null || !foreign && t is null)
         {
             return null;
         }
@@ -68,7 +71,7 @@ internal sealed class ManualRules(DatabaseKind output, bool foreign)
 
     public string? ForeignKey(ForeignKey? b, ForeignKey? t)
     {
-        if (b is null)
+        if (b is null || !foreign && t is null)
         {
             return null;
         }
@@ -110,8 +113,7 @@ internal sealed class ManualRules(DatabaseKind output, bool foreign)
     }
 
     private string? ColumnSetting(Column c) =>
-        AutoColumn ? null
-        : c.Identity is not null ? $"{c.Name} 為 IDENTITY"
+        c.Identity is not null ? $"{c.Name} 為 IDENTITY"
         : c.Computed is not null ? $"{c.Name} 為 {Computed}"
         : null;
 

@@ -147,7 +147,7 @@ public class ManualHandlingTests
     private static readonly ForeignKey Key = new("FK", ["Id"], "dbo.P", ["Id"]);
 
     [Fact]
-    public void Index_using_desc_or_clustered_on_either_side_is_manual()
+    public void Modified_index_using_desc_or_clustered_on_either_side_is_manual()
     {
         TableIndex[] special = [Plain with { DescendingColumns = ["Id"] }, Plain with { IsClustered = true }];
         Assert.All(special, x =>
@@ -156,7 +156,6 @@ public class ManualHandlingTests
             var without = T(Col()) with { Indexes = [Plain] };
             Assert.NotNull(Assert.Single(Compare(with, without)).ManualReason);
             Assert.NotNull(Assert.Single(Compare(without, with)).ManualReason);
-            Assert.NotNull(Assert.Single(Compare(with, T(Col()))).ManualReason);
             // 刪除只需要 DROP INDEX
             Assert.Null(Assert.Single(Compare(T(Col()), with)).ManualReason);
         });
@@ -205,7 +204,7 @@ public class ManualHandlingTests
     }
 
     [Fact]
-    public void Nonclustered_primary_key_and_on_update_are_manual()
+    public void Modified_nonclustered_primary_key_and_on_update_are_manual()
     {
         var pk = new PrimaryKey("PK", ["Id"]);
         Assert.NotNull(Assert.Single(Compare(
@@ -226,35 +225,27 @@ public class ManualHandlingTests
         Assert.All(d, x => Assert.Null(x.ManualReason));
     }
 
-    [Fact]
-    public void Added_table_is_manual_when_it_uses_settings_the_tool_does_not_execute()
+    [Theory]
+    [InlineData(DatabaseKind.SqlServer)]
+    [InlineData(DatabaseKind.Oracle)]
+    public void Added_items_are_done_by_the_tool(DatabaseKind kind)
     {
-        Table[] manual =
+        var existing = T(Col());
+        Table[] added =
         [
-            T(Col()) with { Indexes = [Plain with { DescendingColumns = ["Id"] }] },
-            T(Col()) with { Indexes = [Plain with { IsClustered = true }] },
-            T(Col()) with { ForeignKeys = [Key with { OnUpdate = ReferentialAction.SetNull }] },
+            T(Col(), Col("X", identity: OneOne)),
+            T(Col(), Col("X", computed: new ComputedColumn("([Id])"))),
+            existing with { PrimaryKey = new PrimaryKey("PK", ["Id"], IsNonClustered: true) },
+            existing with { Indexes = [Plain with { DescendingColumns = ["Id"] }] },
+            existing with { Indexes = [Plain with { IsClustered = true }] },
+            existing with { ForeignKeys = [Key with { OnUpdate = ReferentialAction.SetNull }] },
         ];
-        Assert.All(manual, x => Assert.NotNull(Assert.Single(Compare(x, null)).ManualReason));
 
-        var auto = T(Col(identity: OneOne), Col("Amount", computed: new ComputedColumn("([Id])"))) with
+        Assert.All(added, x =>
         {
-            Indexes = [Plain with { Filter = "([Id]>(1))" }],
-            ForeignKeys = [Key with { OnDelete = ReferentialAction.Cascade }],
-        };
-        Assert.Null(Assert.Single(Compare(auto, null)).ManualReason);
-        Assert.Equal("Id 為 IDENTITY、Amount 為 virtual column，請檢查 SQL 後自行執行",
-            Assert.Single(Compare(auto with { Indexes = [] }, null, DatabaseKind.Oracle)).ManualReason);
-        Assert.Null(Assert.Single(Compare(T(Col()), null, DatabaseKind.Oracle)).ManualReason);
-    }
-
-    [Fact]
-    public void Added_identity_or_computed_column_is_manual_only_in_oracle()
-    {
-        var b = T(Col(), Col("X", identity: OneOne));
-
-        Assert.Null(Assert.Single(Compare(b, T(Col()))).ManualReason);
-        Assert.NotNull(Assert.Single(Compare(b, T(Col()), DatabaseKind.Oracle)).ManualReason);
+            Assert.Null(Assert.Single(Compare(x, existing, kind)).ManualReason);
+            Assert.Null(Assert.Single(Compare(x, null, kind)).ManualReason);
+        });
     }
 
     [Fact]
@@ -262,6 +253,9 @@ public class ManualHandlingTests
     {
         Assert.NotNull(Cross(T(Col(identity: OneOne))).ManualReason);
         Assert.NotNull(Cross(T(Col()) with { Indexes = [Plain with { Filter = "([Id]>(1))" }] }).ManualReason);
+        Assert.NotNull(Cross(T(Col()) with { Indexes = [Plain with { DescendingColumns = ["Id"] }] }).ManualReason);
+        Assert.NotNull(Cross(T(Col()) with { PrimaryKey = new PrimaryKey("PK", ["Id"], IsNonClustered: true) }).ManualReason);
+        Assert.NotNull(Cross(T(Col()) with { ForeignKeys = [Key with { OnUpdate = ReferentialAction.Cascade }] }).ManualReason);
         Assert.Null(Cross(T(Col())).ManualReason);
 
         static SchemaDifference Cross(Table b) => Assert.Single(SchemaComparer.Compare(
