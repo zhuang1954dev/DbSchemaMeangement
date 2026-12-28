@@ -58,21 +58,20 @@
 - 結果：該項目不能勾選、不會被全選；名稱後顯示「不支援 DROP」（刪除 table、刪除 column）或「無法轉換」（`type` 為 `other`）標籤，滑鼠移上去顯示原因。
 
 #### 情境：需手動處理的項目
+- 「需手動處理」指無法在「執行更新」中使用的項目。相同種類的資料庫之間，目標缺少、要新建立的項目都由工具執行，例如 Oracle 新增 IDENTITY 欄位、新增 `CREATE INDEX … ("D" DESC)`。
 - 前提：目標是資料庫，或跨資料庫種類；差異清單中有下列任一種項目：
   - 已存在的 column：IDENTITY 不同；運算式不同；一般欄位與 computed column（virtual column）互換。
-  - 新增或修改的 index 使用 DESC 或 CLUSTERED、primary key 使用 NONCLUSTERED、foreign key 使用 `ON UPDATE`；修改時任一邊使用都算。
+  - 修改的 index 使用 DESC 或 CLUSTERED、primary key 使用 NONCLUSTERED、foreign key 使用 `ON UPDATE`；任一邊使用都算。
   - index 只有 INCLUDE 欄位的順序不同，例如 `(OrderDate, Amount)` 與 `(Amount, OrderDate)`。
-  - 新增的 table 含有使用 DESC 或 CLUSTERED 的 index、使用 `ON UPDATE` 的 foreign key。
-  - Oracle 新增的 table 或 column 含有 IDENTITY、virtual column。
   - SQL Server 修改的 Type，有工具不能重建的物件使用它：
     - table 的欄位使用這個 Type，例如 `dbo.Customer.Mobile` 的型別是 `dbo.Phone`。
     - function 使用這個 Type，而 computed column 又使用該 function。
     - 加密、CLR、natively compiled 的程式物件，或有 index、trigger 的 view 使用這個 Type。
   - Oracle 修改的 Type，有 table（包含 materialized view）或其他 Type 使用它，例如 `ORDERS.ADDR` 的型別是 `T_ADDRESS`，或 `T_ADDRESS_LIST` 是 `TABLE OF T_ADDRESS`。只有 procedure、function、package、trigger、view 使用時不標示。其他使用者的 table 使用時讀取不到，不會標示，執行更新時會在 `DROP TYPE` 失敗，Type 維持原狀。
-  - 跨資料庫種類新增的 table 或 column 含有 IDENTITY、computed column，或不能換算的設定（例如篩選條件、INCLUDE 欄位）。
+  - 跨資料庫種類新增的 table 或 column 含有 IDENTITY、computed column，使用 DESC、CLUSTERED、NONCLUSTERED、`ON UPDATE`，或不能換算的設定（例如篩選條件、INCLUDE 欄位）；新增的 index、primary key、foreign key 使用這些設定時也一樣。
 - 操作：檢視並勾選該項目。
 - 結果：名稱後顯示「需手動處理」標籤，可以勾選；明細上方寫出原因，例如「需手動處理：IDENTITY 不同，要在 SSMS 重建 table。工具不會執行，勾選後可在第三步取得 SQL 或操作步驟。」，不顯示 SQL。
-- 只有下列差異時由工具執行，不顯示標籤：computed column 的描述或 PERSISTED、index 的篩選條件、INCLUDE 的欄位不同、foreign key 的 `ON DELETE`、SQL Server 新增的 IDENTITY 或 computed column，以及刪除 index、key。
+- 修改的項目只有下列差異時由工具執行，不顯示標籤：computed column 的描述或 PERSISTED、index 的篩選條件、INCLUDE 的欄位不同、foreign key 的 `ON DELETE`，以及刪除 index、key。
 
 #### 情境：目標多出來的 sequence
 - 前提：目標有 `SEQ_OLD`，基準沒有。

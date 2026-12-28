@@ -48,7 +48,7 @@ public class ManualSqlExecutionTests
             "CREATE INDEX IX_Include ON dbo.Orders (Qty) INCLUDE (OrderDate, CustomerId) WHERE Qty > 1",
             "CREATE INDEX IX_IncludeOrder ON dbo.Orders (Qty) INCLUDE (OrderDate, CustomerId)",
             "EXEC sys.sp_addextendedproperty N'MS_Description', N'運算後', N'SCHEMA', N'dbo', N'TABLE', N'Orders', N'COLUMN', N'Expr'",
-            // 由工具執行的新 table，與需手動處理的新 table
+            // 新 table 都由工具執行
             "CREATE TABLE dbo.Auto (Id int IDENTITY(5, 2) NOT NULL CONSTRAINT PK_Auto PRIMARY KEY, CustomerId int NOT NULL CONSTRAINT FK_Auto REFERENCES dbo.Customer (Id) ON DELETE CASCADE, Twice AS (Id * 2) PERSISTED NOT NULL)",
             "CREATE INDEX IX_Auto ON dbo.Auto (CustomerId) WHERE CustomerId > 1",
             "CREATE TABLE dbo.Hand (Id int NOT NULL CONSTRAINT PK_Hand PRIMARY KEY NONCLUSTERED, D date NOT NULL)",
@@ -77,7 +77,7 @@ public class ManualSqlExecutionTests
         var generated = new SqlServerSqlGenerator().Generate(Items(bs, ts), bs, ts);
 
         Assert.Equal(
-            ["Expr", "FK_Cascade", "IX_Clustered", "IX_Desc", "IX_IncludeOrder", "Id", "ToComputed", "ToPlain", "dbo.Hand"],
+            ["Expr", "FK_Cascade", "IX_Clustered", "IX_Desc", "IX_IncludeOrder", "Id", "ToComputed", "ToPlain"],
             generated.Where(i => i.IsManual).Select(i => i.Difference.ChildName ?? i.Difference.ObjectName).Order(StringComparer.Ordinal));
         Assert.Equal(
             ["DROP INDEX [IX_Include] ON [Orders];", "CREATE INDEX [IX_Include] ON [Orders] ([Qty]) INCLUDE ([OrderDate], [CustomerId]) WHERE ([Qty]>(1));"],
@@ -149,6 +149,7 @@ public class ManualSqlExecutionTests
         var ts = await td.ReadAsync();
         var generated = new OracleSqlGenerator().Generate(Items(bs, ts), bs, ts);
 
+        Assert.False(generated.Single(i => i.Difference.ObjectName == "ADDED").IsManual);
         Assert.All(["TO_VIRTUAL", "TO_PLAIN"], n => Assert.Empty(Item(generated, n).Statements));
         Assert.Empty(Item(generated, "ID", "NEW_START").Statements);
         Assert.Empty(Item(generated, "ID", "TO_IDENTITY").Statements);
