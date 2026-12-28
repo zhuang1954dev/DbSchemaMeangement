@@ -86,7 +86,9 @@ public sealed record TypeDependencies(
         }
     }
 
-    /// <summary>使用 <paramref name="type"/>、工具不能刪除重建的物件：table 的欄位與 <see cref="NotRebuildable"/>。</summary>
+    /// <summary>
+    /// 直接或間接使用 <paramref name="type"/>、工具不能刪除重建的物件：table 的欄位與 <see cref="NotRebuildable"/>。
+    /// </summary>
     public IReadOnlyList<ObjectRef> BlockersOf(ObjectRef type) =>
         DropOrder([type]).Where(o => o != type && !CanRebuild(o)).ToList();
 

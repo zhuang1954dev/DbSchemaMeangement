@@ -388,6 +388,11 @@ public sealed partial class OracleSqlGenerator : ISqlGenerator
             }
 
             var parts = Split(d.BaseText!);
+            if (d is { ObjectKind: SchemaObjectKind.Type, Kind: DifferenceKind.Modified } && !Cross)
+            {
+                return RebuildType(d, drop, parts, targetDefinition);
+            }
+
             if (d.ObjectKind == SchemaObjectKind.Package && parts.Count < targetDefinition.Count)
             {
                 // CREATE OR REPLACE 規格不會移除目標原本的 body
@@ -402,6 +407,39 @@ public sealed partial class OracleSqlGenerator : ISqlGenerator
 
             return parts.Select((p, i) => new SqlStatement(p, Restore: i == 0 ? targetDefinition : [])).ToList();
         }
+
+        /// <summary>
+        /// 先刪除再建立 Type 並加回授權（ADR 0009）；<c>CREATE OR REPLACE</c> 會留下基準沒有的 body。使用它的程式物件不會擋住刪除，
+        /// Oracle 會自動重新編譯。
+        /// </summary>
+        private IReadOnlyList<SqlStatement> RebuildType(
+            SchemaDifference d, string drop, IReadOnlyList<string> definition, IReadOnlyList<string> targetDefinition)
+        {
+            var type = new ObjectRef(SchemaObjectKind.Type, d.ObjectName);
+            var dependencies = TargetSchema.TypeDependencies;
+            if (d.ManualReason is not null && dependencies is not null)
+            {
+                Comment($"執行前要先處理：{string.Join("、", dependencies.BlockersOf(type).Select(o => o.DisplayName))}");
+                Comment("這些欄位、table 或 Type 要先移除，重建 Type 後再加回；移除欄位或 table 會使資料消失，請先備份");
+            }
+            else if (dependencies is null)
+            {
+                Warn(CollectionSqlService.UnknownTypeUsers);
+            }
+
+            var grants = (dependencies?.Permissions ?? []).Where(p => p.Object == type).Select(GrantSql).ToList();
+            return
+            [
+                new SqlStatement(drop, Restore: [.. targetDefinition, .. grants]),
+                // object type 與 collection type 不能互相取代，還原時先刪除新的 Type
+                .. definition.Select((p, i) => new SqlStatement(p, Restore: i == 0 ? [drop] : [])),
+                .. grants.Select(g => new SqlStatement(g)),
+            ];
+        }
+
+        private string GrantSql(ObjectPermission p) =>
+            $"GRANT {p.Permission} ON {TableName(p.Object.Name)} TO {Name(p.Grantee)}" +
+            (p.State == PermissionState.GrantWithGrantOption ? " WITH GRANT OPTION" : "");
 
         /// <summary>type、package 的定義為規格與 body，以單獨一行的 <c>/</c> 分隔。</summary>
         private static IReadOnlyList<string> Split(string definition) =>
