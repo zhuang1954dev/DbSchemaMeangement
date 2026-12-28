@@ -42,7 +42,7 @@ public sealed partial class SqlServerSqlGenerator : ISqlGenerator
     [GeneratedRegex(@"^(?<lead>(\s|--[^\n]*\n|/\*.*?\*/)*)CREATE(\s+OR\s+ALTER)?\b", RegexOptions.IgnoreCase | RegexOptions.Singleline)]
     private static partial Regex LeadingCreate();
 
-    private sealed class Run(IReadOnlyList<SchemaDifference> items, DatabaseSchema baseSchema, DatabaseSchema targetSchema)
+    private sealed partial class Run(IReadOnlyList<SchemaDifference> items, DatabaseSchema baseSchema, DatabaseSchema targetSchema)
         : SqlGenerationRun(DatabaseKind.SqlServer, items, baseSchema, targetSchema)
     {
         private static SqlStatement Statement(string sql) => new(sql, CanRunInTransaction(sql));
@@ -301,6 +301,12 @@ public sealed partial class SqlServerSqlGenerator : ISqlGenerator
 
         protected override IReadOnlyList<SqlStatement> ProgramSql(SchemaDifference d)
         {
+            // type 不能 ALTER，要刪除重建
+            if (d.ObjectKind == SchemaObjectKind.Type && d.Kind != DifferenceKind.Added && !Cross)
+            {
+                return TypeSql(d);
+            }
+
             if (d.Kind == DifferenceKind.Removed)
             {
                 return [Statement($"DROP {Keyword(d.ObjectKind)} {ObjectName(d.ObjectName)};")];
@@ -310,12 +316,6 @@ public sealed partial class SqlServerSqlGenerator : ISqlGenerator
             if (Cross || d.Kind == DifferenceKind.Added)
             {
                 return [Statement(definition)];
-            }
-
-            // type 不能 ALTER：先 DROP 再 CREATE
-            if (d.ObjectKind == SchemaObjectKind.Type)
-            {
-                return [Statement($"DROP TYPE {ObjectName(d.ObjectName)};"), Statement(definition)];
             }
 
             return [Statement(LeadingCreate().Replace(definition, "${lead}CREATE OR ALTER", 1))];

@@ -23,7 +23,10 @@ public static class SchemaAssembler
             Triggers: rows.Triggers.OrderBy(r => r.Name, StringComparer.Ordinal).Select(r => new Trigger(r.Name, r.Definition)).ToList(),
             Types: rows.Types.OrderBy(r => r.Name, StringComparer.Ordinal).Select(r => new UserType(r.Name, r.Definition)).ToList(),
             Packages: rows.Packages.OrderBy(r => r.Name, StringComparer.Ordinal).Select(r => new Package(r.Name, r.Definition)).ToList(),
-            Sequences: rows.Sequences.OrderBy(r => r.Name, StringComparer.Ordinal).Select(r => new Sequence(r.Name, r.Definition)).ToList());
+            Sequences: rows.Sequences.OrderBy(r => r.Name, StringComparer.Ordinal).Select(r => new Sequence(r.Name, r.Definition)).ToList())
+        {
+            TypeDependencies = rows.TypeDependencies,
+        };
     }
 
     private static Table BuildTable(DatabaseKind kind, string name, List<ColumnRow> columns, SchemaRows rows)

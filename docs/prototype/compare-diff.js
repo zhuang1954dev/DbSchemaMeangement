@@ -197,7 +197,18 @@ const ORACLE_DIFF=[
   {id:204,rk:'新增',obj:'Trigger',name:'TRG_ORDER',defA:'CREATE OR REPLACE TRIGGER TRG_ORDER BEFORE INSERT ON ORDERS FOR EACH ROW\nBEGIN\n  :NEW.ID := SEQ_ORDER.NEXTVAL;\nEND;',defB:''}
 ].map(d=>({status:'ok',on:false,kind:d.rk,item:'（定義）',av:'',bv:'',a:d.defA,b:d.defB,sql:d.obj==='Sequence'?d.defA+';':d.defA+'\n/',...d}));
 const oracleDemo=()=>location.hash==='#oracle';
-function useDataset(){const want=oracleDemo()?ORACLE_DIFF:targetEmpty()?emptyDiff():BASE_DIFF;if(DIFF===want)return false;DIFF=want;return true;}
+// compare.html#type：修改 SQL Server 的 Type。目標是資料庫時一併重建使用它的物件；目標是 YAML 時不知道哪些物件使用它
+const ALIAS=(name,n)=>`CREATE TYPE [dbo].[${name}] FROM varchar(${n}) NULL`;
+const TYPE_DIFF=[
+  {id:301,name:'dbo.Code',defA:ALIAS('Code',20),defB:ALIAS('Code',10),reasonDb:'dbo.Customer.Code 使用這個 Type，要先處理後才能刪除並重建 Type',
+   db:'-- 需手動處理：dbo.Customer.Code 使用這個 Type，要先處理後才能刪除並重建 Type\n-- 執行前要先處理：dbo.Customer.Code\n-- table 的欄位要先改成其他型別（computed column 要先移除），重建 Type 後再改回來\nDROP TYPE [Code];\n'+ALIAS('Code',20)},
+  {id:302,name:'dbo.Phone',defA:ALIAS('Phone',30),defB:ALIAS('Phone',20),users:'dbo.P1、dbo.F1',
+   db:'DROP PROCEDURE [P1];\nDROP FUNCTION [F1];\nDROP TYPE [Phone];\n'+ALIAS('Phone',30)+'\nCREATE FUNCTION dbo.F1(@p dbo.Phone) RETURNS int AS BEGIN RETURN LEN(@p) END\nCREATE PROCEDURE dbo.P1 @p dbo.Phone AS SELECT @p\nGRANT EXECUTE ON [P1] TO [AppUser];'}
+].map(d=>({status:'ok',on:false,rk:'修改',kind:'修改',obj:'Type',item:'（定義）',av:'',bv:'',a:d.defA,b:d.defB,...d}));
+// 目標是 YAML 時不知道哪些物件使用 Type：不標示需手動處理，只產生 DROP TYPE 與 CREATE TYPE
+TYPE_DIFF.forEach(d=>Object.defineProperties(d,{hand:{get:()=>isDbSrc(srcOf('B'))?d.reasonDb:undefined},sql:{get:()=>isDbSrc(srcOf('B'))?d.db:`DROP TYPE [${bare(d.name)}];\n${d.defA}`}}));
+const typeDemo=()=>location.hash==='#type';
+function useDataset(){const want=oracleDemo()?ORACLE_DIFF:typeDemo()?TYPE_DIFF:targetEmpty()?emptyDiff():BASE_DIFF;if(DIFF===want)return false;DIFF=want;return true;}
 let order=DIFF.filter(d=>d.on).map(d=>d.id);
 function runCompare(keepSel){
   const a=srcOf('A'),b=srcOf('B');
@@ -222,7 +233,7 @@ function visible(d){
   const q=document.getElementById('q').value.toLowerCase(),k=document.getElementById('fKind').value,o=document.getElementById('fObj').value;
   return (!k||d.rk===k)&&(!o||d.obj===o)&&(!q||(d.name+d.obj+d.item+d.av+d.bv+(d.defA||'')+(d.defB||'')).toLowerCase().includes(q));
 }
-const OBJ_ORDER=['Sequence','Table','View','Procedure','Function','Package','Trigger','Type'];
+const OBJ_ORDER=['Sequence','Type','Table','View','Procedure','Function','Package','Trigger'];
 const collapsed=new Set(),opened=new Set();
 let selKey=null;
 const bare=n=>{const k=n.indexOf('.');return k<0?n:n.slice(k+1);};

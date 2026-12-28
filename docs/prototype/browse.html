@@ -28,8 +28,8 @@
         <span class="lg"></span>
         <input type="text" id="q" placeholder="搜尋名稱或內容..." oninput="renderTree()">
         <select id="fObj" onchange="renderTree()">
-          <option value="">全部物件</option><option>Sequence</option><option>Table</option><option>View</option><option>Procedure</option>
-          <option>Function</option><option>Package</option><option>Trigger</option><option>Type</option>
+          <option value="">全部物件</option><option>Sequence</option><option>Type</option><option>Table</option><option>View</option><option>Procedure</option>
+          <option>Function</option><option>Package</option><option>Trigger</option>
         </select>
         <button class="btn btn-sm" onclick="expandAll(true)" title="展開到物件">展開</button>
         <button class="btn btn-sm" onclick="expandAll(false)" title="全部收合">收合</button>
@@ -117,7 +117,7 @@ END;`},
 BEGIN
   :NEW.ID := SEQ_ORDER.NEXTVAL;
 END;`});
-const OBJ_ORDER=['Sequence','Table','View','Procedure','Function','Package','Trigger','Type'],CAT_ORDER=['Columns','Keys','Indexes','Constraints'];
+const OBJ_ORDER=['Sequence','Type','Table','View','Procedure','Function','Package','Trigger'],CAT_ORDER=['Columns','Keys','Indexes','Constraints'];
 const collapsed=new Set(),opened=new Set();
 let selKey=null;
 const bare=n=>{const k=n.indexOf('.');return k<0?n:n.slice(k+1);};

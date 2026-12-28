@@ -173,7 +173,7 @@ public sealed class CollectionSqlService(
         _restorable[connection.Kind].ExecuteAsync(connection, password, statements, cancellationToken);
 
     /// <summary>
-    /// 警告區塊：只看收集清單中的項目，依清單順序一個物件一組，逐條列出原因（sequence 的起始號碼、時間精度、
+    /// 警告區塊：只看收集清單中的項目，依清單順序一個物件一組，逐條列出原因（sequence 的起始號碼、重建 Type 的影響、時間精度、
     /// DROP 語句、不能在交易中執行）；原因屬於子項時，子項名稱寫在原因前面。沒有警告時為空。
     /// </summary>
     public static IReadOnlyList<CollectionWarningGroup> Warnings(IEnumerable<ItemSql> items)
@@ -201,6 +201,12 @@ public sealed class CollectionSqlService(
         return groups.Select(g => new CollectionWarningGroup(g.Name, g.Reasons)).ToList();
     }
 
+    /// <summary>修改 Type 時的警告：後面接會一併重建的物件名稱。</summary>
+    public const string RebuiltWithType = "會一併重建：";
+
+    /// <summary>修改 Type、但目標是從 YAML 讀取時的警告。</summary>
+    public const string UnknownTypeUsers = "未確認哪些物件使用這個 Type";
+
     /// <summary>建立語句沒有 <c>START WITH</c>：遞增的從最小值開始，遞減的從最大值開始。</summary>
     private static string? SequenceStart(string definition)
     {
@@ -217,6 +223,10 @@ public sealed class CollectionSqlService(
         {
             reasons.Add(new($"sequence 從 {start} 開始，目標已有資料時請先調整"));
         }
+
+        reasons.AddRange(item.Warnings
+            .Where(w => w.StartsWith(RebuiltWithType, StringComparison.Ordinal) || w == UnknownTypeUsers)
+            .Select(w => new CollectionWarning(w)));
 
         if (item.Warnings.Any(w => w.Contains("時間精度")))
         {

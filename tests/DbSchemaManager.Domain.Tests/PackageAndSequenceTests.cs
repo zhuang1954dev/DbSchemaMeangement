@@ -56,8 +56,8 @@ public class PackageAndSequenceTests
             [new("T", [])], [new("V", "")], [new("P", "")], [new("F", "")], [new("TR", "")], [new("TY", "")], [new("PK", "")], [new("S", "")]);
         SchemaObjectKind[] expected =
         [
-            SchemaObjectKind.Sequence, SchemaObjectKind.Table, SchemaObjectKind.View, SchemaObjectKind.Procedure,
-            SchemaObjectKind.Function, SchemaObjectKind.Package, SchemaObjectKind.Trigger, SchemaObjectKind.Type,
+            SchemaObjectKind.Sequence, SchemaObjectKind.Type, SchemaObjectKind.Table, SchemaObjectKind.View,
+            SchemaObjectKind.Procedure, SchemaObjectKind.Function, SchemaObjectKind.Package, SchemaObjectKind.Trigger,
         ];
 
         Assert.Equal(expected, SchemaComparer.Compare(all, new(DatabaseKind.Oracle)).Select(d => d.ObjectKind));

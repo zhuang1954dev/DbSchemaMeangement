@@ -6,13 +6,13 @@ namespace DbSchemaManager.Domain.Compare;
 public enum SchemaObjectKind
 {
     Sequence,
+    Type,
     Table,
     View,
     Procedure,
     Function,
     Package,
     Trigger,
-    Type,
 }
 
 public enum SchemaChildKind

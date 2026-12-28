@@ -27,8 +27,9 @@
   - index：使用 DESC 的欄位、CLUSTERED、INCLUDE 欄位（包含順序）、篩選條件；primary key：NONCLUSTERED；foreign key：`ON DELETE`、`ON UPDATE`。
   - 跨資料庫種類時，不比對只有 SQL Server 才有的設定：PERSISTED、CLUSTERED、NONCLUSTERED、INCLUDE 欄位、篩選條件、`ON UPDATE`。
 - view、stored procedure、function、package、trigger、type 比對定義的文字差異（換行格式與結尾空白不算差異），跨 DB 也照樣比對。
+- 目標是 SQL Server 連線時，比對時一併讀取哪些物件使用 Type，以及這些物件與 Type 的授權，用來判斷是否需手動處理與產生 SQL；不存進 YAML，也不列為差異。例如兩邊的 `dbo.Phone` 授權對象不同時，不列出差異。
 - sequence 只比對是否存在：兩邊都有同名的 sequence 時不列出，不論目前號碼與設定（例如 `INCREMENT BY`）是否相同。
-- 物件類型依使用關係排列：Sequence → Table → View → Procedure → Function → Package → Trigger → Type；差異樹、物件類型篩選與「全選」加入收集清單的順序都相同。例如同時新增 `SEQ_ORDER` 與使用它的 `TRG_ORDER`，按「全選」後 `SEQ_ORDER` 排在前面。
+- 物件類型依使用關係排列：Sequence → Type → Table → View → Procedure → Function → Package → Trigger；差異樹、物件類型篩選與「全選」加入收集清單的順序都相同。例如同時新增 `SEQ_ORDER` 與使用它的 `TRG_ORDER`，按「全選」後 `SEQ_ORDER` 排在前面。
 - 第二步的畫面分成三塊：上方一行工具列（新增、刪除、修改、需手動處理、不支援／無法轉換的數量，方向說明「ⓘ」，搜尋，差異類型與物件類型篩選，「全選」「取消」「展開」「收合」）、左側差異樹、右側選取項目的明細；不顯示頁面標題與說明文字，只保留步驟列。方向說明收在數量右側的「ⓘ」，滑鼠移上去分三行顯示，每行是顏色標籤加說明（「新增」只有基準有、「刪除」只有目標有、「修改」兩邊都有，內容不同）；工具列空間不足時搜尋框縮小。統計數字一律依完整的比對結果計算，不受篩選影響。
 - 差異樹依「物件類型 → 物件 → 分類 → 子項」分層。分類有 Columns、Keys（Primary Key、Foreign Key）、Indexes、Constraints（Check、Default、Unique，名稱後註明種類）。進入第二步時全部收合，只看得到物件類型；「展開」展開到物件（列出每個物件，物件底下的分類與子項不展開）；「收合」全部收合到物件類型。物件展開時，底下的分類預設展開。
 - table 整個新增或刪除、程式物件（view、stored procedure、function、package、trigger、type、sequence）只有一個差異項目，物件那一列本身就是項目，不能展開。
@@ -63,6 +64,10 @@
   - index 只有 INCLUDE 欄位的順序不同，例如 `(OrderDate, Amount)` 與 `(Amount, OrderDate)`。
   - 新增的 table 含有使用 DESC 或 CLUSTERED 的 index、使用 `ON UPDATE` 的 foreign key。
   - Oracle 新增的 table 或 column 含有 IDENTITY、virtual column。
+  - SQL Server 修改的 Type，有工具不能重建的物件使用它：
+    - table 的欄位使用這個 Type，例如 `dbo.Customer.Mobile` 的型別是 `dbo.Phone`。
+    - function 使用這個 Type，而 computed column 又使用該 function。
+    - 加密、CLR、natively compiled 的程式物件，或有 index、trigger 的 view 使用這個 Type。
   - 跨資料庫種類新增的 table 或 column 含有 IDENTITY、computed column，或不能換算的設定（例如篩選條件、INCLUDE 欄位）。
 - 操作：檢視並勾選該項目。
 - 結果：名稱後顯示「需手動處理」標籤，可以勾選；明細上方寫出原因，例如「需手動處理：IDENTITY 不同，要在 SSMS 重建 table。工具不會執行，勾選後可在第三步取得 SQL 或操作步驟。」，不顯示 SQL。

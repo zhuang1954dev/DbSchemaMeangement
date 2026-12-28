@@ -129,4 +129,7 @@ public sealed record DatabaseSchema(
     public IReadOnlyList<UserType> Types { get; init; } = Types ?? [];
     public IReadOnlyList<Package> Packages { get; init; } = Packages ?? [];
     public IReadOnlyList<Sequence> Sequences { get; init; } = Sequences ?? [];
+
+    /// <summary>從資料庫讀取時才有；從 YAML 讀取時為 null，表示不知道哪些物件使用 Type。</summary>
+    public TypeDependencies? TypeDependencies { get; init; }
 }
