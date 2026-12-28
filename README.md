@@ -33,6 +33,7 @@
 - 第三步的「警告」只針對收集清單中的項目，一個物件一個區塊，逐條列出原因（重建 Type 時會一併重建的物件、時間精度、DROP 語句、不能在交易中執行）。
 - 讀取資料庫、產生 SQL 與執行更新目前只支援 SQL Server 與 Oracle。Oracle 另外支援 package 與 sequence；sequence 只比對是否存在，不比對目前號碼與設定，新增時從最小值開始。
 - SQL Server 修改 Type（alias type、table type）時刪除並重建，使用它的 procedure、function、view、table type 與 constraint 也會一併重建並加回授權；table 的欄位使用時標示「需手動處理」。
+- Oracle 修改 Type 時刪除並重建，加回授權；table 或其他 Type 使用時標示「需手動處理」。
 
 ### 專案 Schema
 

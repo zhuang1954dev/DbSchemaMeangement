@@ -1,6 +1,8 @@
+using DbSchemaManager.Application.Sql;
 using DbSchemaManager.Domain;
 using DbSchemaManager.Domain.Compare;
 using DbSchemaManager.Domain.Schema;
+using DbSchemaManager.Infrastructure.Oracle;
 
 namespace DbSchemaManager.Infrastructure.Tests;
 
@@ -72,5 +74,109 @@ public class OracleTypeTests
                 new ObjectPermission(type, "EXECUTE", "PUBLIC", PermissionState.Grant),
             ],
             permissions);
+    }
+
+    private const string OldSpec = "CREATE OR REPLACE TYPE T_CODE AS OBJECT (X NUMBER, MEMBER FUNCTION F RETURN NUMBER)";
+    private const string OldBody = "CREATE OR REPLACE TYPE BODY T_CODE AS MEMBER FUNCTION F RETURN NUMBER IS BEGIN RETURN X; END; END;";
+    private const string User = "CREATE OR REPLACE FUNCTION F1 RETURN NUMBER IS V T_CODE; BEGIN V := T_CODE(7); RETURN V.X; END;";
+
+    private static ItemSql Rebuild(string definition, DatabaseSchema target, out DatabaseSchema b)
+    {
+        b = target with { Types = [new("T_CODE", definition)] };
+        return Assert.Single(new OracleSqlGenerator().Generate(SchemaComparer.Compare(b, target, DatabaseKind.Oracle), b, target));
+    }
+
+    private static async Task<DatabaseSchema> CreateTargetAsync(OracleTestSchema oracle, OracleTestSchema other)
+    {
+        await oracle.ExecuteAsync(OldSpec, OldBody, User,
+            $"GRANT EXECUTE ON T_CODE TO {other.User} WITH GRANT OPTION", "GRANT EXECUTE ON T_CODE TO PUBLIC");
+        return await oracle.ReadAsync();
+    }
+
+    private static Task<IRestorableRun> RunAsync(OracleTestSchema oracle, params IEnumerable<SqlStatement> statements) =>
+        new OracleSqlExecutor().ExecuteAsync(oracle.Connection, oracle.UserPassword, statements.ToList(), CancellationToken.None);
+
+    [OracleFact]
+    public async Task Modified_type_is_rebuilt_without_the_old_body_and_keeps_its_permissions()
+    {
+        await using var oracle = await OracleTestSchema.CreateAsync();
+        await using var other = await OracleTestSchema.CreateAsync();
+        var target = await CreateTargetAsync(oracle, other);
+        var item = Rebuild("CREATE OR REPLACE TYPE T_CODE AS OBJECT (X NUMBER(5))", target, out var b);
+
+        Assert.Empty(item.Warnings);
+        await using var run = await RunAsync(oracle, item.Statements);
+
+        Assert.All(run.Results, r => Assert.Null(r.Error));
+        var after = await oracle.ReadAsync();
+        Assert.Empty(SchemaComparer.Compare(b, after, DatabaseKind.Oracle));
+        Assert.Equal(2, after.TypeDependencies!.Permissions.Count);
+        Assert.Equal(target.TypeDependencies!.Permissions, after.TypeDependencies.Permissions);
+        // 使用它的 function 自動重新編譯
+        await oracle.ExecuteAsync("BEGIN IF F1 <> 7 THEN RAISE_APPLICATION_ERROR(-20000, 'F1'); END IF; END;");
+    }
+
+    [OracleFact]
+    public async Task Failed_rebuild_is_restored_with_the_body_and_permissions()
+    {
+        await using var oracle = await OracleTestSchema.CreateAsync();
+        await using var other = await OracleTestSchema.CreateAsync();
+        var target = await CreateTargetAsync(oracle, other);
+        foreach (var definition in new[]
+        {
+            "CREATE OR REPLACE TYPE T_CODE AS OBJECT (X MISSING_TYPE)",
+            OldSpec + "\n/\n" + OldBody.Replace("RETURN X", "RETURN MISSING"),
+            "CREATE OR REPLACE TYPE T_CODE AS TABLE OF NUMBER",
+        })
+        {
+            var item = Rebuild(definition, target, out _);
+            // 最後一種是 Type 重建成功，之後的語句才失敗
+            await using var run = await RunAsync(oracle, [.. item.Statements, new SqlStatement("DROP TABLE MISSING")]);
+
+            Assert.True(run.HasFailed);
+            await run.RestoreAsync(CancellationToken.None);
+            Assert.All(run.RestoreResults, r => Assert.Null(r.Error));
+            var after = await oracle.ReadAsync();
+            Assert.Equal(target.Types, after.Types);
+            Assert.Equal(target.TypeDependencies!.Permissions, after.TypeDependencies!.Permissions);
+        }
+    }
+
+    [OracleFact]
+    public async Task Manual_type_lists_what_to_handle_first_and_dropping_it_fails_without_changes()
+    {
+        await using var oracle = await OracleTestSchema.CreateAsync();
+        await using var other = await OracleTestSchema.CreateAsync();
+        await CreateTargetAsync(oracle, other);
+        await oracle.ExecuteAsync("CREATE TABLE TB (C T_CODE)");
+        var target = await oracle.ReadAsync();
+        var item = Rebuild("CREATE OR REPLACE TYPE T_CODE AS OBJECT (X NUMBER(5))", target, out _);
+
+        Assert.True(item.IsManual);
+        Assert.Contains(item.Comments, c => c == "執行前要先處理：TB.C");
+        Assert.Equal(
+            ["DROP TYPE \"T_CODE\"", "CREATE OR REPLACE TYPE T_CODE AS OBJECT (X NUMBER(5))",
+                $"GRANT EXECUTE ON \"T_CODE\" TO \"{other.User}\" WITH GRANT OPTION", "GRANT EXECUTE ON \"T_CODE\" TO \"PUBLIC\""],
+            item.Statements.Select(s => s.Text));
+
+        await using var run = await RunAsync(oracle, item.Statements);
+        Assert.Contains("ORA-02303", run.Results[0].Error);
+        Assert.Equal(target.Types, (await oracle.ReadAsync()).Types);
+
+        // 先移除使用它的欄位，再執行產生的 SQL
+        await oracle.ExecuteAsync("DROP TABLE TB PURGE");
+        await using var second = await RunAsync(oracle, item.Statements);
+        Assert.False(second.HasFailed);
+    }
+
+    [Fact]
+    public void Yaml_target_warns_that_the_users_are_unknown()
+    {
+        var target = new DatabaseSchema(DatabaseKind.Oracle, Types: [new("T_CODE", OldSpec + "\n/\n" + OldBody)]);
+        var item = Rebuild("CREATE OR REPLACE TYPE T_CODE AS OBJECT (X NUMBER(5))", target, out _);
+
+        Assert.False(item.IsManual);
+        Assert.Equal([CollectionSqlService.UnknownTypeUsers], item.Warnings);
+        Assert.Equal(["DROP TYPE \"T_CODE\"", "CREATE OR REPLACE TYPE T_CODE AS OBJECT (X NUMBER(5))"], item.Statements.Select(s => s.Text));
     }
 }
