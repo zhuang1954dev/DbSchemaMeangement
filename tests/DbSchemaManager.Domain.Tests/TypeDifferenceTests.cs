@@ -41,6 +41,24 @@ public class TypeDifferenceTests
             new(Function, new(SchemaObjectKind.Table, "dbo.T", SchemaChildKind.Constraint, "CK_T"))).ManualReason);
 
     [Fact]
+    public void Oracle_type_used_by_a_table_or_another_type_is_manual()
+    {
+        var used = new ObjectRef(SchemaObjectKind.Type, "T_IN");
+        var list = new ObjectRef(SchemaObjectKind.Type, "T_LIST");
+        var column = new ObjectRef(SchemaObjectKind.Table, "TB", SchemaChildKind.Column, "C");
+        var b = new DatabaseSchema(DatabaseKind.Oracle, Types: [new("T_FREE", "new"), new("T_IN", "new")]);
+        var t = new DatabaseSchema(DatabaseKind.Oracle, Types: [new("T_FREE", "old"), new("T_IN", "old")])
+        {
+            TypeDependencies = new([new(used, list), new(list, column)], NotRebuildable: [list, column]),
+        };
+
+        var reasons = SchemaComparer.Compare(b, t, DatabaseKind.Oracle).ToDictionary(d => d.ObjectName, d => d.ManualReason);
+
+        Assert.Null(reasons["T_FREE"]);
+        Assert.Equal("TB.C、T_LIST 使用這個 Type，要先處理後才能刪除並重建 Type", reasons["T_IN"]);
+    }
+
+    [Fact]
     public void Yaml_target_is_not_manual()
     {
         var b = new DatabaseSchema(Sql, Types: [Alias("dbo.Phone", 30)]);

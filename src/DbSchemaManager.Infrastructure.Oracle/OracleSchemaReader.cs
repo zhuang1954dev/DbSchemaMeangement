@@ -5,6 +5,7 @@ using System.Text.RegularExpressions;
 using DbSchemaManager.Application.Schemas;
 using DbSchemaManager.Application.Settings;
 using DbSchemaManager.Domain;
+using DbSchemaManager.Domain.Compare;
 using DbSchemaManager.Domain.Schema;
 using Oracle.ManagedDataAccess.Client;
 
@@ -70,9 +71,45 @@ public sealed partial class OracleSchemaReader : ISchemaReader
             Sequences = await QueryAsync(oracle, SequencesSql, r => new DefinitionRow(r.GetString(0), SequenceDefinition(
                 r.GetString(0), r.GetString(1), r.GetString(2), r.GetString(3),
                 Convert.ToInt64(r.GetValue(4)), r.GetString(5) == "Y", r.GetString(6) == "Y")), cancellationToken),
+            TypeDependencies = source.Any(s => s.Type == "TYPE")
+                ? await ReadTypeDependenciesAsync(oracle, cancellationToken)
+                : new TypeDependencies([]),
         };
 
         return SchemaAssembler.Build(Kind, rows);
+    }
+
+    /// <summary>
+    /// 只有 table 與其他 Type 會擋住 <c>DROP TYPE</c>（ORA-02303），工具都不重建。procedure、function、package、trigger、view
+    /// 與 Type body 使用時可以刪除，重建後 Oracle 會自動重新編譯，所以不讀取。
+    /// </summary>
+    private static async Task<TypeDependencies> ReadTypeDependenciesAsync(OracleConnection oracle, CancellationToken cancellationToken)
+    {
+        // 分開查詢後在這裡合併：在 SQL 中 join 這些檢視，每次讀取會多花 1 秒以上
+        var users = await QueryAsync(oracle, TypeUsersSql, r => (
+            Type: r.GetString(0), UserKind: r.GetString(1), User: r.GetString(2)), cancellationToken);
+        var columns = (await QueryAsync(oracle, TypeColumnsSql, r => (
+            Table: r.GetString(0), Type: r.GetString(1), Column: r.GetString(2)), cancellationToken))
+            .ToLookup(c => (c.Table, c.Type), c => c.Column);
+        // nested table 的儲存 table 由 Oracle 管理，它的 collection type 已列為使用者
+        var nested = (await QueryAsync(oracle, NestedTablesSql, r => r.GetString(0), cancellationToken)).ToHashSet();
+        var uses = users
+            .Where(u => u.UserKind == "TYPE" || !nested.Contains(u.User))
+            .SelectMany(u => UsersOf(u.UserKind, u.User, columns[(u.User, u.Type)].ToList())
+                .Select(user => new ObjectUse(TypeRef(u.Type), user)))
+            .ToList();
+        var permissions = await QueryAsync(oracle, TypePermissionsSql, r => new ObjectPermission(
+            TypeRef(r.GetString(0)), r.GetString(1), r.GetString(2),
+            r.GetString(3) == "YES" ? PermissionState.GrantWithGrantOption : PermissionState.Grant), cancellationToken);
+        return new TypeDependencies(uses, permissions, uses.Select(u => u.User).Distinct().ToList());
+
+        // object table 等沒有對應的欄位，只列出 table
+        static IEnumerable<ObjectRef> UsersOf(string kind, string name, IReadOnlyList<string> columns) =>
+            kind == "TYPE" ? [TypeRef(name)]
+            : columns.Count == 0 ? [new ObjectRef(SchemaObjectKind.Table, name)]
+            : columns.Select(c => new ObjectRef(SchemaObjectKind.Table, name, SchemaChildKind.Column, c));
+
+        static ObjectRef TypeRef(string name) => new(SchemaObjectKind.Type, name);
     }
 
     /// <summary>Oracle 12c 開始才有 IDENTITY；之前的版本沒有 USER_TAB_IDENTITY_COLS。</summary>
@@ -263,6 +300,32 @@ public sealed partial class OracleSchemaReader : ISchemaReader
         FROM user_sequences s
         JOIN user_objects o ON o.object_name = s.sequence_name AND o.object_type = 'SEQUENCE'
         WHERE o.generated = 'N'
+        """;
+
+    private const string TypeUsersSql = """
+        SELECT referenced_name, type, name
+        FROM user_dependencies
+        WHERE referenced_owner = USER AND referenced_type = 'TYPE' AND type IN ('TABLE', 'TYPE')
+          AND name <> referenced_name AND name NOT LIKE 'BIN$%'
+        ORDER BY referenced_name, type, name
+        """;
+
+    private const string TypeColumnsSql = """
+        SELECT table_name, data_type, column_name
+        FROM user_tab_cols
+        WHERE data_type_owner = USER AND hidden_column = 'NO'
+        ORDER BY table_name, column_id
+        """;
+
+    private const string NestedTablesSql = "SELECT table_name FROM user_nested_tables";
+
+    // 被授權者再授權給其他人時，同一個授權可能有多筆；其中一筆可以再授權就視為可以再授權
+    private const string TypePermissionsSql = """
+        SELECT table_name, privilege, grantee, MAX(grantable)
+        FROM user_tab_privs_made
+        WHERE table_name IN (SELECT object_name FROM user_objects WHERE object_type = 'TYPE')
+        GROUP BY table_name, privilege, grantee
+        ORDER BY table_name, grantee, privilege
         """;
 
     private const string SourceSql = """
