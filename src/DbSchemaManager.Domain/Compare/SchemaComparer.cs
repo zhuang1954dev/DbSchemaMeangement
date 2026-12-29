@@ -16,7 +16,14 @@ public static class SchemaComparer
         DatabaseSchema baseSchema, DatabaseSchema target, DatabaseKind? output = null) =>
         new Comparison(
             baseSchema.Kind != target.Kind,
-            output is { } kind ? new ManualRules(kind, baseSchema.Kind != kind) : null).Run(baseSchema, target);
+            output is { } kind ? new ManualRules(kind, baseSchema.Kind != kind) : null,
+            IgnoresIdentityStart(baseSchema.Kind, target.Kind)).Run(baseSchema, target);
+
+    /// <summary>
+    /// Oracle 之間不比對 IDENTITY 的起始值：執行 <c>START WITH LIMIT VALUE</c> 後會變成現有最大號碼的下一號，不是結構差異。
+    /// </summary>
+    public static bool IgnoresIdentityStart(DatabaseKind baseKind, DatabaseKind targetKind) =>
+        baseKind == DatabaseKind.Oracle && targetKind == DatabaseKind.Oracle;
 
     /// <summary>
     /// 把收集的差異換成產生 <paramref name="output"/> 語法時的差異，順序不變：需手動處理的項目加上原因，
@@ -50,7 +57,7 @@ public static class SchemaComparer
 /// 相同種類的資料庫依 <c>dbType</c> 比對、名稱區分大小寫；不同種類（<paramref name="cross"/>）依通用型別 <c>type</c> 比對，
 /// 名稱不分大小寫，物件以不含 schema 前綴的名稱配對（例如 <c>dbo.Customer</c> 對 <c>public.customer</c>）。
 /// </summary>
-internal sealed class Comparison(bool cross, ManualRules? manual = null)
+internal sealed class Comparison(bool cross, ManualRules? manual = null, bool ignoreIdentityStart = false)
 {
     private readonly StringComparer _names = SchemaNames.Comparer(cross);
 
@@ -159,7 +166,7 @@ internal sealed class Comparison(bool cross, ManualRules? manual = null)
             return [(null, null)];
         }
 
-        var identity = manual.Identity(b, t);
+        var identity = manual.Identity(b, t, ignoreIdentityStart);
         // IDENTITY 欄位不能是 NULL：要改成可以是 NULL 時，必須先移除 IDENTITY，不能由工具先修改
         if (sameDefinition && sameDescription
             || !sameDefinition && (IsUsed(target, t.Name) || t.Identity is not null && b.IsNullable))
@@ -187,7 +194,8 @@ internal sealed class Comparison(bool cross, ManualRules? manual = null)
         && SameIdentity(b.Identity, t.Identity) && SameComputed(b.Computed, t.Computed);
 
     private bool SameIdentity(Identity? b, Identity? t) =>
-        cross && b is not null && t is not null ? b.Seed == t.Seed && b.Increment == t.Increment : b == t;
+        b is null || t is null ? b == t
+        : b.Increment == t.Increment && (ignoreIdentityStart || b.Seed == t.Seed) && (cross || b.Generation == t.Generation);
 
     private bool SameComputed(ComputedColumn? b, ComputedColumn? t) =>
         SameExpression(b, t) && (cross || b?.IsPersisted == t?.IsPersisted);

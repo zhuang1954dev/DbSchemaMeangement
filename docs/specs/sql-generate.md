@@ -28,8 +28,8 @@
   - SQL Server 的 IDENTITY 不同：只有註解，寫出在 SSMS 修改的步驟。
   - SQL Server 的運算式不同，以及 SQL Server、Oracle 的一般欄位與 computed column（virtual column）互換：`DROP COLUMN` 與 `ADD` 都是註解，確認後取消註解再執行。欄位被 index、key 或 constraint 使用時，註解列出要先移除的項目。
   - index、primary key、foreign key：移除再建立，保留原本的設定。
-  - Oracle 的 IDENTITY 增量不同：`MODIFY ("ID" GENERATED ALWAYS AS IDENTITY (INCREMENT BY 10))`；移除 IDENTITY：`MODIFY ("ID" DROP IDENTITY)`，基準是 `NOT NULL` 時再加一句 `MODIFY ("ID" NOT NULL)`，因為 Oracle 會一併移除 `NOT NULL`。
-  - Oracle 的 IDENTITY 起始值不同：語句是註解，並註明會重新編號；一般欄位改成 IDENTITY：只有註解，寫出重建 table 的步驟。
+  - Oracle 的 IDENTITY 增量或產生方式不同：`MODIFY ("ID" GENERATED ALWAYS AS IDENTITY (INCREMENT BY 10))`，不寫 `START WITH`，保留目前的號碼；移除 IDENTITY：`MODIFY ("ID" DROP IDENTITY)`，基準是 `NOT NULL` 時再加一句 `MODIFY ("ID" NOT NULL)`，因為 Oracle 會一併移除 `NOT NULL`。
+  - Oracle 的一般欄位改成 IDENTITY：只有註解，寫出重建 table 的步驟。
   - Oracle 的 virtual column 運算式不同：`MODIFY`，使用新的運算式。
   - 跨資料庫種類新增 table 或欄位：換算後的語句；不能換算的設定以註解列出，例如「IX_Open：Oracle 沒有篩選條件 ([Status]=(1))，改為包含全部資料的 index」。
   - SQL Server 的 Type：`DROP TYPE` 與 `CREATE TYPE`，以及使用它、可以重建的物件的刪除與重建語句；註解列出執行前要先處理的欄位或物件。

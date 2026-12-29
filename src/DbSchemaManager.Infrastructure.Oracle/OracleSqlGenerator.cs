@@ -126,7 +126,7 @@ public sealed partial class OracleSqlGenerator : ISqlGenerator
                 return [];
             }
 
-            if (identity.Seed != old.Seed)
+            if (identity.Seed != old.Seed && !SchemaComparer.IgnoresIdentityStart(BaseSchema.Kind, TargetSchema.Kind))
             {
                 Comment($"修改起始值會從 {identity.Seed} 重新編號，可能與現有資料重複");
                 Comment("確認後取消以下 1 行的註解再執行");
