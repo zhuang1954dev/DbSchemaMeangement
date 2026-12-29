@@ -96,7 +96,7 @@ internal sealed class ManualPage
             _compare,
             new CollectionSqlService([new SqlServerSqlGenerator()],
                 [new FakeExecutor(DatabaseKind.SqlServer, s => Run = new FakeRun(s))], [], Files),
-            _passwords, Dialogs, [target], target, "/sql", new YamlApplyService(new FakeFolders(), new FakeGit()),
+            _passwords, Dialogs, target, null, "/sql", new YamlApplyService(new FakeFolders(), new FakeGit()),
             [folder], folder, null, "開發", "正式"));
         return collection;
     }

@@ -108,7 +108,7 @@
         <div class="panel-header"><strong>對收集清單執行</strong><span style="display:flex;align-items:center;gap:10px"><span class="muted" style="font-size:calc(11px*var(--fs))">每個功能執行時各自選擇目標，可重複執行</span><button class="btn btn-sm" id="previewBtn" onclick="openPreview()">SQL 預覽</button></span></div>
         <div class="panel-body"><div class="notice" id="needSave" style="margin:0 0 14px">收集清單尚未暫存，請先按「暫存清單」。</div><div class="actions">
           <button class="action act" onclick="openAction('sql')"><i>⤓</i><b>產生 SQL 檔案</b><span>選擇資料庫類型，輸出成單一檔案或每個項目一個檔案；需手動處理的項目各自一個檔案</span></button>
-          <button class="action act" id="actExec" onclick="openAction('exec')"><i>▶</i><b>執行更新</b><span>選擇資料庫連線，依清單順序執行；失敗時可還原到執行前狀態</span></button>
+          <button class="action act" id="actExec" onclick="openAction('exec')"><i>▶</i><b>執行更新</b><span id="execDesc">依清單順序執行到目標資料庫；失敗時可還原到執行前狀態</span></button>
           <button class="action act" onclick="openAction('apply')"><i>✎</i><b>套用到 YAML</b><span>選擇 YAML 資料夾，寫入清單中的物件定義</span></button>
           <button class="action act" onclick="openAction('commit')"><i>⑂</i><b>Commit</b><span>套用到專案 YAML 並 commit 到 Git</span></button>
         </div></div>

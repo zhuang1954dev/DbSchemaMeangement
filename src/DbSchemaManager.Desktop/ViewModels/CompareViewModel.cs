@@ -239,32 +239,30 @@ public sealed partial class CompareViewModel : PageViewModel
 
     private static string? NullIfEmpty(string value) => value.Length == 0 ? null : value;
 
-    /// <summary>
-    /// 執行更新的連線：專案的連線與第一步手動輸入的連線中，種類和目標相同、可以執行的連線；
-    /// 預設選目標的連線，目標不是資料庫時選基準的連線。
-    /// </summary>
+    /// <summary>執行更新只使用比對的目標連線；目標不是資料庫或不支援執行時停用。</summary>
     private CollectionActionsContext ActionsContext(CompareResult result, SchemaSource baseSource, SchemaSource targetSource)
     {
         var kind = result.TargetKind;
-        var targets = new List<ExecuteTarget>();
-        if (_deps.Sql.CanExecute(kind))
+        ExecuteTarget? target = null;
+        string? executeBlocked = null;
+        if (targetSource is not DatabaseSource { Connection: var c })
         {
-            targets.AddRange((_project?.Connections ?? []).Where(c => c.Kind == kind)
-                .Select(c => new ExecuteTarget(c.Name, c.Name, c)));
-            foreach (var (side, source) in new[] { (TargetSide, targetSource), (BaseSide, baseSource) })
-            {
-                if (side.IsTempConnection && source is DatabaseSource { Connection: var c } && c.Kind == kind
-                    && targets.All(t => t.Connection.Id != c.Id))
-                {
-                    var name = $"{c.Host}/{c.Database}";
-                    targets.Add(new ExecuteTarget($"臨時連線 {name}", name, c));
-                }
-            }
+            executeBlocked = "目標不是資料庫，無法執行更新";
+        }
+        else if (!_deps.Sql.CanExecute(kind))
+        {
+            executeBlocked = $"目前不支援對 {DatabaseKindOption.LabelOf(kind)} 執行更新";
+        }
+        else if (TargetSide.IsTempConnection)
+        {
+            var name = $"{c.Host}/{c.Database}";
+            target = new ExecuteTarget($"臨時連線 {name}", name, c);
+        }
+        else
+        {
+            target = new ExecuteTarget(c.Name, c.Name, c);
         }
 
-        var preselect = new[] { targetSource, baseSource }.OfType<DatabaseSource>()
-            .Select(s => targets.FirstOrDefault(t => t.Connection.Id == s.Connection.Id))
-            .FirstOrDefault(t => t is not null);
         var root = _project is { YamlFolder.Length: > 0 } p
             ? Path.GetDirectoryName(Path.TrimEndingDirectorySeparator(p.YamlFolder)) ?? p.YamlFolder
             : Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
@@ -287,7 +285,7 @@ public sealed partial class CompareViewModel : PageViewModel
         var yamlPreselect = new[] { targetSource, baseSource }.OfType<FolderSource>()
             .Select(s => folders.First(f => f.Path == s.Path)).FirstOrDefault() ?? folders[0];
         return new CollectionActionsContext(
-            result, _deps.Sql, _deps.Passwords, _dialogs, targets, preselect, Path.Combine(root, "sql"),
+            result, _deps.Sql, _deps.Passwords, _dialogs, target, executeBlocked, Path.Combine(root, "sql"),
             _deps.Yaml, folders, yamlPreselect, NullIfEmpty(_project?.YamlFolder ?? ""), SourceName(BaseSide),
             SourceName(TargetSide));
     }

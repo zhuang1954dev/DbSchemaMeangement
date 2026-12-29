@@ -54,7 +54,10 @@ function renderOutput(){
   document.getElementById('saveBtn').disabled=!sel.length||!dirty;
   document.getElementById('needSave').style.display=dirty?'':'none';
   document.querySelectorAll('.action.act').forEach(b=>b.disabled=dirty||!sel.length);
-  if(!autoSel().length)document.getElementById('actExec').disabled=true;
+  // 執行更新只更新比對的目標資料庫
+  const dbTarget=isDbSrc(srcOf('B'));
+  document.getElementById('execDesc').textContent=dbTarget?'依清單順序執行到目標資料庫；失敗時可還原到執行前狀態':'目標不是資料庫，無法執行更新';
+  if(!autoSel().length||!dbTarget)document.getElementById('actExec').disabled=true;
   document.getElementById('previewBtn').disabled=!sel.length;
 }
 // 警告：只看收集清單中的項目，同一個物件一個區塊，依清單順序列出原因

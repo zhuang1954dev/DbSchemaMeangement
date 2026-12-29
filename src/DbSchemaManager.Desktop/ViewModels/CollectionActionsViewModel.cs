@@ -16,8 +16,8 @@ public sealed record CollectionActionsContext(
     CollectionSqlService Sql,
     PasswordCache Passwords,
     IDialogService Dialogs,
-    IReadOnlyList<ExecuteTarget> Targets,
-    ExecuteTarget? PreselectTarget,
+    ExecuteTarget? Target,
+    string? ExecuteBlockedReason,
     string SqlFolder,
     YamlApplyService Yaml,
     IReadOnlyList<YamlFolderOption> YamlFolders,
@@ -69,6 +69,9 @@ public sealed partial class CollectionActionsViewModel : ObservableObject
 
     public string CommitDescription => CommitBlockedReason ?? "套用到專案 YAML 並 commit 到 Git";
 
+    /// <summary>執行更新卡片的說明；不能執行更新時是原因。</summary>
+    public string ExecuteDescription => _context.ExecuteBlockedReason ?? "依清單順序執行到目標資料庫；失敗時可還原到執行前狀態";
+
     public ExecutionResultViewModel Result { get; }
 
     [ObservableProperty] private bool _canGitCommit;
@@ -103,7 +106,7 @@ public sealed partial class CollectionActionsViewModel : ObservableObject
         Warnings = CollectionSqlService.Warnings(sql.Items);
         NeedsSave = _collection.IsDirty;
         CanAct = !_collection.IsDirty && _collection.Count > 0 && !IsBusy && !Result.IsPending;
-        CanExecute = CanAct && sql.AutoItems.Count > 0;
+        CanExecute = CanAct && _context.Target is not null && sql.AutoItems.Count > 0;
         CanGitCommit = CanAct && CommitBlockedReason is null;
     }
 
@@ -214,15 +217,15 @@ public sealed partial class CollectionActionsViewModel : ObservableObject
     [RelayCommand]
     private async Task ExecuteAsync()
     {
-        if (!CanExecute)
+        if (!CanExecute || _context.Target is not { } target)
         {
             return;
         }
 
         var sql = Generate(_previewKind);
         var dialog = new ExecuteDialogViewModel(
-            _context.Targets, _context.PreselectTarget, _context.Sql, sql, _context.Passwords);
-        if (!await _context.Dialogs.ShowExecuteAsync(dialog) || dialog.SelectedTarget is not { } target)
+            target, _context.Sql, sql, _context.Passwords);
+        if (!await _context.Dialogs.ShowExecuteAsync(dialog))
         {
             return;
         }

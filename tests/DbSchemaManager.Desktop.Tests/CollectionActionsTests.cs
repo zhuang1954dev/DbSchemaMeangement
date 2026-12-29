@@ -18,12 +18,12 @@ public sealed class CollectionActionsTests : IDisposable
     public void Dispose() => Directory.Delete(_projectYaml);
 
     private async Task OpenAsync(DatabaseKind kind = DatabaseKind.SqlServer, string projectYaml = "",
-        Func<IReadOnlyList<SqlStatement>, FakeRun>? start = null) =>
-        _page = await new ComparePage(kind, projectYaml, start).CollectAsync("dbo.A", "dbo.B", "dbo.C");
+        Func<IReadOnlyList<SqlStatement>, FakeRun>? start = null, bool databaseTarget = false) =>
+        _page = await new ComparePage(kind, projectYaml, start, databaseTarget).CollectAsync("dbo.A", "dbo.B", "dbo.C");
 
     private async Task ExecuteAsync(DatabaseKind kind, Func<IReadOnlyList<SqlStatement>, FakeRun>? start = null)
     {
-        await OpenAsync(kind, start: start);
+        await OpenAsync(kind, start: start, databaseTarget: true);
         await Actions.ExecuteCommand.ExecuteAsync(null);
     }
 
@@ -61,6 +61,32 @@ public sealed class CollectionActionsTests : IDisposable
         Assert.True(Actions.HasWarnings);
         Assert.Equal("1 個物件", Actions.WarningCount);
         Assert.Equal("IX_Old：包含 DROP 語句", Assert.Single(Assert.Single(Actions.Warnings).Reasons).Text);
+    }
+
+    [Fact]
+    public async Task Execute_uses_only_the_target_connection()
+    {
+        await OpenAsync(databaseTarget: true);
+        ExecuteTarget? target = null;
+        _page.Dialogs.Execute = dialog =>
+        {
+            target = dialog.Target;
+            return false;
+        };
+
+        await Actions.ExecuteCommand.ExecuteAsync(null);
+
+        Assert.Equal("ERP", target!.ConfirmName);
+    }
+
+    [Fact]
+    public async Task Execute_is_disabled_when_the_target_is_a_folder()
+    {
+        await OpenAsync();
+
+        Assert.False(Actions.CanExecute);
+        Assert.True(Actions.CanAct);
+        Assert.Equal("目標不是資料庫，無法執行更新", Actions.ExecuteDescription);
     }
 
     // 產生 SQL 檔案
@@ -104,7 +130,7 @@ public sealed class CollectionActionsTests : IDisposable
     [Fact]
     public async Task Cancelled_dialogs_keep_the_previous_result()
     {
-        await OpenAsync(projectYaml: _projectYaml);
+        await OpenAsync(projectYaml: _projectYaml, databaseTarget: true);
         _page.Dialogs.SqlFile = _ => true;
         await Actions.GenerateSqlFileCommand.ExecuteAsync(null);
         _page.Dialogs.SqlFile = _ => false;

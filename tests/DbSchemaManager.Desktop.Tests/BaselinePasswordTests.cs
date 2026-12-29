@@ -5,7 +5,7 @@ using DbSchemaManager.Desktop.ViewModels;
 
 namespace DbSchemaManager.Desktop.Tests;
 
-public class BaselinePasswordTests : PasswordTests
+public class BaselinePasswordTests : SwitchablePasswordTests
 {
     private BaselineYamlDialogViewModel _dialog = null!;
 

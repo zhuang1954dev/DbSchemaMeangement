@@ -38,7 +38,7 @@ const ACT={
        desc:n=>`依清單順序產生 ${n} 段 SQL。`,
        extra:()=>sqlExtra()},
   exec:{title:'執行更新',label:'資料庫連線',go:'執行',danger:true,
-       opts:()=>SRC['實際資料庫'].map(o=>o[0]),
+       opts:()=>[srcOf('B').val],
        desc:()=>`依清單順序執行 ${autoSel().length} 條語句`+(selected().some(d=>d.kind==='刪除')?`，其中 <strong style="color:var(--red)">${selected().filter(d=>d.kind==='刪除').length} 條 DROP</strong>`:'')+'。'+(handSel().length?`需手動處理的 ${handSel().length} 個項目不會執行。`:''),
        extra:t=>(/production/i.test(t)?'<div class="notice red">目標是正式環境（Production），請再次確認清單內容與順序。</div>':'')+
          txOption(t)+`<div class="field">${pwField(connName(t),'actPw')}</div><div class="field"><label>請輸入連線名稱以確認</label><input type="text" id="cfInput" placeholder="${t.split(' · ')[0]}" oninput="checkConfirm()"></div>`},
@@ -77,6 +77,7 @@ function openAction(k){
   // 預設帶入比對兩端中類型相符的一方
   const opts=a.opts(),pre=[srcOf('B').val,srcOf('A').val].find(v=>opts.includes(v));
   document.getElementById('actTarget').innerHTML=opts.map(o=>`<option ${o===pre?'selected':''}>${o}</option>`).join('');
+  document.getElementById('actTarget').disabled=k==='exec';
   const go=document.getElementById('actGo');go.textContent=a.go;go.className='btn '+(a.danger?'btn-danger':'btn-primary');
   actChanged();
   document.getElementById('actBg').classList.add('show');

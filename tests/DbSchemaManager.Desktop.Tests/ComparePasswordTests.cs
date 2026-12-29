@@ -9,7 +9,7 @@ using DbSchemaManager.Domain.Schema;
 namespace DbSchemaManager.Desktop.Tests;
 
 /// <summary>比對第一步：基準選資料庫連線，目標為專案 YAML。</summary>
-public class ComparePasswordTests : PasswordTests
+public class ComparePasswordTests : SwitchablePasswordTests
 {
     private CompareViewModel _page = null!;
 

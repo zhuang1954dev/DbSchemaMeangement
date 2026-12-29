@@ -55,6 +55,15 @@ internal sealed class FakeServer : ISchemaReader, ITransactionalSqlExecutor
     }
 }
 
+/// <summary>讀取任何連線都回傳同一個 schema。</summary>
+internal sealed class FakeReader(DatabaseKind kind, DatabaseSchema schema) : ISchemaReader
+{
+    public DatabaseKind Kind => kind;
+
+    public Task<DatabaseSchema> ReadAsync(ConnectionSettings connection, string password, CancellationToken cancellationToken) =>
+        Task.FromResult(schema);
+}
+
 /// <summary>每個項目一條兩行的語句，還原語句為 <c>UNDO</c>。</summary>
 internal sealed class FakeGenerator(DatabaseKind kind = DatabaseKind.SqlServer) : ISqlGenerator
 {

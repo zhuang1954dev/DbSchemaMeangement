@@ -39,8 +39,6 @@ public abstract class PasswordTests
     /// <summary>開啟畫面，預設選取 <see cref="Erp"/>。</summary>
     protected abstract IPasswordInput Open();
 
-    protected abstract void Select(ConnectionSettings connection);
-
     /// <summary>以密碼欄目前的內容連線，回傳使用者接下來看到的密碼欄。</summary>
     protected abstract Task<IPasswordInput> ConnectAsync();
 
@@ -96,36 +94,6 @@ public abstract class PasswordTests
     }
 
     [Fact]
-    public void Changing_the_connection_drops_the_typed_password()
-    {
-        Passwords.Set(Crm.Id, "pw");
-        var input = Open();
-        input.Text = "typed";
-
-        Select(Crm);
-        Assert.True(input.Remembered);
-        Assert.False(input.ShowBox);
-        Assert.Equal("✓ 已輸入 CRM 的密碼（工具開著期間記住）", input.RememberedText);
-
-        Select(Erp);
-        Assert.True(input.ShowBox);
-        Assert.Equal("", input.Text);
-        Assert.Equal("ERP 的密碼", input.Label);
-    }
-
-    [Fact]
-    public void Changing_to_a_failed_connection_fills_in_its_password()
-    {
-        Passwords.Fail(Crm.Id, "bad");
-        var input = Open();
-        input.Text = "typed";
-
-        Select(Crm);
-
-        Assert.Equal("bad", input.Text);
-    }
-
-    [Fact]
     public async Task Successful_connection_remembers_the_password()
     {
         Passwords.Fail(Erp.Id, "bad");
@@ -165,5 +133,41 @@ public abstract class PasswordTests
         Assert.Equal("bad", input.Text);
         Assert.False(Passwords.TryGet(Erp.Id, out _));
         Assert.Equal("bad", Passwords.LastFailed(Erp.Id));
+    }
+}
+
+/// <summary>可以換連線的畫面：選擇比對來源、建立基準版 YAML。</summary>
+public abstract class SwitchablePasswordTests : PasswordTests
+{
+    protected abstract void Select(ConnectionSettings connection);
+
+    [Fact]
+    public void Changing_the_connection_drops_the_typed_password()
+    {
+        Passwords.Set(Crm.Id, "pw");
+        var input = Open();
+        input.Text = "typed";
+
+        Select(Crm);
+        Assert.True(input.Remembered);
+        Assert.False(input.ShowBox);
+        Assert.Equal("✓ 已輸入 CRM 的密碼（工具開著期間記住）", input.RememberedText);
+
+        Select(Erp);
+        Assert.True(input.ShowBox);
+        Assert.Equal("", input.Text);
+        Assert.Equal("ERP 的密碼", input.Label);
+    }
+
+    [Fact]
+    public void Changing_to_a_failed_connection_fills_in_its_password()
+    {
+        Passwords.Fail(Crm.Id, "bad");
+        var input = Open();
+        input.Text = "typed";
+
+        Select(Crm);
+
+        Assert.Equal("bad", input.Text);
     }
 }

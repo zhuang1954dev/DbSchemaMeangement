@@ -11,7 +11,7 @@ namespace DbSchemaManager.Desktop.Tests;
 
 /// <summary>
 /// 比對兩個 YAML 資料夾的比對頁：基準多了 table A、B、C，目標的 table D 多了一個 index。
-/// 專案有一個與目標同種類的連線 ERP。
+/// 專案有一個與目標同種類的連線 ERP；<c>databaseTarget</c> 為 true 時目標改為這個連線，內容與目標資料夾相同。
 /// </summary>
 internal sealed class ComparePage
 {
@@ -21,7 +21,7 @@ internal sealed class ComparePage
     private static readonly ConnectionSettings Template = new() { Name = "ERP", Host = "h", Database = "erp" };
 
     public ComparePage(DatabaseKind kind = DatabaseKind.SqlServer, string projectYaml = "",
-        Func<IReadOnlyList<SqlStatement>, FakeRun>? start = null)
+        Func<IReadOnlyList<SqlStatement>, FakeRun>? start = null, bool databaseTarget = false)
     {
         var d = new Table("dbo.D", []);
         Folders.Schemas[BaseFolder] = new DatabaseSchema(kind, [new("dbo.A", []), new("dbo.B", []), new("dbo.C", []), d]);
@@ -30,7 +30,7 @@ internal sealed class ComparePage
         var executor = new FakeExecutor(kind, statements => Run = (start ?? (s => new FakeRun(s)))(statements));
         var passwords = new PasswordCache();
         passwords.Set(connection.Id, "pw");
-        var loader = new SchemaSourceLoader([], Folders, passwords);
+        var loader = new SchemaSourceLoader([new FakeReader(kind, Folders.Schemas[TargetFolder])], Folders, passwords);
         Page = new CompareViewModel(
             new ProjectSettings { Name = "P", YamlFolder = projectYaml, Connections = [connection] },
             new CompareDependencies(new CompareService(loader), loader, new FakeCollections(),
@@ -39,7 +39,11 @@ internal sealed class ComparePage
                 passwords, new YamlApplyService(Folders, Git)),
             Dialogs, () => { });
         SelectFolder(Page.BaseSide, BaseFolder);
-        SelectFolder(Page.TargetSide, TargetFolder);
+        if (!databaseTarget)
+        {
+            SelectFolder(Page.TargetSide, TargetFolder);
+        }
+
         Dialogs.Execute = dialog =>
         {
             dialog.ConfirmText = "ERP";

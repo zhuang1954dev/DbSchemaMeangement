@@ -210,7 +210,7 @@
                       <StackPanel>
                         <TextBlock Classes="glyph" Text="▶" />
                         <TextBlock Classes="title" Text="執行更新" />
-                        <TextBlock Classes="desc" Text="選擇資料庫連線，依清單順序執行；失敗時可還原到執行前狀態" />
+                        <TextBlock Classes="desc" Text="{Binding ExecuteDescription}" />
                       </StackPanel>
                     </Button>
                     <Button Classes="action" Command="{Binding ApplyToYamlCommand}" IsEnabled="{Binding CanAct}">
