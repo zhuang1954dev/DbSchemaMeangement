@@ -82,11 +82,11 @@ internal sealed class ManualRules(DatabaseKind output, bool foreign)
     }
 
     /// <summary>兩邊都有的 IDENTITY 或只有一邊有 IDENTITY 的欄位。</summary>
-    public string Identity(Column b, Column t) =>
+    public string Identity(Column b, Column t, bool ignoreStart) =>
         output != DatabaseKind.Oracle ? "IDENTITY 不同，要在 SSMS 重建 table"
         : t.Identity is null ? "一般欄位不能改成 IDENTITY，要重建 table"
         : b.Identity is null ? $"移除 IDENTITY 後無法再加回來，{Run}"
-        : b.Identity.Seed != t.Identity.Seed ? "IDENTITY 的起始值不同，修改後會重新編號，可能與現有資料重複"
+        : !ignoreStart && b.Identity.Seed != t.Identity.Seed ? "IDENTITY 的起始值不同，修改後會重新編號，可能與現有資料重複"
         : $"IDENTITY 不同，{Run}";
 
     /// <summary>

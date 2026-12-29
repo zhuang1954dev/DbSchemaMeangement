@@ -130,6 +130,12 @@ public sealed class DiffDetails(DatabaseSchema baseSchema, DatabaseSchema target
             return bd != td;
         }
 
+        if (name == SchemaProperties.Identity && bo is Column { Identity: { } bi } && to is Column { Identity: { } ti }
+            && SchemaComparer.IgnoresIdentityStart(baseSchema.Kind, targetSchema.Kind))
+        {
+            return bi with { Seed = ti.Seed } != ti;
+        }
+
         return !Names.Equals(b, t);
     }
 

@@ -10,7 +10,7 @@ public static class SchemaProperties
     public const string Description = "描述";
     public const string NoSetting = "無";
 
-    private const string Identity = "IDENTITY";
+    public const string Identity = "IDENTITY";
     private const string Expression = "運算式";
     private const string Persisted = "PERSISTED";
     private const string Clustered = "CLUSTERED";

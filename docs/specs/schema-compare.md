@@ -23,7 +23,7 @@
 - 相同種類的資料庫之間依 `dbType`（原始型別）比對；種類不同時依 `type`（通用型別）比對，物件名稱以不含 schema 前綴、不分大小寫的名稱配對（例如 `dbo.Customer` 對 `public.customer`）。例如 SQL Server 的 `nvarchar(200)` 與 PostgreSQL 的 `varchar(200)` 視為相同。
 - 欄位描述也列入比對，跨資料庫種類也比對，區分大小寫；只有描述不同的欄位列為「修改」，可以勾選。
 - 以下設定也列入比對，差異說明例如 `IDENTITY：無 → (1,1)`、`ON DELETE：無 → CASCADE`：
-  - column：IDENTITY 的起始值與增量、computed column（Oracle 為 virtual column）的運算式與 PERSISTED。
+  - column：IDENTITY 的起始值與增量（Oracle 之間只比對增量與產生方式 `ALWAYS`、`BY DEFAULT`，例如 `(1,1)` 與 `(171,1)` 不列為差異）、computed column（Oracle 為 virtual column）的運算式與 PERSISTED。
   - index：使用 DESC 的欄位、CLUSTERED、INCLUDE 欄位（包含順序）、篩選條件；primary key：NONCLUSTERED；foreign key：`ON DELETE`、`ON UPDATE`。
   - 跨資料庫種類時，不比對只有 SQL Server 才有的設定：PERSISTED、CLUSTERED、NONCLUSTERED、INCLUDE 欄位、篩選條件、`ON UPDATE`。
 - view、stored procedure、function、package、trigger、type 比對定義的文字差異（換行格式與結尾空白不算差異），跨 DB 也照樣比對。

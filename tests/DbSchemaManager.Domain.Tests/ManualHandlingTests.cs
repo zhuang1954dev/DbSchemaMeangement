@@ -52,6 +52,20 @@ public class ManualHandlingTests
     }
 
     [Fact]
+    public void Oracle_identity_start_is_not_compared()
+    {
+        var b = T(Col(identity: new Identity(171, 1)));
+
+        Assert.Empty(Compare(b, T(Col(identity: OneOne)), DatabaseKind.Oracle));
+        Assert.Null(Assert.Single(Compare(b, T(Col(identity: OneOne, description: "舊")), DatabaseKind.Oracle)).ManualReason);
+        Identity[] others = [new(1, 10), new(1, 1, IdentityGeneration.ByDefault)];
+        Assert.All(others, t =>
+            Assert.Equal("IDENTITY 不同，請檢查 SQL 後自行執行", Assert.Single(Compare(b, T(Col(identity: t)), DatabaseKind.Oracle)).ManualReason));
+        // 跨資料庫種類仍比對起始值
+        Assert.Single(Items(SchemaComparer.Compare(Schema(DatabaseKind.SqlServer, b), Schema(DatabaseKind.Oracle, T(Col(identity: OneOne))))));
+    }
+
+    [Fact]
     public void Identity_and_description_are_split()
     {
         var items = Compare(T(Col(identity: OneOne, description: "客戶編號")), T(Col(description: "編號")));

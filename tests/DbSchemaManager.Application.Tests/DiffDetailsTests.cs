@@ -57,6 +57,18 @@ public class DiffDetailsTests
     }
 
     [Fact]
+    public void Oracle_identity_start_is_listed_but_not_a_difference()
+    {
+        static DatabaseSchema With(Identity i, string description) => new(DatabaseKind.Oracle,
+            [new Table("T", [Col("ID", "NUMBER(10)", GenericType.Int) with { Identity = i, Description = description }])]);
+        var (details, diffs) = Compare(With(new Identity(171, 1), "編號"), With(new Identity(1, 1), "舊"));
+
+        var column = diffs.Single(d => d.ChildKind == SchemaChildKind.Column);
+        Assert.Equal("描述：舊 → 編號", details.Hint(column));
+        Assert.Contains(new PropertyRow("IDENTITY", "(171,1)", "(1,1)", false), Assert.IsType<PropertyDetail>(details.Of(column)).Rows);
+    }
+
+    [Fact]
     public void Settings_are_listed_only_when_one_side_uses_them()
     {
         static DatabaseSchema With(TableIndex i, ForeignKey f) =>
